@@ -136,3 +136,8 @@ button.rounded-lg { border-radius: 6px; }
 
 .home h1 { font-size: 1.75rem !important; line-height: 1.15; }
 @media (min-width: 1024px) { .home h1 { font-size: 2.25rem !important; } }
+
+/* Focus rings only for keyboard focus, in the theme colours */
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 6px; }
+.topbar :focus-visible { outline-color: #f6f1e4; }

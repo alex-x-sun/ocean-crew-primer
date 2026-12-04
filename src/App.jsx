@@ -393,6 +393,10 @@ function Footer() {
   )
 }
 
+function DownloadIcon() {
+  return <svg viewBox="0 0 16 16" className="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11" /></svg>
+}
+
 // Repository link in the top bar (open-source edition)
 function GitHubLink() {
   if (!B.github) return null
@@ -424,26 +428,20 @@ function Home() {
         <section className="sheet rounded-[14px] border border-line bg-sheet px-5 lg:px-10 py-8 lg:py-10 grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 items-center">
           <div>
             <div className="lbl text-[0.75rem] font-extrabold tracking-wider text-muted">BEFORE YOU STEP ON BOARD</div>
-            <h1 className="text-[2rem] lg:text-[2.5rem] font-extrabold leading-tight tracking-tight mt-2">Learn the boat, the calls and the red lines.</h1>
+            <h1 className="text-[2rem] lg:text-[2.5rem] font-extrabold leading-tight tracking-tight mt-2 text-balance lg:text-wrap">Learn the boat, the calls and the red lines.</h1>
             <p className="mt-3 text-[1rem] leading-relaxed text-ink-2 max-w-[38rem]">A hands-on primer for new crew: turn the 3D boat, trim the sails, run the tack calls and practise the emergencies, so day one on deck already feels familiar.</p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button onClick={() => go(`l/${nextL.id}/1`)} className="pop bg-pop rounded-[10px] px-5 py-3 text-[1rem] font-bold">{started ? `Continue: ${nextL.title}` : 'Start the primer'} →</button>
+            <div className="hero-actions mt-7 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+              <button onClick={() => go(`l/${nextL.id}/1`)} className="pop bg-pop h-12 rounded-[10px] px-6 text-[1rem] font-bold inline-flex items-center justify-center gap-2">{started ? `Continue: ${nextL.title}` : 'Start the primer'}<span aria-hidden="true">→</span></button>
               {B.pocketGuide && B.pocketGuide !== 'soon' && (
-                <span className="flex flex-col gap-1">
-                  <a href={B.pocketGuide.a5} download className="soft rounded-[10px] px-4 py-3 text-[0.9375rem] font-bold hover:bg-white">⎙ Printable pocket guide (A5 PDF)</a>
-                  {B.pocketGuide.booklet && <a href={B.pocketGuide.booklet} download className="text-[0.8125rem] underline text-muted text-center">or as an A4 fold-and-staple booklet</a>}
-                </span>
+                <a href={B.pocketGuide.a5} download className="soft h-12 rounded-[10px] px-5 text-[0.9375rem] font-bold inline-flex items-center justify-center gap-2.5 hover:bg-white transition-colors">
+                  <DownloadIcon />Pocket guide<span className="font-semibold text-muted text-[0.8125rem]">A5 PDF</span>
+                </a>
               )}
-              {B.pocketGuide === 'soon' && <button disabled title="Coming soon" className="soft rounded-[10px] px-4 py-3 text-[0.9375rem] font-bold opacity-60 cursor-not-allowed">⎙ Printable pocket guide (PDF) · coming soon</button>}
+              {B.pocketGuide?.booklet && <a href={B.pocketGuide.booklet} download className="text-[0.8125rem] font-semibold text-muted underline decoration-[#a99c7c] underline-offset-4 hover:text-ink self-center sm:self-auto">A4 booklet</a>}
+              {B.pocketGuide === 'soon' && <span title="Coming soon" className="soft h-12 rounded-[10px] px-5 text-[0.9375rem] font-bold inline-flex items-center justify-center gap-2.5 opacity-60 cursor-not-allowed"><DownloadIcon />Pocket guide<span className="font-semibold text-muted text-[0.8125rem]">coming soon</span></span>}
             </div>
-            {B.quickLabs && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-[0.875rem]">
-                <span className="font-bold text-ink-2">Try an interactive lab right now:</span>
-                {B.quickLabs.map((q) => <a key={q.to} href={`#/${q.to}`} onClick={(e) => { e.preventDefault(); go(q.to) }} className="soft rounded-full px-3 py-1 font-bold hover:bg-white">{q.label} →</a>)}
-              </div>
-            )}
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-3 gap-3 text-center max-lg:order-last">
             {[[MODULES.length, 'modules'], [list.length, 'lessons'], [`~${Math.round(mins / 5) * 5}`, 'minutes']].map(([v, k]) => (
               <div key={k} className="card py-4"><div className="text-[1.75rem] font-extrabold leading-none">{v}</div><div className="lbl text-[0.6875rem] tracking-wider mt-1.5 text-muted">{k.toUpperCase()}</div></div>
             ))}
@@ -452,6 +450,25 @@ function Home() {
               <div className="progressbar mt-2 h-2 rounded-full border border-[#5d564e] bg-white overflow-hidden"><div className="progressfill h-full bg-[#b2d491]" style={{ width: `${(doneN / list.length) * 100}%` }} /></div>
             </div>
           </div>
+          {B.quickLabs && (
+            <div className="lg:col-span-2 -mt-2 pt-6 border-t border-line">
+              <div className="lbl text-[0.6875rem] font-extrabold tracking-wider text-muted">OR JUMP STRAIGHT INTO A LAB</div>
+              <div className="mt-3 grid sm:grid-cols-3 gap-2.5">
+                {B.quickLabs.map((q) => {
+                  const mod = findLesson(q.to.split('/')[1])?.module
+                  return (
+                    <a key={q.to} href={`#/${q.to}`} onClick={(e) => { e.preventDefault(); go(q.to) }} className="lab-tile group soft rounded-[10px] px-3.5 py-2.5 flex items-center gap-2 hover:bg-white transition-colors">
+                      <span className="min-w-0">
+                        {mod && <span className="block lbl text-[0.625rem] font-extrabold tracking-wider text-muted">MODULE {pad2(mod.num)}</span>}
+                        <span className="block text-[0.875rem] font-bold leading-snug">{q.label}</span>
+                      </span>
+                      <span aria-hidden="true" className="ml-auto text-muted transition-transform group-hover:translate-x-0.5">→</span>
+                    </a>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </section>
         <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {SECTIONS.map((m) => {
