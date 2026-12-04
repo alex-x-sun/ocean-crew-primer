@@ -148,8 +148,13 @@ export default function Yacht3D({
     return () => ro.disconnect()
   }, [])
   const moved = useRef(false)
+  const svgRef = useRef(null)
+  const [hov, setHov] = useState(null)
   const P = camera(yaw, pitch)
-  const hl = new Set(highlight)
+  const hl = new Set([...highlight, ...(hov ? [hov] : []), ...Object.keys(feedback)])
+  // Each tappable part's drawing is kept, so the hovered or answered part can be redrawn on top, enlarged and outlined.
+  const parts = {}
+  const pt = (id, el) => { if (el) (parts[id] ||= []).push(el); return el ? <g data-part={id}>{el}</g> : el }
   const on = (id) => hl.has(id)
   const col = (id, base) => (on(id) ? accent : base)
   const sw = (id, w) => (on(id) ? w + 2.5 : w)
@@ -243,7 +248,26 @@ export default function Yacht3D({
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
     return () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up) }
   })
-  const tap = (id) => { if (!moved.current && onTap) onTap(id) }
+  // Which tappable part is under the pointer: a near hit point first, then the drawn shape itself, then a wider radius.
+  const pick = (e) => {
+    const svg = svgRef.current, m = svg && svg.getScreenCTM()
+    if (!tapList.length || !m) return null
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    const px = 1 / pxPerUnit
+    let best = null, bd = Infinity
+    for (const p of tapList) { const [x, y] = P(hit3(p)); const d = Math.hypot(x - q.x, y - q.y); if (d < bd) { bd = d; best = p.id } }
+    if (bd < 16 * px) return best
+    const id = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-part]')?.getAttribute('data-part')
+    if (id && tapList.some((t) => t.id === id)) return id
+    return bd < (e.pointerType === 'mouse' ? 26 : 34) * px ? best : null
+  }
+  const move = (e) => {
+    if (drag.current && moved.current) { if (hov) setHov(null); return }
+    if (e.pointerType === 'mouse') { const id = pick(e); if (id !== hov) setHov(id) }
+  }
+  const press = (e) => { down(e); if (e.pointerType !== 'mouse') setHov(pick(e)) }
+  const release = (e) => { if (e.pointerType !== 'mouse') setTimeout(() => setHov(null), 350) }
+  const click = (e) => { if (moved.current || !onTap) return; const id = pick(e); if (id) onTap(id) }
 
   const stanchions = [[128, 160], [104, 220], [88, 290], [79, 370], [76, 450], [77, 530], [79, 610], [81, 690], [86, 745]]
   const stL = stanchions, stR = stanchions.map(([x, y]) => [360 - x, y])
@@ -254,8 +278,9 @@ export default function Yacht3D({
   return (
     <div className={'select-none ' + className}>
       <div className="y3d-box" ref={boxRef}>
-      <svg viewBox={vb.map((v) => v.toFixed(1)).join(' ')} role="img" aria-label={title} onPointerDown={down}
-        style={{ touchAction: 'none', cursor: drag.current ? 'grabbing' : 'grab', overflow: 'visible' }} className="y3d w-full h-full block">
+      <svg ref={svgRef} viewBox={vb.map((v) => v.toFixed(1)).join(' ')} role="img" aria-label={title} onPointerDown={press} onPointerMove={move}
+        onPointerUp={release} onPointerLeave={() => setHov(null)} onClick={click}
+        style={{ touchAction: 'none', cursor: drag.current && moved.current ? 'grabbing' : hov ? 'pointer' : 'grab', overflow: 'visible' }} className="y3d w-full h-full block">
         <g id={uid + 'scene'}>
         {/* nautical theme: a chart compass rose lying on the water, centred where the boat turns */}
         {NAUT && (() => {
@@ -281,70 +306,70 @@ export default function Yacht3D({
         {poly3(WATERLINE.map(([x, y]) => [x + 6, y + 10, -FB]), { fill: '#b9cfdc', opacity: 0.6 })}
 
         {/* hull sides */}
-        {sides.map((f, i) => <polygon key={i} points={f.sp.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}
-          fill={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} stroke={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} strokeWidth="0.8" />)}
+        {pt('topsides', sides.map((f, i) => <polygon key={i} points={f.sp.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}
+          fill={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} stroke={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} strokeWidth="0.8" />))}
         {/* boot stripe just above the waterline */}
         {path3(WATERLINE.map(([x, y]) => [x, y, -FB + 6]).concat([[...WATERLINE[0], -FB + 6]]), { stroke: S.red, strokeWidth: 3, opacity: 0.85 })}
 
         {/* deck */}
         {poly3(deck, { fill: S.deck, stroke: S.charcoal, strokeWidth: 2 })}
-        {Object.entries(ZONES).map(([id, z]) => on(id) && poly3(z.map(([x, y]) => [x, y, 0.5]), { key: id, fill: accent, opacity: id === 'port' || id === 'starboard' ? 0.25 : 0.38 }))}
+        {Object.entries(ZONES).map(([id, z]) => { const el = poly3(z.map(([x, y]) => [x, y, 0.5]), { key: id, fill: accent, opacity: id === 'port' || id === 'starboard' ? 0.25 : 0.38 }); parts[id] = [el]; return on(id) && el })}
         {/* cockpit well, snake pit, hatches */}
-        {poly3([[100, 520, 0], [260, 520, 0], [260, 740, 0], [100, 740, 0]], { fill: on('cockpit') ? shade(accent, 0.45) : '#e3dccd', stroke: S.slate300 })}
-        {poly3([[138, 372, 0], [222, 372, 0], [222, 452, 0], [138, 452, 0]], { fill: on('snakepit') ? shade(accent, 0.4) : '#e3dccd', stroke: col('snakepit', S.slate300), strokeWidth: sw('snakepit', 1) })}
-        {box('hatch', 160, 252, 200, 284, 0, 5, col('mainhatch', '#cfd6de'))}
-        {box('comp', 162, 462, 198, 502, 0, 9, col('companionway', '#cfd6de'))}
+        {pt('cockpit', poly3([[100, 520, 0], [260, 520, 0], [260, 740, 0], [100, 740, 0]], { fill: on('cockpit') ? shade(accent, 0.45) : '#e3dccd', stroke: S.slate300 }))}
+        {pt('snakepit', poly3([[138, 372, 0], [222, 372, 0], [222, 452, 0], [138, 452, 0]], { fill: on('snakepit') ? shade(accent, 0.4) : '#e3dccd', stroke: col('snakepit', S.slate300), strokeWidth: sw('snakepit', 1) }))}
+        {pt('mainhatch', box('hatch', 160, 252, 200, 284, 0, 5, col('mainhatch', '#cfd6de')))}
+        {pt('companionway', box('comp', 162, 462, 198, 502, 0, 9, col('companionway', '#cfd6de')))}
 
         {/* jackstays, tracks, traveller */}
-        {path3([[98, 712, 1], [92, 450, 1], [96, 330, 1], [132, 190, 1]], { stroke: col('jackstays', '#B45309'), strokeWidth: sw('jackstays', 2.5), strokeDasharray: '8 6' })}
-        {path3([[262, 712, 1], [268, 450, 1], [264, 330, 1], [228, 190, 1]], { stroke: col('jackstays', '#B45309'), strokeWidth: sw('jackstays', 2.5), strokeDasharray: '8 6' })}
-        {showDrings && DRINGS.map(([x, y], i) => <g key={i}>{poly3(circle3(x, y, 1, 7, 12), { fill: 'none', stroke: '#B45309', strokeWidth: 2.5 })}</g>)}
+        {pt('jackstays', path3([[98, 712, 1], [92, 450, 1], [96, 330, 1], [132, 190, 1]], { stroke: col('jackstays', '#B45309'), strokeWidth: sw('jackstays', 2.5), strokeDasharray: '8 6' }))}
+        {pt('jackstays', path3([[262, 712, 1], [268, 450, 1], [264, 330, 1], [228, 190, 1]], { stroke: col('jackstays', '#B45309'), strokeWidth: sw('jackstays', 2.5), strokeDasharray: '8 6' }))}
+        {pt('drings', showDrings && DRINGS.map(([x, y], i) => <g key={i}>{poly3(circle3(x, y, 1, 7, 12), { fill: 'none', stroke: '#B45309', strokeWidth: 2.5 })}</g>))}
         {line3([90, 380, 1], [86, 470, 1], { stroke: S.slate500, strokeWidth: 3 })}
         {line3([270, 380, 1], [274, 470, 1], { stroke: S.slate500, strokeWidth: 3 })}
-        {box('carL', 82, 418, 92, 432, 0, 6, col('cars', S.charcoal), 'none')}
-        {box('carR', 267, 418, 277, 432, 0, 6, col('cars', S.charcoal), 'none')}
-        {line3([112, 655, 3], [248, 655, 3], { stroke: col('traveller', S.charcoal), strokeWidth: sw('traveller', 4) })}
-        {box('tcar', 219, 650, 233, 660, 2, 8, col('traveller', S.charcoal), 'none')}
+        {pt('cars', box('carL', 82, 418, 92, 432, 0, 6, col('cars', S.charcoal), 'none'))}
+        {pt('cars', box('carR', 267, 418, 277, 432, 0, 6, col('cars', S.charcoal), 'none'))}
+        {pt('traveller', line3([112, 655, 3], [248, 655, 3], { stroke: col('traveller', S.charcoal), strokeWidth: sw('traveller', 4) }))}
+        {pt('traveller', box('tcar', 219, 650, 233, 660, 2, 8, col('traveller', S.charcoal), 'none'))}
 
         {/* winches, clutches, grinders */}
-        {[150, 210].map((x) => cyl('hw' + x, x, 385, 9, 12, col('halyardwinch', '#9aa5b1')))}
-        {[160, 168, 176, 184, 192, 200].map((x) => box('cl' + x, x - 3, 360, x + 3, 370, 0, 6, col('halyardwinch', S.charcoal), 'none'))}
-        {[96, 264].map((x) => cyl('pw' + x, x, 585, 13, 16, col('primary', '#9aa5b1')))}
-        {[560, 612].map((y) => <g key={'g' + y}>{cyl('gr' + y, 180, y, 7, 22, col('grinder', '#9aa5b1'))}{line3([164, y, 24], [196, y, 24], { stroke: S.charcoal, strokeWidth: 3 })}</g>)}
+        {pt('halyardwinch', [150, 210].map((x) => cyl('hw' + x, x, 385, 9, 12, col('halyardwinch', '#9aa5b1'))))}
+        {pt('halyardwinch', [160, 168, 176, 184, 192, 200].map((x) => box('cl' + x, x - 3, 360, x + 3, 370, 0, 6, col('halyardwinch', S.charcoal), 'none')))}
+        {pt('primary', [96, 264].map((x) => cyl('pw' + x, x, 585, 13, 16, col('primary', '#9aa5b1'))))}
+        {pt('grinder', [560, 612].map((y) => <g key={'g' + y}>{cyl('gr' + y, 180, y, 7, 22, col('grinder', '#9aa5b1'))}{line3([164, y, 24], [196, y, 24], { stroke: S.charcoal, strokeWidth: 3 })}</g>))}
 
         {/* stern gear: helms, liferaft, EPIRB, lifebuoy, danbuoy */}
-        {[128, 232].map((x) => <g key={'h' + x}>{line3([x, 745, 0], [x, 745, 24], { stroke: S.charcoal, strokeWidth: 3 })}{path3([...vcircle3(x, 745, 26, 22), vcircle3(x, 745, 26, 22)[0]], { stroke: S.charcoal, strokeWidth: 3 })}</g>)}
-        {box('raft', 160, 757, 200, 775, 0, 14, col('liferaft', '#e8e3da'))}
-        {box('epirb', 92, 760, 104, 776, 0, 16, col('epirb', '#FACC15'))}
-        {path3([...vcircle3(225, 792, 24, 10), vcircle3(225, 792, 24, 10)[0]], { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5) })}
-        {line3([262, 776, 0], [262, 776, 62], { stroke: col('danbuoy', S.charcoal), strokeWidth: sw('danbuoy', 2.5) })}
-        {poly3([[262, 776, 62], [262, 776, 48], [278, 776, 55]], { fill: col('danbuoy', '#EA580C') })}
+        {pt('helm', [128, 232].map((x) => <g key={'h' + x}>{line3([x, 745, 0], [x, 745, 24], { stroke: S.charcoal, strokeWidth: 3 })}{path3([...vcircle3(x, 745, 26, 22), vcircle3(x, 745, 26, 22)[0]], { stroke: S.charcoal, strokeWidth: 3 })}</g>))}
+        {pt('liferaft', box('raft', 160, 757, 200, 775, 0, 14, col('liferaft', '#e8e3da')))}
+        {pt('epirb', box('epirb', 92, 760, 104, 776, 0, 16, col('epirb', '#FACC15')))}
+        {pt('lifebuoy', path3([...vcircle3(225, 792, 24, 10), vcircle3(225, 792, 24, 10)[0]], { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5) }))}
+        {pt('danbuoy', line3([262, 776, 0], [262, 776, 62], { stroke: col('danbuoy', S.charcoal), strokeWidth: sw('danbuoy', 2.5) }))}
+        {pt('danbuoy', poly3([[262, 776, 62], [262, 776, 48], [278, 776, 55]], { fill: col('danbuoy', '#EA580C') }))}
 
         {/* stanchions, guard wires, pulpit, pushpit */}
-        {[...stL, ...stR].map(([x, y], i) => <g key={'s' + i}>{line3([x, y, 0], [x, y, SH], { stroke: col('stanchions', S.charcoal), strokeWidth: sw('stanchions', 1.8) })}</g>)}
-        {[stL, stR].map((side, k) => path3(side.map(([x, y]) => [x, y, SH]), { key: 'gw' + k, stroke: col('guardwire', S.slate500), strokeWidth: sw('guardwire', 1.5) }))}
-        {path3(seg((t) => quad([150, 122, SH], [180, 70, SH + 6], [210, 122, SH], t), 10, false), { stroke: col('pulpit', S.slate500), strokeWidth: sw('pulpit', 3) })}
-        {path3([[92, 772, SH], [100, 792, SH], [260, 792, SH], [268, 772, SH]], { stroke: col('pushpit', S.slate500), strokeWidth: sw('pushpit', 3) })}
-        {line3([180, 74, 6], [180, 18, 9], { stroke: col('bowsprit', S.charcoal), strokeWidth: sw('bowsprit', 6) })}
+        {pt('stanchions', [...stL, ...stR].map(([x, y], i) => <g key={'s' + i}>{line3([x, y, 0], [x, y, SH], { stroke: col('stanchions', S.charcoal), strokeWidth: sw('stanchions', 1.8) })}</g>))}
+        {pt('guardwire', [stL, stR].map((side, k) => path3(side.map(([x, y]) => [x, y, SH]), { key: 'gw' + k, stroke: col('guardwire', S.slate500), strokeWidth: sw('guardwire', 1.5) })))}
+        {pt('pulpit', path3(seg((t) => quad([150, 122, SH], [180, 70, SH + 6], [210, 122, SH], t), 10, false), { stroke: col('pulpit', S.slate500), strokeWidth: sw('pulpit', 3) }))}
+        {pt('pushpit', path3([[92, 772, SH], [100, 792, SH], [260, 792, SH], [268, 772, SH]], { stroke: col('pushpit', S.slate500), strokeWidth: sw('pushpit', 3) }))}
+        {pt('bowsprit', line3([180, 74, 6], [180, 18, 9], { stroke: col('bowsprit', S.charcoal), strokeWidth: sw('bowsprit', 6) }))}
 
         {/* standing rigging */}
-        {line3(MASTHEAD, [180, 798, 0], { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', 1.5) })}
-        {line3(INNER_TOP, [96, 742, 0], { stroke: col('runner', S.slate500), strokeWidth: sw('runner', 1.5), strokeDasharray: '8 5' })}
-        {line3(INNER_TOP, [264, 742, 0], { stroke: col('runner', S.slate500), strokeWidth: sw('runner', 1.5), strokeDasharray: '8 5' })}
-        {[0, 1].map((k) => path3([MASTHEAD, SPREAD[k], CHAIN[k]], { key: 'sh' + k, stroke: col('shrouds', S.slate500), strokeWidth: sw('shrouds', 1.5) }))}
-        {line3(SPREAD[0], SPREAD[1], { stroke: col('spreaders', S.charcoal), strokeWidth: sw('spreaders', 3.5) })}
+        {pt('backstay', line3(MASTHEAD, [180, 798, 0], { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', 1.5) }))}
+        {pt('runner', line3(INNER_TOP, [96, 742, 0], { stroke: col('runner', S.slate500), strokeWidth: sw('runner', 1.5), strokeDasharray: '8 5' }))}
+        {pt('runner', line3(INNER_TOP, [264, 742, 0], { stroke: col('runner', S.slate500), strokeWidth: sw('runner', 1.5), strokeDasharray: '8 5' }))}
+        {pt('shrouds', [0, 1].map((k) => path3([MASTHEAD, SPREAD[k], CHAIN[k]], { key: 'sh' + k, stroke: col('shrouds', S.slate500), strokeWidth: sw('shrouds', 1.5) })))}
+        {pt('spreaders', line3(SPREAD[0], SPREAD[1], { stroke: col('spreaders', S.charcoal), strokeWidth: sw('spreaders', 3.5) }))}
 
         {/* sails (translucent so the deck stays readable) */}
-        {poly3(STAYSAIL, { fill: on('staysail') ? accent : '#ffffff', fillOpacity: on('staysail') ? 0.75 : 0.72, stroke: col('staysail', '#7c8b9c'), strokeWidth: sw('staysail', 1.5), strokeLinejoin: 'round' })}
-        {line3(INNER_LOW, INNER_TOP, { stroke: col('innerforestay', S.charcoal), strokeWidth: sw('innerforestay', 1.8) })}
-        {poly3(YANKEE, { fill: on('yankee') ? accent : '#ffffff', fillOpacity: on('yankee') ? 0.75 : 0.72, stroke: col('yankee', '#7c8b9c'), strokeWidth: sw('yankee', 1.5), strokeLinejoin: 'round' })}
-        {line3(FORESTAY_LOW, MASTHEAD, { stroke: col('forestay', S.charcoal), strokeWidth: sw('forestay', 1.8) })}
-        {line3([262, 420, 28], [266, 585, 14], { stroke: S.slate500, strokeWidth: 1 })}
-        {line3([180, 330, 0], MASTHEAD, { stroke: col('mast', S.navy), strokeWidth: sw('mast', 6) })}
-        {poly3(MAIN, { fill: on('mainsail') ? accent : '#ffffff', fillOpacity: on('mainsail') ? 0.75 : 0.78, stroke: col('mainsail', '#7c8b9c'), strokeWidth: sw('mainsail', 1.5), strokeLinejoin: 'round' })}
-        {line3([181, 336, 12], lerp(BOOM0, BOOM1, 0.22), { stroke: col('vang', S.charcoal), strokeWidth: sw('vang', 3) })}
-        {line3(BOOM0, BOOM1, { stroke: col('boom', S.charcoal), strokeWidth: sw('boom', 6) })}
-        {[-5, 0, 5].map((d) => <g key={'ms' + d}>{line3([BOOM1[0] - 4 + d * 0.3, BOOM1[1] + d, BOOM1[2]], [228 + d * 0.4, 655, 6], { stroke: col('mainsheet', S.charcoal), strokeWidth: sw('mainsheet', 1.3) })}</g>)}
+        {pt('staysail', poly3(STAYSAIL, { fill: on('staysail') ? accent : '#ffffff', fillOpacity: on('staysail') ? 0.75 : 0.72, stroke: col('staysail', '#7c8b9c'), strokeWidth: sw('staysail', 1.5), strokeLinejoin: 'round' }))}
+        {pt('innerforestay', line3(INNER_LOW, INNER_TOP, { stroke: col('innerforestay', S.charcoal), strokeWidth: sw('innerforestay', 1.8) }))}
+        {pt('yankee', poly3(YANKEE, { fill: on('yankee') ? accent : '#ffffff', fillOpacity: on('yankee') ? 0.75 : 0.72, stroke: col('yankee', '#7c8b9c'), strokeWidth: sw('yankee', 1.5), strokeLinejoin: 'round' }))}
+        {pt('forestay', line3(FORESTAY_LOW, MASTHEAD, { stroke: col('forestay', S.charcoal), strokeWidth: sw('forestay', 1.8) }))}
+        {pt('sheet', line3([262, 420, 28], [266, 585, 14], { stroke: S.slate500, strokeWidth: 1 }))}
+        {pt('mast', line3([180, 330, 0], MASTHEAD, { stroke: col('mast', S.navy), strokeWidth: sw('mast', 6) }))}
+        {pt('mainsail', poly3(MAIN, { fill: on('mainsail') ? accent : '#ffffff', fillOpacity: on('mainsail') ? 0.75 : 0.78, stroke: col('mainsail', '#7c8b9c'), strokeWidth: sw('mainsail', 1.5), strokeLinejoin: 'round' }))}
+        {pt('vang', line3([181, 336, 12], lerp(BOOM0, BOOM1, 0.22), { stroke: col('vang', S.charcoal), strokeWidth: sw('vang', 3) }))}
+        {pt('boom', line3(BOOM0, BOOM1, { stroke: col('boom', S.charcoal), strokeWidth: sw('boom', 6) }))}
+        {pt('mainsheet', [-5, 0, 5].map((d) => <g key={'ms' + d}>{line3([BOOM1[0] - 4 + d * 0.3, BOOM1[1] + d, BOOM1[2]], [228 + d * 0.4, 655, 6], { stroke: col('mainsheet', S.charcoal), strokeWidth: sw('mainsheet', 1.3) })}</g>))}
 
         {/* orientation labels */}
         {/* orientation words (hidden while the same word is shown as the highlighted part's name tag) */}
@@ -353,19 +378,44 @@ export default function Yacht3D({
         {!(highlight.length === 1 && highlight[0] === 'bow') && label([180, -14, 0], 'BOW', 'bow')}
         </g>
 
-        {/* tap targets: a visible marker on every tappable part, a big invisible hit area, and a name tag after a tap */}
+        {/* the hovered, pressed or answered part, redrawn on top: slightly enlarged with a coloured outline */}
+        {(() => {
+          const px = 1 / pxPerUnit
+          const ids = [...new Set([...Object.keys(feedback), ...(hov ? [hov] : [])])].filter((id) => PART[id])
+          if (!ids.length) return null
+          const kinds = { hover: '#F2C230', ok: S.ok, bad: S.red, hint: '#F2C230' }
+          return (
+            <g pointerEvents="none">
+              <defs>{Object.entries(kinds).map(([k, c]) => (
+                <filter key={k} id={uid + 'glow' + k} filterUnits="userSpaceOnUse" x={vb[0] - vb[2]} y={vb[1] - vb[3]} width={vb[2] * 3} height={vb[3] * 3}>
+                  <feMorphology in="SourceAlpha" operator="dilate" radius={2.6 * px} result="d" />
+                  <feFlood floodColor={c} /><feComposite in2="d" operator="in" result="o" />
+                  <feGaussianBlur in="o" stdDeviation={3 * px} result="g" />
+                  <feMerge><feMergeNode in="g" /><feMergeNode in="o" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              ))}</defs>
+              {ids.map((id) => {
+                const kind = feedback[id] || 'hover'
+                const [x, y] = P(hit3(PART[id]))
+                const k = BIG.has(id) ? 1.04 : 1.3
+                const body = parts[id]
+                  ? parts[id].map((el, i) => <g key={i}>{el}</g>)
+                  : <circle cx={x} cy={y} r={12 * px} fill={kinds[kind]} fillOpacity=".35" />
+                return (
+                  <g key={id} className={'part-pop' + (kind === 'hint' ? ' part-hint' : '')} style={{ '--k': k, transformOrigin: `${x.toFixed(1)}px ${y.toFixed(1)}px` }}>
+                    <g filter={`url(#${uid}glow${kind})`} className={kind === 'bad' ? 'shake' : ''}>{body}</g>
+                  </g>
+                )
+              })}
+            </g>
+          )
+        })()}
+        {/* keyboard access: one focusable, invisible target per part */}
         {tapList.map((p) => {
           const [x, y] = P(hit3(p))
-          const px = 1 / pxPerUnit // one screen pixel in drawing units
-          const fb = feedback[p.id]
-          const ring = fb === 'ok' ? S.ok : fb === 'bad' ? S.red : null
           return (
-            <g key={p.id} className={'hit' + (fb ? ' hit-fb' : '')} onClick={() => tap(p.id)} {...asButton(() => onTap && onTap(p.id), p.label)}>
-              <circle cx={x} cy={y} r={Math.max(22 * px, (p.hit[2] || 10))} fill="transparent" />
-              <circle className="hit-halo" cx={x} cy={y} r={13 * px} fill={accent} fillOpacity=".22" stroke={accent} strokeWidth={2 * px} />
-              <circle className="hit-dot" cx={x} cy={y} r={5 * px} fill={on(p.id) ? accent : '#fffaf0'} stroke="#0f2236" strokeWidth={2 * px} />
-              {ring && <circle cx={x} cy={y} r={14 * px} fill={ring} fillOpacity=".2" stroke={ring} strokeWidth={3.5 * px} className={fb === 'bad' ? 'shake' : ''} />}
-              {fb === 'hint' && <circle cx={x} cy={y} r={12 * px} fill="none" stroke={accent} strokeWidth={3.5 * px} className="pulse-big" />}
+            <g key={p.id} className="hit" pointerEvents="none" onFocus={() => setHov(p.id)} onBlur={() => setHov(null)} {...asButton(() => onTap && onTap(p.id), p.label)}>
+              <circle cx={x} cy={y} r={16 / pxPerUnit} fill="transparent" />
             </g>
           )
         })}

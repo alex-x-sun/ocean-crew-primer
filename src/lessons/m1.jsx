@@ -69,7 +69,7 @@ function CalloutDrill({ onDone }) {
     <div className="drill flex flex-col gap-3">
       {!running && i === 0 && (
         <div className="relative z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-sheet px-4 py-3">
-          <p className="text-sm flex-1 min-w-[14rem]">The Skipper calls out <b>8 parts</b>. Tap each one on the boat: every tappable part has a <b>dot</b>. You have <b>60 seconds</b>.</p>
+          <p className="text-sm flex-1 min-w-[14rem]">The Skipper calls out <b>8 parts</b>. Tap each one on the boat: point at a part and it lights up. You have <b>60 seconds</b>.</p>
           <Btn kind="red" onClick={restart}>Start the drill ⏱</Btn>
         </div>
       )}

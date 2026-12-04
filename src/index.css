@@ -47,13 +47,11 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* SVG helpers */
 .hit { cursor: pointer; }
-.hit .hit-halo { opacity: 0; transition: opacity .12s; }
-.hit .hit-dot { transition: fill .12s; }
-.hit:hover .hit-halo, .hit:focus-visible .hit-halo { opacity: 1; }
-.hit:hover .hit-dot, .hit:focus-visible .hit-dot { fill: #F2C230; }
+.part-pop { transform-box: view-box; transform: scale(var(--k)); animation: part-pop .14s ease-out; }
+@keyframes part-pop { from { transform: scale(1) } to { transform: scale(var(--k)) } }
+.part-hint { animation: part-hint 0.9s ease-in-out infinite alternate; }
+@keyframes part-hint { from { opacity: .55 } to { opacity: 1 } }
 .hit:focus-visible { outline: none; }
-@keyframes pulse-big { 0% { transform: scale(.7); opacity: 1 } 100% { transform: scale(2); opacity: 0 } }
-.pulse-big { transform-box: fill-box; transform-origin: center; animation: pulse-big 1s ease-out infinite; }
 .stage.has-render .drill .y3d-box { height: calc(var(--stage-h, 520px) - 125px); min-height: 300px; }
 @keyframes pulse-ring { 0% { r: 8; opacity: .9 } 100% { r: 22; opacity: 0 } }
 .pulse { animation: pulse-ring 1.1s ease-out infinite; }
