@@ -56,36 +56,42 @@ function CalloutDrill({ onDone }) {
   }, [running])
   const over = time <= 0 || i >= pool.length
   useEffect(() => { if (over && running) { setRunning(false); onDone() } }, [over, running])
+  const [note, setNote] = useState(null)
   const tap = (id) => {
-    if (!running || over) return
+    if (!running || over || note) return
     const target = pool[i].id
-    if (id === target) { setScore(score + 1); setFb({ [id]: 'ok' }); setTimeout(() => { setFb({}); setI((n) => n + 1) }, 350) }
-    else { setFb({ [id]: 'bad', [target]: 'hint' }); setTimeout(() => { setFb({}); setI((n) => n + 1) }, 1100) }
+    const next = (ms) => setTimeout(() => { setFb({}); setNote(null); setI((n) => n + 1) }, ms)
+    if (id === target) { setScore(score + 1); setFb({ [id]: 'ok' }); setNote({ ok: true }); next(700) }
+    else { setFb({ [id]: 'bad', [target]: 'hint' }); setNote({ ok: false, tapped: PART[id]?.label }); next(1800) }
   }
-  const restart = () => { setRound(round + 1); setI(0); setScore(0); setTime(60); setRunning(true); setFb({}) }
+  const restart = () => { setRound(round + 1); setI(0); setScore(0); setTime(60); setRunning(true); setFb({}); setNote(null) }
   return (
-    <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
-      <DeckMap tappable={true} onTap={tap} feedback={fb} className="w-full max-w-[300px] mx-auto" />
-      <div>
-        {!running && i === 0 && <><p className="text-sm mb-3">The Skipper will call out <b>8 parts</b>. Tap each one on the deck plan. You have <b>60 seconds</b>.</p><Btn kind="red" onClick={restart}>Start the drill ⏱</Btn></>}
-        {running && !over && (
-          <div>
-            <div className="flex items-center justify-between text-sm font-bold"><span>Call {i + 1} / 8</span><span className={time <= 10 ? 'text-alert' : ''}>⏱ {time}s</span></div>
-            <div className="rounded-xl bg-navy text-white px-4 py-5 mt-2 text-center">
-              <div className="text-[0.6875rem] uppercase tracking-widest opacity-70">Skipper</div>
-              <div className="text-2xl font-black">“{pool[i].label}!”</div>
-            </div>
-            <div className="text-sm mt-2">Score: {score}</div>
+    <div className="drill flex flex-col gap-3">
+      {!running && i === 0 && (
+        <div className="relative z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-sheet px-4 py-3">
+          <p className="text-sm flex-1 min-w-[14rem]">The Skipper calls out <b>8 parts</b>. Tap each one on the boat: every tappable part has a <b>dot</b>. You have <b>60 seconds</b>.</p>
+          <Btn kind="red" onClick={restart}>Start the drill ⏱</Btn>
+        </div>
+      )}
+      {running && !over && (
+        <div className="relative z-10 rounded-xl bg-navy text-white px-4 py-3 flex items-center gap-4 shadow-lg" aria-live="polite">
+          <div className="text-[0.6875rem] font-bold uppercase tracking-widest opacity-70 leading-tight w-12 shrink-0">Call<br /><span className="text-base opacity-100">{i + 1}/8</span></div>
+          <div className="flex-1 min-w-0 text-center">
+            {note
+              ? <div className={cx('text-lg font-extrabold', note.ok ? 'text-[#9be3b8]' : 'text-[#ffb4ab]')}>{note.ok ? '✓ Correct!' : <>✗ That’s the {note.tapped}</>}</div>
+              : <><div className="text-[0.6875rem] uppercase tracking-widest opacity-70">Skipper: tap the</div><div className="drill-call text-2xl sm:text-3xl font-black leading-tight">{pool[i].label}</div></>}
           </div>
-        )}
-        {over && (
-          <div className="fade-in">
-            <div className="text-3xl font-black text-navy">{score} / 8</div>
-            <div className="text-sm mt-1">{score >= 7 ? 'Excellent — you won’t freeze when someone calls a part.' : score >= 5 ? 'Good start. Run it again to lock in the ones you missed.' : 'Worth another go — try the light-up passes again first.'}</div>
-            <Btn small kind="ghost" className="mt-3" onClick={restart}>Run it again</Btn>
-          </div>
-        )}
-      </div>
+          <div className="text-right text-sm font-bold leading-tight w-12 shrink-0"><span className={time <= 10 ? 'text-pop' : ''}>⏱ {time}s</span><br /><span className="opacity-70 font-semibold">{score} ✓</span></div>
+        </div>
+      )}
+      {over && (
+        <div className="relative z-10 fade-in flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-sheet px-4 py-3">
+          <div className="text-3xl font-black text-navy">{score} / 8</div>
+          <div className="text-sm flex-1 min-w-[12rem]">{score >= 7 ? 'Excellent — you won’t freeze when someone calls a part.' : score >= 5 ? 'Good start. Run it again to lock in the ones you missed.' : 'Worth another go — try the light-up passes again first.'}</div>
+          <Btn small kind="ghost" onClick={restart}>Run it again</Btn>
+        </div>
+      )}
+      <DeckMap wide fit="targets" initialView={typeof window !== 'undefined' && window.innerWidth >= 640 ? [80, 42] : [28, 50]} tappable={true} onTap={tap} feedback={fb} />
     </div>
   )
 }

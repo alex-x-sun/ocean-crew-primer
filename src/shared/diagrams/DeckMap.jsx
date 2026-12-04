@@ -87,7 +87,7 @@ function Zone({ id, on, children }) {
 export const deckPrint = { plan: false }
 export default function DeckMap(props) {
   if (props.overlay || props.numbers || props.plan || deckPrint.plan) return <DeckPlan {...props} />
-  return <Yacht3D {...props} className="w-full max-w-[560px] mx-auto" />
+  return <Yacht3D {...props} className={props.wide ? 'w-full' : 'w-full max-w-[560px] mx-auto'} />
 }
 
 export function DeckPlan({

@@ -130,10 +130,10 @@ function useAnimatedView(target) {
 
 export default function Yacht3D({
   highlight = [], accent = S.L1, onTap, tappable, targets, feedback = {}, showDrings = false, className = '',
-  title = `3D view of a ${B.boat} yacht`, loupe,
+  title = `3D view of a ${B.boat} yacht`, loupe, fit, initialView = [32, 30],
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const [target, setTarget] = useState([32, 30])
+  const [target, setTarget] = useState(initialView)
   const [view, setViewNow] = useAnimatedView(target)
   const [yaw, pitch] = view
   const drag = useRef(null)
@@ -157,10 +157,12 @@ export default function Yacht3D({
 
   // Fit the frame to the boat as seen right now (continuous while turning, so no jumps).
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
-  for (const p of [...OUTLINE.map(([x, y]) => [x, y, SH_TOP]), ...WATERLINE.map(([x, y]) => [x, y, -FB]), MASTHEAD, [180, 18, 9], [180, -14, 0]]) {
+  // fit="targets": frame the hull and the tap targets only, so a tap drill shows the deck much larger.
+  const frame = fit === 'targets' && tapList.length ? tapList.map(hit3) : [MASTHEAD, [180, 18, 9]]
+  for (const p of [...OUTLINE.map(([x, y]) => [x, y, SH_TOP]), ...WATERLINE.map(([x, y]) => [x, y, -FB]), ...frame, [180, -14, 0]]) {
     const [sx, sy] = P(p); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
   }
-  const padX = 70, padY = 28
+  const padX = fit === 'targets' ? 40 : 70, padY = fit === 'targets' ? 36 : 28
   const vb = [x0 - padX, y0 - padY, x1 - x0 + 2 * padX, y1 - y0 + 2 * padY]
   const tk = useTextScale()
   // Label size in real screen pixels: ~16px at the default text size, whatever size the boat is drawn at.
@@ -351,18 +353,35 @@ export default function Yacht3D({
         {!(highlight.length === 1 && highlight[0] === 'bow') && label([180, -14, 0], 'BOW', 'bow')}
         </g>
 
-        {/* tap targets */}
+        {/* tap targets: a visible marker on every tappable part, a big invisible hit area, and a name tag after a tap */}
         {tapList.map((p) => {
           const [x, y] = P(hit3(p))
-          const r = Math.max(p.hit[2] || 10, 16)
+          const px = 1 / pxPerUnit // one screen pixel in drawing units
           const fb = feedback[p.id]
+          const ring = fb === 'ok' ? S.ok : fb === 'bad' ? S.red : null
           return (
-            <g key={p.id} className="hit" onClick={() => tap(p.id)} {...asButton(() => onTap && onTap(p.id), p.label)}>
-              <circle cx={x} cy={y} r={r + 4} fill="transparent" />
-              <circle cx={x} cy={y} r="4" fill={on(p.id) ? accent : '#1d1b18'} opacity={on(p.id) ? 1 : 0.28} />
-              {fb === 'ok' && <circle cx={x} cy={y} r={r} fill="none" stroke={S.ok} strokeWidth="3.5" />}
-              {fb === 'bad' && <circle cx={x} cy={y} r={r} fill="none" stroke={S.red} strokeWidth="3.5" className="shake" />}
-              {fb === 'hint' && <circle cx={x} cy={y} r="12" fill="none" stroke={accent} strokeWidth="3.5" className="pulse" />}
+            <g key={p.id} className={'hit' + (fb ? ' hit-fb' : '')} onClick={() => tap(p.id)} {...asButton(() => onTap && onTap(p.id), p.label)}>
+              <circle cx={x} cy={y} r={Math.max(22 * px, (p.hit[2] || 10))} fill="transparent" />
+              <circle className="hit-halo" cx={x} cy={y} r={13 * px} fill={accent} fillOpacity=".22" stroke={accent} strokeWidth={2 * px} />
+              <circle className="hit-dot" cx={x} cy={y} r={5 * px} fill={on(p.id) ? accent : '#fffaf0'} stroke="#0f2236" strokeWidth={2 * px} />
+              {ring && <circle cx={x} cy={y} r={14 * px} fill={ring} fillOpacity=".2" stroke={ring} strokeWidth={3.5 * px} className={fb === 'bad' ? 'shake' : ''} />}
+              {fb === 'hint' && <circle cx={x} cy={y} r={12 * px} fill="none" stroke={accent} strokeWidth={3.5 * px} className="pulse-big" />}
+            </g>
+          )
+        })}
+        {Object.entries(feedback).map(([id, fb]) => {
+          const p = PART[id]; if (!p || !tapList.some((t) => t.id === id)) return null
+          const [x, y] = P(hit3(p))
+          const text = (fb === 'ok' ? '✓ ' : fb === 'bad' ? '✗ ' : '→ ') + p.label
+          const bg = fb === 'ok' ? '#1f7a4d' : fb === 'bad' ? '#b3261e' : '#0f2236'
+          const w = text.length * u * 0.6 + u * 1.2, h = u * 1.75
+          const below = fb === 'hint' || y - h - 20 / pxPerUnit < vb[1]
+          const ty = below ? y + 18 / pxPerUnit : y - h - 18 / pxPerUnit
+          const tx = Math.min(Math.max(x - w / 2, vb[0] + 4), vb[0] + vb[2] - w - 4)
+          return (
+            <g key={'tag' + id} pointerEvents="none" className="fade-in">
+              <rect x={tx} y={ty} width={w} height={h} rx={h / 2} fill={bg} />
+              <text style={{ fontSize: u }} x={tx + w / 2} y={ty + h * 0.68} textAnchor="middle" fontWeight="700" fill="#fff">{text}</text>
             </g>
           )
         })}
@@ -412,7 +431,7 @@ export default function Yacht3D({
       <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
         <button className={btn} onClick={() => setTarget([yaw + 45, pitch])} aria-label="Turn left">⟲</button>
         <button className={btn} onClick={() => setTarget([yaw - 45, pitch])} aria-label="Turn right">⟳</button>
-        <button className={btn} onClick={() => setTarget([32, 30])}>3D view</button>
+        <button className={btn} onClick={() => setTarget(initialView)}>3D view</button>
         <button className={btn} onClick={() => setTarget([0, 88])}>Top view</button>
         <span className="text-[0.6875rem] text-muted ml-1">Drag the boat to turn it</span>
       </div>
