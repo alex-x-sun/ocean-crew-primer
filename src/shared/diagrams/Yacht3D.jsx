@@ -442,9 +442,13 @@ export default function Yacht3D({
         })()}
         {/* magnifier for a small part that is singled out */}
         {(() => {
-          const id = loupe === false ? null : typeof loupe === 'string' ? loupe : highlight.length === 1 ? highlight[0] : null
+          // A small part under the pointer (or just answered) gets the magnifier too, without its name so a drill stays a drill.
+          const small = (k) => Object.entries(feedback).find(([i, f]) => f === k && !BIG.has(i))?.[0]
+          const auto = (hov && !BIG.has(hov) && hov) || small('hint') || small('ok') || small('bad')
+          const id = loupe === false ? null : typeof loupe === 'string' ? loupe : auto || (highlight.length === 1 ? highlight[0] : null)
           const part = id && PART[id]
           if (!part || (BIG.has(id) && typeof loupe !== 'string')) return null
+          const named = !auto || typeof loupe === 'string'
           const [px, py] = P(hit3(part))
           const [bx, by, bw, bh] = vb
           const R = Math.min(bw * 0.25, bh * 0.2), Z = 3.2, pad = 10
@@ -469,10 +473,10 @@ export default function Yacht3D({
               </g>
               <circle cx={cx} cy={cy} r={R} fill="none" stroke={NAUT ? '#a8843f' : '#1d1b18'} strokeWidth="4" />
               <circle cx={cx} cy={cy} r={R - 3} fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
-              <g transform={`translate(${cx.toFixed(1)},${(cy + R + 6).toFixed(1)})`}>
+              {named && <g transform={`translate(${cx.toFixed(1)},${(cy + R + 6).toFixed(1)})`}>
                 <rect x={-(part.label.length * u * 0.31 + u * 0.7)} y="0" width={part.label.length * u * 0.62 + u * 1.4} height={u * 1.6} rx={u * 0.8} fill="#0f2236" />
                 <text style={{ fontSize: u }} x="0" y={u * 1.1} textAnchor="middle"  fontWeight="700" fill="#fbf7f1">{part.label}</text>
-              </g>
+              </g>}
             </g>
           )
         })()}
