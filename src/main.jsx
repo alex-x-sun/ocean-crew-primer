@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import 'theme-extra.css'
 import App from './App.jsx'
+import { installHitstop } from './hitstop.js'
+
+installHitstop()
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>)
 

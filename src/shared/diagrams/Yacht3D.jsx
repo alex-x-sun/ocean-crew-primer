@@ -402,7 +402,7 @@ export default function Yacht3D({
                   ? parts[id].map((el, i) => <g key={i}>{el}</g>)
                   : <circle cx={x} cy={y} r={12 * px} fill={kinds[kind]} fillOpacity=".35" />
                 return (
-                  <g key={id} className={'part-pop' + (kind === 'hint' ? ' part-hint' : '')} style={{ '--k': k, transformOrigin: `${x.toFixed(1)}px ${y.toFixed(1)}px` }}>
+                  <g key={id} data-hs={kind === 'ok' || kind === 'bad' ? kind : undefined} className={'part-pop' + (kind === 'hint' ? ' part-hint' : '')} style={{ '--k': k, transformOrigin: `${x.toFixed(1)}px ${y.toFixed(1)}px` }}>
                     <g filter={`url(#${uid}glow${kind})`} className={kind === 'bad' ? 'shake' : ''}>{body}</g>
                   </g>
                 )
