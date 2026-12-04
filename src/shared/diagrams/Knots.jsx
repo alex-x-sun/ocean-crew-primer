@@ -165,3 +165,24 @@ export function KnotDiagram({ id, color = S.charcoal, compact }) {
     </svg>
   )
 }
+
+// Step-by-step: the finished knot stays faint underneath (so every over/under is right) and the
+// working end is traced in colour, a little further at each step, with a dot where it has got to.
+export function KnotStep({ id, i, n }) {
+  const g = G[id]
+  if (!g) return null
+  const work = g.ropes[g.ropes.length - 1]
+  const f = Math.min(1, (i + 1) / n)
+  const pts = sample(work)
+  const end = pts[Math.max(0, Math.round(f * (pts.length - 1)))]
+  return (
+    <svg viewBox={g.vb || '0 0 220 150'} role="img" aria-label={`${KNOT[id]?.name}, step ${i + 1} of ${n}`}>
+      {g.winch && <g><ellipse cx="110" cy="80" rx="62" ry="40" fill="#E5E9EF" stroke={S.slate500} strokeWidth="1.5" /><ellipse cx="110" cy="80" rx="28" ry="18" fill="#D2D8E0" stroke={S.slate500} /></g>}
+      {g.base && <line x1="0" y1="76" x2="220" y2="76" stroke={S.slate300} strokeWidth="12" strokeLinecap="round" />}
+      <g opacity=".3"><Rope ropes={g.ropes} flip={g.flip} width={g.width} fill={g.fill} noCross={g.noCross} /></g>
+      {g.rail && <rect x="10" y={RAIL.y} width="200" height={RAIL.h} rx="4" fill="#C9D1DB" stroke={S.slate500} strokeWidth="1.5" opacity=".6" />}
+      <path d={crPath(work)} pathLength="1" strokeDasharray={`${f} 1`} fill="none" stroke={S.L1} strokeWidth="4" strokeLinecap="round" />
+      <circle cx={end[0]} cy={end[1]} r="6" fill={S.L1} stroke="#fff" strokeWidth="2" />
+    </svg>
+  )
+}

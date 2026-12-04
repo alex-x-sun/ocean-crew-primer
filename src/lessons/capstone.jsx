@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { KNOTS, KnotDiagram } from '../shared/diagrams/Knots.jsx'
+import { KNOTS, KnotDiagram, KnotStep } from '../shared/diagrams/Knots.jsx'
 import { Matcher, MCQ, Btn, Callout, cx, ShareScore } from '../components/ui.jsx'
 import { useProgress } from '../progress.js'
 import { BRAND as B } from '../brand.js'
@@ -20,12 +20,45 @@ const QUIZ = [
   { topic: 'Emergencies', q: 'First action in a man overboard?', options: ['Stop the boat', 'Throw the danbuoy', 'Raise the alarm', 'Drop the sails'], a: 2 },
 ]
 
+// Reference cards under the matcher, each with a collapsible step-by-step drawer.
+function KnotCards() {
+  return (
+    <div className="mt-5">
+      <div className="font-extrabold text-[0.9375rem] mb-2">How to tie them</div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+        {KNOTS.map((k) => (
+          <div key={k.id} className="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2 has-[details[open]]:col-span-full">
+            <div className="flex items-center gap-3">
+              <span className="w-20 shrink-0"><KnotDiagram id={k.id} /></span>
+              <div className="min-w-0 font-bold text-sm">{k.name}</div>
+            </div>
+            <details className="knot-steps group">
+              <summary className="cursor-pointer select-none text-sm font-bold text-navy list-none flex items-center gap-1.5"><span className="inline-block transition group-open:rotate-90">▸</span> How to tie · {k.steps.length} steps</summary>
+              <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3">
+                {k.steps.map((st, i) => (
+                  <li key={i} className="flex flex-col gap-1.5">
+                    <span className="rounded-md bg-slate-50 border border-slate-200"><KnotStep id={k.id} i={i} n={k.steps.length} /></span>
+                    <span className="text-xs leading-snug"><b className="mr-1">{i + 1}.</b>{st}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function KnotMatch({ onDone }) {
   const pairs = KNOTS.map((k) => ({ left: k.name, right: k.use, id: k.id }))
   return (
+    <>
     <Matcher pairs={pairs} onDone={onDone} renderLeft={(p) => (
       <span className="flex items-center gap-2"><span className="w-14 shrink-0 bg-white rounded"><KnotDiagram id={p.id} /></span><span>{p.left}</span></span>
     )} />
+    <KnotCards />
+    </>
   )
 }
 
