@@ -1,0 +1,9 @@
+{
+  "name": "Ocean Crew Primer",
+  "short_name": "Crew Primer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#14213D",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "crew-primer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "SINGLEFILE=1 VITE_SINGLE=1 vite build --outDir dist-single",
+    "preview": "vite preview",
+    "guide:pdf": "node scripts/build-guide.mjs",
+    "guide": "npm run build && node scripts/build-guide.mjs && npm run build",
+    "build:classic": "VITE_THEME=classic SINGLEFILE=1 VITE_SINGLE=1 vite build --outDir dist-classic",
+    "demo": "node scripts/record-demo.mjs",
+    "og": "node scripts/record-demo.mjs --og-only"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "pdf-lib": "^1.17.1",
+    "playwright-core": "^1.65.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "wrangler": "^4.170.0"
+  }
+}

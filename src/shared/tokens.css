@@ -1,0 +1,16 @@
+/* Shared colour tokens (mirror of tokens.js) */
+:root {
+  --c-charcoal: #2B303A;
+  --c-navy: #14213D;
+  --c-red: #C8102E;
+  --c-slate50: #F5F7FA;
+  --c-slate100: #E9EDF2;
+  --c-slate300: #C5CDD8;
+  --c-slate500: #6B7686;
+  --c-L1: #F37021;
+  --c-L2: #009FDF;
+  --c-L3: #00857C;
+  --c-sea: #DCEBF5;
+  --c-deck: #F3EFE6;
+  --c-ok: #1F8A4C;
+}

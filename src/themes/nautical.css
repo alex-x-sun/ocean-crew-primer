@@ -1,0 +1,138 @@
+/* ============================================================
+   Nautical theme (proof of concept). Same layout, restyled as a
+   navigation chart + logbook: chart paper, a graticule grid, the
+   chart's alternating border scale, chart-style serif lettering,
+   instrument-style mono labels, and international code flags.
+   Only loaded when VITE_THEME=nautical.
+   ============================================================ */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("./fonts/source-serif-4-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("./fonts/source-serif-4-latin-wght-italic.woff2") format("woff2-variations"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600 800; font-display: swap; src: url("./fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600 800; font-display: swap; src: url("./fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --navy: #0f2236; --navy-2: #243a52; --brass: #a8843f; --chart: #ece4cf; --chart-2: #f6f1e4; --sea: #dfeaee; --flag-red: #c8102e; --flag-yellow: #f2c230;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0f2236; --color-ink-2: #243a52; --color-muted: #5b6b7b;
+  --color-navy: #0f2236; --color-charcoal: #243a52; --color-white: #fbf8f0;
+  --color-paper: #ebe3ce; --color-card: #f6f1e4; --color-sheet: #f3eddd; --color-line: #c9bc9c;
+  --color-slate-50: #f3eee1; --color-slate-100: #e9e2cf; --color-slate-200: #dad1b9; --color-slate-300: #bfb396;
+  --color-slate-400: #9a917c; --color-slate-500: #5b6b7b; --color-slate-600: #475768; --color-slate-700: #31445a;
+  --color-emerald-50: #e3efe9; --color-emerald-100: #d3e8de; --color-emerald-200: #b9d6c8; --color-emerald-300: #93c0ab;
+  --color-emerald-600: #2c7a64; --color-emerald-700: #236a56; --color-emerald-800: #1b4f41; --color-emerald-900: #143c31;
+  --color-ok: #2c7a64; --color-rust: #c8102e;
+}
+
+html, body { background: var(--chart); color: var(--navy); }
+body { font-size: .875rem; }
+h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 650; letter-spacing: -.005em; }
+h1 { font-size: 1.5rem !important; line-height: 1.15; }
+.lbl, .lbl * { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; }
+
+/* Chart paper with a faint graticule (lat/long grid) */
+.paper {
+  background:
+    linear-gradient(rgba(15,34,54,.055) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(15,34,54,.055) 1px, transparent 1px) 0 0 / 120px 120px,
+    var(--chart);
+}
+
+/* Top bar: a navy band with a brass rule, like a chart title block */
+.topbar { background: var(--navy) !important; color: #f6f1e4; box-shadow: inset 0 -3px 0 var(--brass) !important; }
+.topbar .soft { background: rgba(246,241,228,.08); border-color: rgba(246,241,228,.35); color: #f6f1e4; box-shadow: none; }
+.topbar .soft span { color: #f6f1e4; }
+.topbar svg path { stroke: #f6f1e4; }
+.topbar .pop { box-shadow: 1.5px 2.5px 0 var(--brass) !important; border-color: #f6f1e4 !important; }
+.topbar .bg-pop { background: var(--flag-yellow) !important; color: var(--navy) !important; }
+.topbar .pop svg path { stroke: var(--navy); }
+.topbar .font-extrabold { font-family: "Source Serif 4", Georgia, serif; font-weight: 650; font-size: 1.125rem; letter-spacing: 0; }
+
+/* Cards: logbook paper with a fine double "neat line" */
+.card {
+  background: var(--chart-2); border: 1px solid #b9ab88; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px var(--chart-2), inset 0 0 0 4px rgba(15,34,54,.18), 0 10px 22px -18px rgba(15,34,54,.45);
+}
+
+/* The lesson sheet: a plain chart panel */
+.sheet { position: relative; border-radius: 6px !important; border-color: #b9ab88 !important; background: var(--chart-2) !important; overflow: clip; }
+
+/* Stage: open water on the chart — sea tint, graticule, one compass rose */
+.stage-bg {
+  background-color: var(--sea);
+  background-image:
+    url("./compass.svg"),
+    linear-gradient(rgba(15,34,54,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,34,54,.07) 1px, transparent 1px),
+    linear-gradient(rgba(15,34,54,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,34,54,.035) 1px, transparent 1px);
+  background-size: min(78%, 460px) auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: center center, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+}
+.stage-bg { position: relative; }
+
+/* Buttons: navy, with a brass offset shadow */
+.pop { border: 1.5px solid var(--navy); box-shadow: 1.5px 2.5px 0 var(--brass); border-radius: 6px !important; }
+.pop:hover:not(:disabled) { box-shadow: 2.5px 3.5px 0 var(--brass); }
+.pop:active:not(:disabled) { box-shadow: .5px 1px 0 var(--brass); }
+.bg-pop { background-color: var(--navy) !important; color: #f6f1e4 !important; }
+.bg-pop .text-ok, .bg-pop .text-l3 { color: var(--flag-yellow) !important; }
+.soft { background: rgba(246,241,228,.75); border: 1px solid #a99c7c; box-shadow: none; border-radius: 6px !important; }
+button.rounded-lg { border-radius: 6px; }
+
+/* Outline: chart index */
+.outline-nav { background: #e6dcc3 !important; }
+.outline-nav .card { background: var(--chart-2); }
+.outline-nav button.pop svg path { stroke: #f6f1e4 !important; }
+.outline-nav .border-line { border-color: rgba(15,34,54,.25) !important; border-left-style: dashed !important; }
+
+/* Progress: a chart scale bar */
+.progressbar { border-radius: 0 !important; border-color: var(--navy) !important; height: 9px !important;
+  background: repeating-linear-gradient(90deg, #fbf8f0 0 10%, #d8cdb2 10% 20%) !important; }
+.progressfill { background: var(--navy) !important; }
+
+/* Step rail: a plotted course with waypoints */
+.rail .track { height: 0 !important; background: none !important; border-top: 2px dashed rgba(15,34,54,.45); }
+.rail .track-done { background: var(--navy) !important; height: 3px !important; }
+.rail button > span:first-child { font-family: "IBM Plex Mono", monospace; border-color: var(--navy) !important; }
+.rail button > span:first-child.bg-pop { box-shadow: 0 0 0 3px var(--chart-2), 0 0 0 4.5px var(--brass) !important; }
+.rail > div:first-child .font-bold { font-family: "Source Serif 4", Georgia, serif; font-style: italic; font-size: .9rem; font-weight: 600; letter-spacing: 0; }
+
+/* Kind tag with its code flag */
+.kind { background: #fbf8f0; color: var(--navy); border-color: var(--navy); border-radius: 4px !important; }
+
+/* Pills, level badges */
+.shadow-\[1\.5px_2px_0_\#1d1b18\], .shadow-\[1px_1\.5px_0_\#1d1b18\] { box-shadow: 1px 1.5px 0 var(--brass) !important; }
+.rounded-lg.border-\[1\.5px\].border-ink { border-radius: 4px !important; }
+
+/* Callouts recoloured to chart tints */
+.bg-\[\#e8efd9\] { background: #e3eee9 !important; border-color: #b9d6c8 !important; }
+.bg-\[\#e9f0f7\] { background: #e2ecf3 !important; }
+.bg-\[\#fbebe7\] { background: #f7e6e3 !important; }
+
+/* Guide panel */
+.guide h2 { font-size: 1.3125rem !important; }
+.explain { font-size: .9375rem !important; line-height: 1.65 !important; }
+.explain p, .explain li, .explain .text-sm { font-size: inherit !important; }
+
+/* With the 3D boat on stage the rose is drawn on the water under the boat instead (it turns with the boat) */
+.stage-bg:has(svg.y3d) { background-image:
+    linear-gradient(rgba(15,34,54,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(15,34,54,.07) 1px, transparent 1px),
+    linear-gradient(rgba(15,34,54,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,34,54,.035) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: 0 0; background-repeat: repeat; }
+
+/* key words: chart-ink blue with a faint brass marker */
+.explain b, .explain strong, .stage b.kw, .centre-body b { color: #0e4a7a; background: linear-gradient(transparent 60%, rgba(214, 178, 94, .38) 60%); }
+.tour-pin { background: #f7f1e2; color: #0f2236; border-color: #0f2236; font-family: "IBM Plex Mono", monospace; }
+.tour-pin.on { background: #0f2236; color: #f3e3b8; box-shadow: 0 0 0 3px #a8843f; }
+.tour-pin.on::after { border-color: #a8843f; }
+.tour-tag { background: #0f2236; color: #f7f1e2; font-family: "IBM Plex Sans", sans-serif; box-shadow: 0 0 0 1px #a8843f; }
+.tour-term { color: #0e4a7a; font-family: "Source Serif 4", Georgia, serif; font-size: 1.05em; }
+.tour-dot { background: rgba(15,34,54,.22); }
+.tour-dot.on { background: #a8843f; }
+@media (max-width: 480px) { .topbar .font-extrabold { font-size: 1rem; } }
+
+.home h1 { font-size: 1.75rem !important; line-height: 1.15; }
+@media (min-width: 1024px) { .home h1 { font-size: 2.25rem !important; } }

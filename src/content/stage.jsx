@@ -1,0 +1,257 @@
+// Single-screen layout data: for every step, what goes in the centre (visual) and what the
+// right-hand explanation panel says. Merged over the lesson definitions by the player.
+//   say      → text for the right panel (used when the step has no body, or its body moves to the centre)
+//   visual   → diagram shown in the centre (intuition steps have no interaction of their own)
+//   bodyIn   → 'centre' moves a wide body (cards, grids, diagrams) into the centre stage
+//   body     → replaces the lesson's body
+import DeckMap from '../shared/diagrams/DeckMap.jsx'
+import { HeelView, PointsOfSail, TellTaleSail, Balance } from '../shared/diagrams/SailDiagrams.jsx'
+import { WatchClock, SearchPattern, BlindSpots, RowScenario, ROW } from '../shared/diagrams/Misc.jsx'
+import { Bullets } from '../components/ui.jsx'
+import { colors as S } from '../shared/tokens.js'
+import { BRAND as B } from '../brand.js'
+
+// Walkthroughs for the static figures (step 1 of most lessons): one term at a time, on the figure.
+const T = (term, t, more) => ({ term, t, ...more })
+const TOUR = {
+  '1.1': [
+    T('Bow', 'The front of the boat. Everything forward is "forward"; the bowman works up here.', { part: 'bow' }),
+    T('Stern', 'The back. Helms, life raft and the danbuoy live back here.', { part: 'stern' }),
+    T('Port', 'LEFT, when you look forward. Says the same thing in the dark, on any boat.', { part: 'port' }),
+    T('Starboard', 'RIGHT, when you look forward.', { part: 'starboard' }),
+    T('Foredeck', 'The working zone in front of the mast: headsail changes happen here.', { part: 'foredeck' }),
+    T('Snake pit', 'Just behind the mast, where all the halyard tails end up. Think in zones first.', { part: 'snakepit' }),
+    T('Cockpit', 'Where the helm, the trimmers and most of the watch live.', { part: 'cockpit' }),
+    T('Mast', `95 ft tall on a ${B.boat}. The boat itself is 70 ft long.`, { part: 'mast' }),
+    T('Coffee grinder', 'Twin grinders drive the big winches: two people wind, one tails.', { part: 'grinder' }),
+    T('Primary winch', 'One of 11 winches on board. These two trim the headsail sheets.', { part: 'primary' }),
+  ],
+  '1.2': [
+    T('Wind', 'The wind pushes the sails and heels the whole boat over, away from it.', { pin: [60, 40] }),
+    T('High side (A)', 'The windward side rises. Always move along the HIGH side.', { pin: [144, 110], props: { picked: 'high' } }),
+    T('Low side (B)', 'The leeward side dips toward the water. Waves wash over it, so it’s the side to stay off.', { pin: [281, 154], props: { picked: 'low' } }),
+    T('One hand for the boat', 'Keep one hand on a shroud, guard wire or handhold at all times. The boat will lurch.', { pin: [240, 104] }),
+  ],
+  '1.3': [
+    T('Primary winches', 'The biggest winches, either side of the cockpit. Load them CLOCKWISE, never with fewer than 3 turns.', { part: 'primary' }),
+    T('Coffee grinder', 'Two people wind it to power a primary winch when the load is too big for a handle.', { part: 'grinder' }),
+    T('Halyard winches & clutches', 'At the foot of the mast. A closed clutch (jammer) holds a loaded line on its own.', { part: 'halyardwinch' }),
+    T('Snake pit', 'All the tails pile up here. Every line has TWO ends: watch what the other end is doing.', { part: 'snakepit' }),
+  ],
+  '2.1': [
+    T('In irons', 'About 40° either side of the wind is the no-go zone. Point in there and the sails just flap.', { pin: [176, 104] }),
+    T('Close hauled', 'As close to the wind as you can sail. Sheets in tight; the sail works like a wing and makes lift.', { pin: [316, 114], props: { highlight: 'Close Hauled' } }),
+    T('Beam reach', 'Wind straight across the side. Sheets eased, usually the fastest point of sail.', { pin: [359, 233], props: { highlight: 'Beam Reach' } }),
+    T('Run', 'Wind from behind. The wind simply pushes you along.', { pin: [210, 370], props: { highlight: 'Run' } }),
+    T('Port & starboard tack', 'A tack is named after the side the wind comes over: wind over the starboard side is starboard tack.', { pin: [140, 180] }),
+  ],
+  '2.2': [
+    T('Tell tales', 'Strips of wool on both sides of the headsail luff, at three heights.', { pin: [132, 150] }),
+    T('All streaming', 'Wool flying straight back on both sides means smooth airflow. That’s the target.', { pin: [150, 262] }),
+    T('Windward flutters', 'The solid wool is lifting: sheet IN (or bear away).', { pin: [184, 40], props: { ww: ['flutter', 'flutter', 'flutter'] } }),
+    T('Leeward flutters', 'The dashed wool is lifting: ease OUT (or head up). If in doubt, let it out.', { pin: [302, 60], props: { lw: ['flutter', 'flutter', 'flutter'] } }),
+    T('Headsail car', 'Moving the car forward or aft changes the twist, so top and bottom break together.', { pin: [210, 330] }),
+  ],
+  '2.3': [
+    T('CE: centre of effort', 'Where all the push of the sails adds up.', { pin: [222, 128] }),
+    T('CLR: centre of lateral resistance', 'Where the keel grips the water.', { pin: [218, 284] }),
+    T('Balanced', 'CE just aft of CLR: a touch of weather helm, ideal upwind.', { pin: [222, 128], props: { mode: 'balanced' } }),
+    T('Weather helm', 'Too much main: CE moves aft and the bow wants to round UP into the wind.', { pin: [258, 128], props: { mode: 'weather' } }),
+    T('Lee helm', 'CE forward of CLR: the bow wants to BEAR AWAY. Dangerous, risk of a gybe.', { pin: [126, 128], props: { mode: 'lee' } }),
+  ],
+  '3.1': [
+    T('Cockpit', 'The watch leader runs the tack from here with four standard calls.', { part: 'cockpit' }),
+    T('Running backstays', 'Swap sides on every tack. The working runner keeps its safety turn until “Lee ho”.', { part: 'runner' }),
+    T('Headsail sheets', 'On the primary winches: the working sheet is released, the lazy one becomes the new working sheet.', { part: 'primary' }),
+    T('Mainsheet', 'Trimmed for the new tack once the boat is round.', { part: 'mainsheet' }),
+  ],
+  '3.2': [
+    T('Mainsheet', 'Winch the main to the CENTRE first, then ease it smoothly as soon as the boom crosses.', { part: 'mainsheet' }),
+    T('Boom', 'In a gybe it swings right across the cockpit. Heads down.', { part: 'boom' }),
+    T('Running backstays', 'Swap runners during “Helm to weather”.', { part: 'runner' }),
+    T('Yankee sheets', 'Hold the headsail sheets until “Gybe ho!”. Release early and the sails blow forward.', { part: 'yankee' }),
+  ],
+  '3.3': [
+    T('V: Vang', 'Release the vang first, so the boom can lift.', { part: 'vang' }),
+    T('M: Mainsheet', 'Ease until the main depowers.', { part: 'mainsheet' }),
+    T('T: Topping lift', 'Grind it up to hold the boom while the sail comes down.', { part: 'boom' }),
+    T('The reef', 'Luff cringle down to the boom, reefing line pulls the clew down. Then T-M-V to put the power back.', { part: 'mainsail' }),
+  ],
+  '3.4': [
+    T('Forestay', 'The new sail is hanked on here, tack first, below the old one.', { part: 'forestay' }),
+    T('Yankee', 'The big headsail being changed. The clock runs while there’s no trimmed headsail.', { part: 'yankee' }),
+    T('Staysail', 'The smaller headsail on the inner forestay.', { part: 'staysail' }),
+    T('Bowsprit', 'The asymmetric spinnaker’s tack goes out here (Level 3).', { part: 'bowsprit' }),
+  ],
+  '4.1': [
+    T('Night watches', 'Four hours long at night, so nobody is on deck too long in the dark.', { pin: [192, 23], props: { hour: 2 } }),
+    T('Day watches', 'Six hours long in the day.', { pin: [162, 250], props: { hour: 11 } }),
+    T('A and B swap', 'Five watches a day means the pattern flips each day: nobody keeps the same graveyard shift.', { pin: [162, 250], props: { hour: 11, day: 2 } }),
+    T('Mother watch', 'On top of A and B, a pair cooks and cleans for the day.', { pin: [130, 172], props: { hour: undefined } }),
+  ],
+  '5.1': [
+    T('You', 'Sitting on the windward side of the cockpit, like most of the watch.', { pin: [110, 600] }),
+    T('Leeward bow', 'Blind spot 1, hidden behind the headsail. Worst when the boat is well heeled.', { pin: [290, 180] }),
+    T('Windward', 'Blind spot 2 in strong winds: spray and rain sting your eyes and you want to look away.', { pin: [40, 340] }),
+    T('Behind you', 'Look behind as well as ahead: faster ships come up from astern.', { pin: [180, 820] }),
+  ],
+  '5.2': [
+    T('Wind', 'Everything starts with where the wind comes from.', { pin: [40, 18] }),
+    T('Port tack: give way', 'A has the wind on her PORT side. Port keeps clear of starboard: early and substantial action (Rule 16).', { pin: [90, 104], props: { sc: ROW[0] } }),
+    T('Starboard tack: stand on', 'B holds course and speed (Rule 17), ready to act if A doesn’t.', { pin: [230, 104], props: { sc: ROW[0] } }),
+    T('Same tack: windward keeps clear', 'Both on the same tack and overlapped: the windward boat (A) gives way.', { pin: [150, 62], props: { sc: ROW[1] } }),
+  ],
+  '6.2': [
+    T('Datum', 'Where the search starts: the danbuoy and the GPS position when the alarm was raised.', { pin: [130, 152] }),
+    T('Expanding square', 'Legs grow by one unit every two turns, so the boat sweeps outward without gaps.', { pin: [196, 122] }),
+    T('Sector search', 'Out and back through the datum, turning 120° each time. Used when the position is well known.', { pin: [130, 152], props: { kind: 'sector' } }),
+  ],
+  '6.3': [
+    T('Oxygen', 'Smother it: fire blanket, close the hatches and vents.', { pin: [270, 18] }),
+    T('Fuel', 'Remove it: fuel valves OFF, gas off at the stop-cock and the cooker.', { pin: [100, 290] }),
+    T('Heat', 'Cool it: an extinguisher at the BASE of the fire.', { pin: [300, 290] }),
+  ],
+}
+
+
+const Deck = (props) => <DeckMap className="w-full max-w-[300px] mx-auto" {...props} />
+const Fig = ({ children, w = 'max-w-[560px]' }) => <div className={`w-full ${w} mx-auto`}>{children}</div>
+
+function Poster({ items, tone = 'navy' }) {
+  return (
+    <div className="grid gap-3 w-full max-w-[460px] mx-auto">
+      {items.map(([big, small], i) => (
+        <div key={i} className={`rounded-2xl px-5 py-4 text-white ${tone === 'red' ? 'bg-alert' : 'bg-navy'}`}>
+          <div className="text-[0.6875rem] font-bold opacity-70 tracking-widest">{String(i + 1).padStart(2, '0')}</div>
+          <div className="text-2xl font-black leading-tight">{big}</div>
+          {small && <div className="text-sm opacity-90 mt-0.5">{small}</div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function FireTriangle() {
+  const pts = [[200, 30], [60, 270], [340, 270]]
+  return (
+    <svg viewBox="0 0 400 300" role="img" aria-label="Fire triangle">
+      <path d={`M${pts.map((p) => p.join(',')).join(' L')} Z`} fill="#FEE2E2" stroke={S.red} strokeWidth="6" strokeLinejoin="round" />
+      <text style={{ fontSize: 'calc(44px * var(--tk, 1) * var(--fit, 1))' }} x="200" y="185" textAnchor="middle" >🔥</text>
+      <text style={{ fontSize: 'calc(16px * var(--tk, 1) * var(--fit, 1))' }} x="200" y="20" textAnchor="middle"  fontWeight="800" fill={S.navy}>OXYGEN</text>
+      <text style={{ fontSize: 'calc(16px * var(--tk, 1) * var(--fit, 1))' }} x="50" y="292" textAnchor="middle"  fontWeight="800" fill={S.navy}>FUEL</text>
+      <text style={{ fontSize: 'calc(16px * var(--tk, 1) * var(--fit, 1))' }} x="350" y="292" textAnchor="middle"  fontWeight="800" fill={S.navy}>HEAT</text>
+      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x="200" y="240" textAnchor="middle"  fontWeight="700" fill={S.red}>Remove any one side → the fire dies</text>
+    </svg>
+  )
+}
+
+export const STAGE_BASE = {
+  '1.1': [
+    { visual: <Deck highlight={['bow', 'foredeck', 'mast', 'cockpit', 'stern']} /> },
+    { say: <p>Tap a name or a spot on the boat to light it up and read what it does. The deck comes in <b>four passes</b> (zones, rig & sails, hardware, safety gear), so you’re never handed 40 names at once.</p> },
+    { say: <p>The Skipper calls a part, you tap it on the plan. <b>Eight calls, 60 seconds.</b> On deck there’s no time to look anything up, and that’s the point of this drill. Run it as often as you like.</p> },
+  ],
+  '1.2': [
+    { visual: <Fig><HeelView picked="high" /></Fig> },
+    { say: <p>A heeled boat has a <b>high side</b> and a <b>low side</b>. Pick the one you’d walk along, then decide how to get past the <b>Cockpit Cautionary Zone</b> around the mainsheet and traveller.</p> },
+    { say: <p>Tap the places you’d <b>clip your tether</b> to. Tap the tempting ones too: each one tells you why it’s a trap.</p> },
+    {},
+  ],
+  '1.3': [
+    { visual: <Deck highlight={['primary', 'grinder', 'halyardwinch', 'snakepit']} /> },
+    { say: <p>Loading a winch is always the same sequence, and <b>the order is what keeps your fingers safe</b>. Tap the steps in order. A wrong tap tells you why.</p> },
+    { say: <p>A jammer holds a loaded line without a winch. Open it under load and <b>the line runs free</b>. What do you do first?</p> },
+    { say: <p>The coffee grinder can drive either primary winch. A lever pointing <b>toward</b> a winch engages it. Set both levers so only the working winch is connected, then grind.</p> },
+    { bodyIn: 'centre', say: <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {B.boat} needs on a cleat, and it can always be released under load.</p> },
+  ],
+  '2.1': [
+    { visual: <Fig><PointsOfSail /></Fig> },
+    { say: <p>Tap a label, then tap where it goes on the sail. <b>Head, tack and clew</b> are the corners; <b>luff, leech and foot</b> are the edges. You’ll hear these on every watch.</p> },
+    { say: <p>Turn the boat and watch the point of sail change, from <b>close-hauled</b> round to a <b>run</b>. Try pointing into the <b>no-go zone</b> and see what happens.</p> },
+    { say: <p>Two quick questions on tacks and steering words. Tap an answer to see why.</p> },
+  ],
+  '2.2': [
+    { visual: <Fig w="max-w-[400px]"><TellTaleSail ww={['stream', 'flutter', 'stream']} /></Fig> },
+    { say: <p>Move the sheet and the car and watch the wool. Get <b>every tell tale streaming</b> on both sides to finish the three tasks.</p> },
+    { say: <p>One trim scenario. Which tell tale breaks first tells you whether the sail has <b>too much twist or too little</b>.</p> },
+  ],
+  '2.3': [
+    { visual: <Fig><Balance mode="balanced" /></Fig> },
+    { say: <p>Pick the conditions and see how the sail shape should change: <b>deep and twisted</b> for power, <b>flat</b> for pointing.</p> },
+    { say: <p>The sails’ <b>centre of effort</b> against the keel’s <b>centre of lateral resistance</b> decides whether the boat wants to turn. Switch the trim and watch the seesaw.</p> },
+    { say: <p>Choosing between two headsails near the crossover point.</p> },
+  ],
+  '3.1': [
+    { bodyIn: 'centre', visual: <Deck highlight={['helm', 'runner', 'primary', 'mainsheet']} />, say: <p>Tacking turns the <b>bow</b> through the wind, and every sail changes sides. Four standard calls run it, and each station (highlighted on the deck) has one job per call.</p> },
+    { say: <p>Hear each call, then choose your action. First as the <b>working winch</b>, then on the <b>running backstays</b>. Same calls, different jobs.</p> },
+    { say: <p>One question on the running backstays.</p> },
+  ],
+  '3.2': [
+    { visual: <Deck highlight={['boom', 'mainsheet', 'traveller', 'runner']} /> },
+    { say: <p>Run the gybe calls from the headsail working winch. Let the sheet go <b>too early</b> and you’ll see what happens to the sails.</p> },
+    { say: <p>One question on the mainsheet during a gybe.</p> },
+  ],
+  '3.3': [
+    { bodyIn: 'centre', visual: <Deck highlight={['vang', 'mainsheet', 'boom', 'mainsail']} />, say: <p>Reefing makes the mainsail smaller when the wind builds, and you’ll do it again and again. Learn the two memory hooks: <b>VMT</b> to get the reef in, <b>TMV</b> to put the power back.</p> },
+    { say: <p>Tap the cards in the order you’d put a reef in. Notice the start follows <b>V-M-T</b> and the end follows <b>T-M-V</b>.</p> },
+    { say: <p>Shaking a reef out has one trap. Which end do you <b>release first</b>?</p> },
+  ],
+  '3.4': [
+    { visual: <Deck highlight={['forestay', 'yankee', 'staysail', 'bowsprit']} /> },
+    { say: <p>Step through a racing headsail change, scene by scene. The aim is to keep the time with <b>no trimmed headsail</b> as short as possible.</p> },
+    { say: <p><b>{B.text.spinnakerIntro}</b> of the asymmetric spinnaker: hoist, trim, broach, gybe and drop. {B.text.spinnakerSkip}</p> },
+    { say: <p>One question on the headsail change.</p> },
+  ],
+  '4.1': [
+    { visual: <Fig w="max-w-[380px]"><WatchClock hour={4} day={1} /></Fig> },
+    { say: <p>Slide through the 24 hours and switch between day 1 and day 2 to see who’s <b>on deck</b>, who’s on <b>mother watch</b> and who’s <b>asleep</b>.</p> },
+    { bodyIn: 'centre', say: <p>Four things that make the first days offshore easier, and one question about when the next watch should be woken.</p> },
+  ],
+  '4.2': [
+    { visual: <Poster items={[['IF IN DOUBT,', ''], ['SHOUT!', 'The Skipper is on call 24 hours a day.']]} /> },
+    { say: <p>It’s night and you’re on watch. For each card, decide: <b>wake the Skipper</b> or <b>handle it on watch</b>? The answers come from typical standing orders.</p> },
+    { say: <p>One last check: what to do when you’re not sure.</p> },
+  ],
+  '4.3': [
+    { visual: <Poster items={[['3,500–5,000 kcal', 'burned every day offshore'], ['Up to 22 people', 'in one confined space'], ['Fresh water', 'is precious: salt water for washing up']]} /> },
+    { say: <p>Tap the colour you’d be happy to see. <b>Dehydration</b> creeps up offshore and makes seasickness and mistakes worse.</p> },
+    {},
+  ],
+  '5.1': [
+    {
+      visual: <Deck overlay={<BlindSpots />} />,
+      body: <>
+        <p>The most fundamental rule: keep a proper lookout <b>by sight and hearing</b> at all times. It’s everyone’s job. If you see or hear something, <b>report it immediately</b>, and never assume the Skipper or watch leader has seen it.</p>
+        <Bullets items={['Blind spot 1: the LEEWARD BOW, hidden behind the headsail. Worst when well heeled and you sit to windward.', 'Blind spot 2: WINDWARD in strong winds. Spray and rain sting your eyes and instinct says look away.', 'Look behind as well as ahead.']} />
+      </>,
+    },
+    { say: <p>Watch the other vessel’s compass bearing as time passes. If the <b>bearing doesn’t change</b> and the <b>distance keeps closing</b>, there is a risk of collision.</p> },
+    { bodyIn: 'centre', say: <p>Big ships show shapes by day. Two you must know: the <b>cylinder</b> and the <b>hourglass</b>.</p> },
+  ],
+  '5.2': [
+    { visual: <Fig><RowScenario sc={ROW[0]} reveal /></Fig> },
+    { say: <p>Eight encounters. Tap the boat that must keep clear. Check the <b>tack</b> first, then which boat is <b>to windward</b>.</p> },
+    { say: <p>What the stand-on vessel does when the other boat isn’t doing her job.</p> },
+  ],
+  '6.1': [
+    { visual: <Poster tone="red" items={[['Raise the alert', '“MAN OVERBOARD!”, loud, by everyone'], ['Stop the boat', 'crash stop or heave to'], ['Locate', 'one spotter points and does nothing else']]} /> },
+    { say: <p>Someone has just gone over the side. Tap the <b>first three actions</b> in order.</p> },
+    { say: <p>Sort each job: <b>on deck</b> or <b>down below</b>?</p> },
+    { bodyIn: 'centre', say: <p>Three special cases worth knowing, and a question for the spotter.</p> },
+  ],
+  '6.2': [
+    { visual: <Fig w="max-w-[380px]"><SearchPattern kind="expanding" size={260} /></Fig> },
+    { say: <p>Ditching the kite has a <b>strict order</b>. Get it wrong and the boat can run over the sail.</p> },
+    { say: <p>If the casualty is lost from sight, the boat searches in a pattern. Play the <b>expanding square</b> and the <b>sector search</b>.</p> },
+    { say: <p>Why does the halyard go last?</p> },
+  ],
+  '6.3': [
+    { visual: <Fig w="max-w-[500px]"><FireTriangle /></Fig> },
+    { say: <p>Match each kind of fire to the right way to fight it.</p> },
+    { say: <p>Water is coming in fast. Put the <b>flooding actions</b> in order.</p> },
+    { bodyIn: 'centre', say: <p>Survival priorities, helicopter rescue, and the <b>golden rule of abandonment</b>.</p> },
+  ],
+}
+
+// Attach the walkthroughs to each lesson's first (figure) step.
+export const STAGE = Object.fromEntries(Object.entries(STAGE_BASE).map(([id, steps]) => [id, TOUR[id] ? steps.map((x, i) => (i === 0 ? { ...x, tour: TOUR[id] } : x)) : steps]))
