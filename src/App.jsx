@@ -325,7 +325,7 @@ function Screen({ lessonId, step }) {
                 <div className="flex flex-wrap gap-2">
                   <Pill bg="#fbe5bd">◷ {lesson.minutes} min</Pill>
                   {lesson.levels.map((x) => <LevelBadge key={x} level={x} />)}
-                  <span className="hidden sm:contents"><Pill bg="#ebe3f1">☰ {n} {n === 1 ? 'step' : 'steps'}</Pill></span>
+                  <span className="hidden sm:contents"><Pill bg="#ebe3f1">☰ {n} steps</Pill></span>
                 </div>
               </div>
               <h1 className="text-[1.25rem] xl:text-[1.5625rem] font-extrabold leading-tight tracking-tight mt-1.5">{lesson.title}</h1>
@@ -453,13 +453,13 @@ function Home() {
           {B.quickLabs && (
             <div className="lg:col-span-2 -mt-2 pt-6 border-t border-line">
               <div className="lbl text-[0.6875rem] font-extrabold tracking-wider text-muted">OR JUMP STRAIGHT INTO A LAB</div>
-              <div className={cx('mt-3 grid gap-2.5', B.quickLabs.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
+              <div className="mt-3 grid sm:grid-cols-3 gap-2.5">
                 {B.quickLabs.map((q) => {
                   const mod = findLesson(q.to.split('/')[1])?.module
                   return (
                     <a key={q.to} href={`#/${q.to}`} onClick={(e) => { e.preventDefault(); go(q.to) }} className="lab-tile group soft rounded-[10px] px-3.5 py-2.5 flex items-center gap-2 hover:bg-white transition-colors">
                       <span className="min-w-0">
-                        {mod && <span className="block lbl text-[0.625rem] font-extrabold tracking-wider text-muted">{mod.id === 'finish' ? 'FINAL CHECK' : `MODULE ${pad2(mod.num)}`}</span>}
+                        {mod && <span className="block lbl text-[0.625rem] font-extrabold tracking-wider text-muted">MODULE {pad2(mod.num)}</span>}
                         <span className="block text-[0.875rem] font-bold leading-snug">{q.label}</span>
                       </span>
                       <span aria-hidden="true" className="ml-auto text-muted transition-transform group-hover:translate-x-0.5">→</span>

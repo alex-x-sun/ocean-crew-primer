@@ -5,7 +5,7 @@ import { useProgress } from '../progress.js'
 import { BRAND as B } from '../brand.js'
 
 // 12 questions across knots, ropework, sailing knowledge, deck safety, hardware and emergencies.
-export const QUIZ = [
+const QUIZ = [
   { topic: 'Knots', q: B.text.bowlineQ, options: ['Bowline', 'Clove hitch', 'Reef knot', 'Rolling hitch'], a: 0 },
   { topic: 'Knots', q: B.text.stopperQ, options: ['Figure of eight', 'Admiralty stopper knot', 'Sheet bend', 'Overhand knot'], a: 1 },
   { topic: 'Ropework', q: B.text.winchQ, options: ['Two tugman’s hitches', 'A bowline round the drum', 'Two half hitches', 'Jammed in the self-tailer only'], a: 0 },
