@@ -47,6 +47,7 @@ Then `npm run build` and deploy the `dist/` folder.
     npm run guide          # rebuild the pocket-guide PDFs (A5 + A4 booklet) into public/
     npm run demo           # record assets/demo-1280x720.mp4, assets/demo.gif and public/og-image.png
     npm run og             # only the 1200x630 share image
+    npm run fuzz           # random-sequence test: seeded random clicks, taps, drags, keys and navigation on desktop + phone
 
 `guide`, `demo` and `og` drive a headless Chromium (set `CHROME_PATH`, or have Google Chrome installed);
 `demo` also needs `ffmpeg`. Append `?preview` to the URL to unlock every step without doing the tasks.

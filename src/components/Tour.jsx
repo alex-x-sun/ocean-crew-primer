@@ -35,6 +35,29 @@ function usePins(wrap, deps) {
   return box
 }
 
+// Pins that would land on top of each other (small figures, phones) are nudged apart just enough
+// that every number stays visible and tappable.
+function spread(pts) {
+  const rem = typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16
+  const gap = rem * (typeof window !== 'undefined' && innerWidth <= 640 ? 1.4 : 1.75) + 8
+  const p = pts.map((q) => q && [...q])
+  for (let pass = 0; pass < 12; pass++) {
+    let moved = false
+    for (let a = 0; a < p.length; a++) for (let b = a + 1; b < p.length; b++) {
+      if (!p[a] || !p[b]) continue
+      let dx = p[b][0] - p[a][0], dy = p[b][1] - p[a][1]
+      const d = Math.hypot(dx, dy)
+      if (d >= gap) continue
+      if (d < 0.01) { dx = 1; dy = 0 } else { dx /= d; dy /= d }
+      const push = (gap - d) / 2
+      p[a][0] -= dx * push; p[a][1] -= dy * push; p[b][0] += dx * push; p[b][1] += dy * push
+      moved = true
+    }
+    if (!moved) break
+  }
+  return p
+}
+
 export default function Tour({ visual, items }) {
   const [i, setI] = useState(0)
   const wrap = useRef()
@@ -45,6 +68,7 @@ export default function Tour({ visual, items }) {
   if (it.props) fig = withProps(fig, it.props)
   const box = usePins(wrap, [i])
   const hasPins = items.some((x) => x.pin)
+  const spots = hasPins && box ? spread(items.map((x) => x.pin && [box.ox + x.pin[0] * box.k, box.oy + x.pin[1] * box.k])) : []
 
   return (
     <div className="tour flex flex-col gap-3">
@@ -53,7 +77,7 @@ export default function Tour({ visual, items }) {
         {hasPins && box && items.map((x, k) => x.pin && (
           <button key={k} onClick={() => setI(k)} aria-label={`${k + 1}. ${x.term}`}
             className={cx('tour-pin absolute -translate-x-1/2 -translate-y-1/2', k === i && 'on')}
-            style={{ left: box.ox + x.pin[0] * box.k, top: box.oy + x.pin[1] * box.k }}>
+            style={{ left: spots[k][0], top: spots[k][1] }}>
             <span>{k + 1}</span>
             {k === i && <em className={cx('tour-tag', x.pin[1] < box.top && 'below')}>{x.term}</em>}
           </button>

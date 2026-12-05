@@ -4,3 +4,5 @@ dist-single
 .print-build
 *.log
 .vercel
+fuzz-report
+.fuzz-build

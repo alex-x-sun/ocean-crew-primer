@@ -19,7 +19,7 @@ function DeckLightUp({ onDone }) {
   useEffect(() => { if (pass === 4 && allSeen) onDone() }, [pass, allSeen])
   return (
     <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
-      <div className="sm:sticky sm:top-0">
+      <div className="xl:sticky xl:top-0">
         <DeckMap highlight={active ? [active] : []} tappable={parts.map((p) => p.id)} onTap={tap} className="w-full max-w-[300px] mx-auto" />
         <div className="text-[0.6875rem] text-slate-500 text-center mt-1">Tap a name, or tap the boat.</div>
       </div>

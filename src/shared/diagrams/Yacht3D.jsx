@@ -190,9 +190,9 @@ export default function Yacht3D({
   sides.sort((a, b) => b.d - a.d)
 
   const deck = OUTLINE.map(([x, y]) => [x, y, 0])
-  const poly3 = (list, props) => <polygon points={pts(P, list)} {...props} />
-  const line3 = (a, b, props) => { const [x1, y1] = P(a), [x2, y2] = P(b); return <line x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" {...props} /> }
-  const path3 = (list, props) => <polyline points={pts(P, list)} fill="none" strokeLinejoin="round" strokeLinecap="round" {...props} />
+  const poly3 = (list, { key, ...props } = {}) => <polygon key={key} points={pts(P, list)} {...props} />
+  const line3 = (a, b, { key, ...props } = {}) => { const [x1, y1] = P(a), [x2, y2] = P(b); return <line key={key} x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" {...props} /> }
+  const path3 = (list, { key, ...props } = {}) => <polyline key={key} points={pts(P, list)} fill="none" strokeLinejoin="round" strokeLinecap="round" {...props} />
 
   // Vertical cylinder: bottom, side band, top.
   const cyl = (key, x, y, r, h, fill, z0 = 0) => {
