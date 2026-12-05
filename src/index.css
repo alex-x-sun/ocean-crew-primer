@@ -126,3 +126,7 @@ html.hs-freeze *, html.hs-freeze *::before, html.hs-freeze *::after { animation-
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   .draw { stroke-dasharray: none; }
 }
+
+/* Random mixed test: questions start at the top of the stage so nothing jumps between items */
+.stage:has(> div > .mix) { justify-content: flex-start; }
+@media (min-width: 1024px) { .stage.has-render .mix .drill .y3d-box { height: calc(var(--stage-h, 520px) - 10.5rem); min-height: 260px; } }

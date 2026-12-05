@@ -58,6 +58,7 @@ export const BRAND = {
     { label: 'Trim with Tell Tales', to: 'l/2.2/2' },
     { label: 'COLREGS 8/8 Challenge', to: 'l/5.2/2' },
     { label: '3D Yacht Anatomy', to: 'l/1.1/1' },
+    { label: 'Random Mixed Test', to: 'l/mix/1' },
   ],
   shareScores: true, // "Copy score & challenge your crew" buttons
   pocketGuide: { a5: 'pocket-guide-a5.pdf', booklet: 'pocket-guide-booklet-a4.pdf' },

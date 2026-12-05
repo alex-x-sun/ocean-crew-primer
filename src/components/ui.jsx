@@ -160,7 +160,7 @@ export function QuizSet({ questions, onDone }) {
 }
 
 // ---------- Tap items in the right order ----------
-export function Sequence({ prompt, items, onDone, wrongMsg, seed = 3 }) {
+export function Sequence({ prompt, items, onDone, onMiss, wrongMsg, seed = 3 }) {
   const order = useMemo(() => shuffle(items.map((t, i) => ({ t, i })), seed), [items, seed])
   const [next, setNext] = useState(0)
   const [bad, setBad] = useState(null)
@@ -174,7 +174,7 @@ export function Sequence({ prompt, items, onDone, wrongMsg, seed = 3 }) {
       </ol>
       {!done && <div className="grid gap-2 sm:grid-cols-2">
         {order.filter((o) => o.i >= next).map((o) => (
-          <Chip key={o.i} state={bad === o.i ? 'bad' : null} onClick={() => { if (o.i === next) { setNext(next + 1); setBad(null) } else setBad(o.i) }}>{typeof o.t === 'string' ? o.t : o.t.t}</Chip>
+          <Chip key={o.i} state={bad === o.i ? 'bad' : null} onClick={() => { if (o.i === next) { setNext(next + 1); setBad(null) } else { setBad(o.i); onMiss && onMiss() } }}>{typeof o.t === 'string' ? o.t : o.t.t}</Chip>
         ))}
       </div>}
       {bad != null && !done && <div className="fade-in mt-2 text-sm rounded-lg px-3 py-2 bg-red-50 text-red-900">✗ {(typeof items[bad] !== 'string' && items[bad].why) || wrongMsg || 'Not yet — what has to happen before that?'}</div>}
@@ -184,7 +184,7 @@ export function Sequence({ prompt, items, onDone, wrongMsg, seed = 3 }) {
 }
 
 // ---------- Sort items into buckets ----------
-export function Sorter({ prompt, buckets, items, onDone, seed = 5 }) {
+export function Sorter({ prompt, buckets, items, onDone, onMiss, seed = 5 }) {
   const order = useMemo(() => shuffle(items, seed), [items, seed])
   const [placed, setPlaced] = useState({})
   const [bad, setBad] = useState(null)
@@ -202,7 +202,7 @@ export function Sorter({ prompt, buckets, items, onDone, seed = 5 }) {
               {p ? <div className="text-xs font-bold text-emerald-700">✓ {buckets.find((b) => b.id === p).label}{it.why && <span className="font-normal text-slate-600"> — {it.why}</span>}</div> : (
                 <div className="flex flex-wrap gap-1.5">
                   {buckets.map((b) => (
-                    <button key={b.id} onClick={() => { if (b.id === it.b) { setPlaced({ ...placed, [it.t]: b.id }); setBad(null) } else setBad({ t: it.t, b: b.id }) }}
+                    <button key={b.id} onClick={() => { if (b.id === it.b) { setPlaced({ ...placed, [it.t]: b.id }); setBad(null) } else { setBad({ t: it.t, b: b.id }); onMiss && onMiss() } }}
                       className="rounded-md px-2.5 py-1 text-xs font-bold border-2 hover:opacity-80" style={{ borderColor: b.color || '#14213D', color: b.color || '#14213D' }}>{b.label}</button>
                   ))}
                 </div>
@@ -218,7 +218,7 @@ export function Sorter({ prompt, buckets, items, onDone, seed = 5 }) {
 }
 
 // ---------- Match pairs ----------
-export function Matcher({ prompt, pairs, onDone, renderLeft, seed = 7 }) {
+export function Matcher({ prompt, pairs, onDone, onMiss, renderLeft, seed = 7 }) {
   const rights = useMemo(() => shuffle(pairs.map((p, i) => ({ t: p.right, i })), seed), [pairs, seed])
   const [sel, setSel] = useState(null)
   const [matched, setMatched] = useState({})
@@ -242,7 +242,7 @@ export function Matcher({ prompt, pairs, onDone, renderLeft, seed = 7 }) {
             const used = Object.values(matched).includes(r.i)
             return (
               <Chip key={r.i} state={used ? 'ok' : bad === r.i ? 'bad' : null} disabled={used || sel == null}
-                onClick={() => { if (sel === r.i || pairs[sel].right === r.t) { setMatched({ ...matched, [sel]: r.i }); setSel(null); setBad(null) } else setBad(r.i) }}>{r.t}</Chip>
+                onClick={() => { if (sel === r.i || pairs[sel].right === r.t) { setMatched({ ...matched, [sel]: r.i }); setSel(null); setBad(null) } else { setBad(r.i); onMiss && onMiss() } }}>{r.t}</Chip>
             )
           })}
         </div>
