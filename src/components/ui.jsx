@@ -19,7 +19,7 @@ export function LevelBadge({ level, long }) {
   const L = levels[level]
   if (!L) return null
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold text-ink border-[1.5px] border-ink shadow-[1px_1.5px_0_#1d1b18]" style={{ background: L.color + '2e' }}>
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-bold text-ink border-[1.5px] border-ink/70" style={{ background: L.color + '2e' }}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ background: L.color }} />
       {B.levels[level].name}{long && <span className="font-semibold opacity-90">· {B.levels[level].title}</span>}
       {!long && B.levels[level].short && <span className="font-semibold opacity-90">{B.levels[level].short}</span>}

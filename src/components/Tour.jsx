@@ -69,7 +69,7 @@ export default function Tour({ visual, items }) {
         <p className="tour-t mt-1 leading-snug">{emph(it.t, false)}</p>
       </div>
       <div className="flex justify-center gap-1.5 -mt-1" aria-hidden="true">
-        {items.map((_, k) => <button key={k} tabIndex={-1} onClick={() => setI(k)} className={cx('tour-dot h-1.5 rounded-full transition-all', k === i ? 'w-5 on' : 'w-1.5')} />)}
+        {items.map((_, k) => <button key={k} tabIndex={-1} onClick={() => setI(k)} className={cx('tour-dot h-1.5 rounded-full transition-[width,background-color]', k === i ? 'w-5 on' : 'w-1.5')} />)}
       </div>
     </div>
   )

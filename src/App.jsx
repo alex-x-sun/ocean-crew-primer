@@ -154,7 +154,7 @@ function StepRail({ lesson, step, done, onStep }) {
       </div>
       <div className="relative flex items-center justify-between mt-1.5">
         <div className="absolute left-[calc(50%/var(--n))] right-[calc(50%/var(--n))] top-1/2 h-[1.5px] bg-[#c6bbac] track" style={{ '--n': n }} />
-        <div className="absolute left-[calc(50%/var(--n))] top-1/2 h-[2.5px] -mt-px bg-ink transition-all track-done" style={{ '--n': n, width: `calc((100% - 100%/${n}) * ${n > 1 ? step / (n - 1) : 0})` }} />
+        <div className="absolute left-[calc(50%/var(--n))] top-1/2 h-[2.5px] -mt-px bg-ink transition-[width] duration-200 ease-out track-done" style={{ '--n': n, width: `calc((100% - 100%/${n}) * ${n > 1 ? step / (n - 1) : 0})` }} />
         {lesson.steps.map((st, i) => (
           <button key={i} onClick={() => onStep(i)} className="relative z-10 flex justify-center w-0 flex-1 group" title={st.title} aria-label={`Step ${i + 1}: ${st.title}`} aria-current={i === step ? 'step' : undefined}>
             <span className={cx('w-[28px] h-[28px] rounded-full grid place-items-center text-[0.75rem] font-bold border-[1.5px] transition',
@@ -169,7 +169,7 @@ function StepRail({ lesson, step, done, onStep }) {
 }
 
 function Pill({ children, bg }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[0.75rem] font-bold border-[1.5px] border-ink shadow-[1.5px_2px_0_#1d1b18] whitespace-nowrap" style={{ background: bg }}>{children}</span>
+  return <span className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[0.75rem] font-bold border-[1.5px] border-ink/70 whitespace-nowrap" style={{ background: bg }}>{children}</span>
 }
 const KIND_PILL = { intuition: ['IDEA', '#d6e5f6', '#1f63a0'], interact: ['TRY IT', '#fcdcbd', '#b8602f'], check: ['CHECK', '#e8efd9', '#2f8a43'] }
 
@@ -325,7 +325,7 @@ function Screen({ lessonId, step }) {
                 <div className="flex flex-wrap gap-2">
                   <Pill bg="#fbe5bd">◷ {lesson.minutes} min</Pill>
                   {lesson.levels.map((x) => <LevelBadge key={x} level={x} />)}
-                  <Pill bg="#ebe3f1">☰ {n} steps</Pill>
+                  <span className="hidden sm:contents"><Pill bg="#ebe3f1">☰ {n} steps</Pill></span>
                 </div>
               </div>
               <h1 className="text-[1.25rem] xl:text-[1.5625rem] font-extrabold leading-tight tracking-tight mt-1.5">{lesson.title}</h1>
