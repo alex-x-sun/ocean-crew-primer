@@ -619,7 +619,9 @@ export default function Yacht3D({
               <g clipPath={`url(#${uid}lc)`}>
                 <circle cx={cx} cy={cy} r={R} fill={NAUT ? '#e4edef' : '#eef3f6'} />
                 <g transform={`translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${Z}) translate(${(-px).toFixed(1)},${(-py).toFixed(1)})`}>
-                  <use href={`#${uid}scene`} />
+                  {/* ignore occlusion: the rest of the boat faded, the part itself redrawn on top, unobstructed */}
+                  <use href={`#${uid}scene`} opacity=".28" />
+                  {parts[id] && <g>{parts[id].map((el, i) => <g key={i}>{el}</g>)}</g>}
                 </g>
               </g>
               <circle cx={cx} cy={cy} r={R} fill="none" stroke={NAUT ? '#a8843f' : '#1d1b18'} strokeWidth="4" />
