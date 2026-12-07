@@ -5,11 +5,12 @@
 
 ![Ocean Crew Primer: turning the 3D yacht, trimming the headsail by its tell tales, and the COLREGS arena](assets/demo.gif)
 
-A free, interactive primer for new offshore sailing crew. In about 100 minutes of hands-on labs you learn
+A free, interactive primer for new offshore sailing crew. In about two hours of hands-on labs you learn
 the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, the rules of the road
 (COLREGS and the Racing Rules of Sailing) and the man-overboard drill, so day one on deck already feels familiar.
 
 **Try it:** https://ocean-crew-primer.vercel.app · or jump straight into a lab:
+[Sail Like a Wing](https://ocean-crew-primer.vercel.app/#/l/ph.1/2) ·
 [Trim with Tell-Tales](https://ocean-crew-primer.vercel.app/#/l/2.2/2) ·
 [COLREGS 8/8 Challenge](https://ocean-crew-primer.vercel.app/#/l/5.2/2) ·
 [3D Yacht Anatomy](https://ocean-crew-primer.vercel.app/#/l/1.1/1)
@@ -19,7 +20,7 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 - **Zero login.** No account, no tracking, no backend. Progress is saved in the browser (`localStorage`).
 - **Pure client-side static app.** Vite + React + Tailwind, every diagram drawn as SVG (the 3D yacht too, no WebGL). Host it anywhere that serves files.
 - **Works fully offline.** On the first visit a service worker saves the whole app (every lesson, diagram, font and both pocket-guide PDFs, about 2 MB), so it opens and runs at sea with no signal. Add it to your home screen to use it like an app. `npm run build:single` also makes one self-contained HTML file you can email or put on a USB stick.
-- **6 interactive modules + a 12-question readiness check:** know your boat and the deck red lines, how sails work, deck choreography and standard commands, life offshore, rules of the road, emergencies and man overboard. Each lesson runs idea → one focused interaction → scenario check.
+- **7 interactive modules + a 12-question readiness check:** know your boat and the deck red lines, why a boat sails (the physics), how sails work, deck choreography and standard commands, life offshore, rules of the road, emergencies and man overboard. Each lesson runs idea → one focused interaction → scenario check.
 - **Printable pocket guide:** a 16-page A5 PDF and an A4 fold-and-staple booklet, built from the same diagrams (`public/pocket-guide-*.pdf`).
 - **Made to share:** “Copy score & challenge your crew” after the COLREGS arena and the readiness check.
 
@@ -38,7 +39,7 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
    Regenerate the share image with `npm run og` after changing the brand.
 3. **Syllabus: `src/content/course.js`.** Drop or reorder modules there. Lessons marked `l3: true` are the optional
    racing and spinnaker lessons that learners can switch off on the home page.
-4. **Copy and questions: `src/lessons/m1.jsx` … `m6.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
+4. **Copy and questions: `src/lessons/m1.jsx` … `m6.jsx`, `physics.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
    readiness-check questions are the `QUIZ` list at the top of `capstone.jsx`.
 5. **Colours: `src/shared/tokens.js` and `src/index.css`.**
 
@@ -72,7 +73,9 @@ Then `npm run build` and deploy the `dist/` folder.
 Corrections from sailors and instructors are the most valuable contribution: if something is wrong, unclear or only true on some boats, please [open a content correction](https://github.com/alex-x-sun/ocean-crew-primer/issues/new?template=content-correction.yml).
 Bug reports, translations, new lessons and boat types are welcome too. See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is laid out and the ground rules for sailing content.
 
-On the way: a boat-type picker (ocean racer, cruising sloop, small keelboat) and a module on the physics of sailing (apparent wind, sails as wings, keel and heel).
+New: **Why a Boat Sails**, a 15-minute module on the physics of sailing for complete beginners: the sail as a wing (lift and drag, with live airflow), apparent wind, points of sail and the no-go zone, the keel as an underwater wing, and heel and balance. Each idea comes with one guided interaction.
+
+On the way: a boat-type picker (ocean racer, cruising sloop, small keelboat).
 
 ## Licence
 
