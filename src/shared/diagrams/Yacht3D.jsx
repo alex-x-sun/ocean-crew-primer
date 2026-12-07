@@ -59,65 +59,102 @@ const PROFILE = {
   cruiser: { H: 560, FB: 50, SOLE: -16, sx: 1.1, taper: 0, foot: 18, hull: '#ece5d6', sheer: '#1f3b63', boot: '#1f3b63' },
   // small keelboat: low freeboard, narrower stern, white hull with a red stripe; mast on the cuddy roof
   keelboat: { H: 600, FB: 30, SOLE: -12, sx: 1.16, taper: 0.3, foot: 12, hull: '#eef1f4', sheer: '#b3261e', boot: '#b3261e' },
+  // dinghy: open boat, low sides, beamy for her length; white hull with a blue stripe; mast on the foredeck
+  dinghy: { H: 600, FB: 34, SOLE: -16, sx: 1.3, taper: 0.12, foot: 0, hull: '#f4f6f8', sheer: '#2563a8', boot: '#2563a8' },
+  // catamaran: two slim hulls joined by a bridgedeck; mast stepped on the saloon roof
+  catamaran: { H: 600, FB: 40, SOLE: -4, sx: 1.75, taper: 0, foot: 40, hull: '#f1f3f5', sheer: '#5b6b80', boot: '#5b6b80', twin: true },
+  // ketch: classic dark green hull with a gold cove stripe; mainmast on the coachroof, mizzen on the aft cabin
+  ketch: { H: 540, FB: 52, SOLE: -16, sx: 1.08, taper: 0.12, foot: 18, hull: '#1f4d3a', sheer: '#d4b66a', boot: '#d4b66a' },
 }
+// Catamaran: each hull is the monohull outline made slim, centred at x 100 and x 260.
+const hullLoop = (cx) => BASE_OUTLINE.map(([x, y]) => [cx + (x - 180) * 0.24, 80 + (y - 70) * (720 / 730)])
+const CAT_ENV = [[100, 80], [260, 80], [286, 300], [288, 790], [276, 800], [84, 800], [72, 790], [74, 300]]
 const geoCache = {}
 function geo(kind) {
   if (geoCache[kind]) return geoCache[kind]
   const pr = PROFILE[kind] || PROFILE.ocean
   const { H, foot } = pr
   const taperAt = (y) => (y > 560 ? 1 - pr.taper * ((y - 560) / 240) ** 1.4 : 1)
-  const OUTLINE = pr.taper ? BASE_OUTLINE.map(([x, y]) => [180 + (x - 180) * taperAt(y), y]) : BASE_OUTLINE
+  const TWIN = !!pr.twin
+  const OUTLINE = TWIN ? CAT_ENV : pr.taper ? BASE_OUTLINE.map(([x, y]) => [180 + (x - 180) * taperAt(y), y]) : BASE_OUTLINE
   // Modern hulls: near-plumb stem, near-vertical topsides and transom.
-  const WATERLINE = OUTLINE.map(([x, y]) => [180 + (x - 180) * 0.9, 80 + (y - 70) * 0.98])
-  const band = (y0, y1) => clip(clip(OUTLINE, 1, y0, false), 1, y1, true)
-  const cockpitZone = { ocean: [[100, 520], [260, 520], [260, 740], [100, 740]], cruiser: [[104, 530], [256, 530], [256, 740], [104, 740]], keelboat: [[104, 450], [256, 450], [252, 772], [108, 772]] }[kind] || null
+  const wl = (O, cx = 180) => O.map(([x, y]) => [cx + (x - cx) * (TWIN ? 0.86 : 0.9), 80 + (y - 70) * 0.98])
+  // Hull loops (sides, deck edge, stripes): one for a monohull, two for the catamaran.
+  const LOOPS = TWIN ? [100, 260].map((cx) => { const O = hullLoop(cx); return { O, W: wl(O, cx) } }) : null
+  const WATERLINE = TWIN ? LOOPS.flatMap((l) => l.W) : wl(OUTLINE)
+  const band = (y0, y1, O = OUTLINE) => clip(clip(O, 1, y0, false), 1, y1, true)
+  const cockpitZone = { ocean: [[100, 520], [260, 520], [260, 740], [100, 740]], cruiser: [[104, 530], [256, 530], [256, 740], [104, 740]], keelboat: [[104, 450], [256, 450], [252, 772], [108, 772]],
+    dinghy: [[96, 346], [264, 346], [264, 784], [96, 784]], catamaran: [[124, 560], [236, 560], [236, 790], [124, 790]], ketch: [[104, 478], [256, 478], [256, 616], [104, 616]] }[kind] || null
   const ZONES = {
-    bow: band(0, 150), foredeck: band(150, 318), stern: band(760, 900),
+    bow: TWIN ? LOOPS.map((l) => band(0, 150, l.O)) : band(0, 150), foredeck: TWIN ? null : band(150, kind === 'dinghy' ? 340 : 318),
+    stern: TWIN ? LOOPS.map((l) => band(760, 900, l.O)) : band(760, 900),
     port: clip(OUTLINE, 0, 180, true), starboard: clip(OUTLINE, 0, 180, false),
     cockpit: cockpitZone,
   }
 
   // Rig geometry (plan x, plan y, height z). Sails are set to starboard, so the boat is on port tack.
+  // The newer boats take their numbers from one table; the first three keep their own lines below.
+  const NEW = kind === 'dinghy' ? {
+    FL: [180, 84, 3], FT: [180, 331, H * 0.78], frac: true, B0: [182, 340, 50], B1: [198, 728, 50], spr: [[0.5, 40]], sweep: 0.5,
+    CHAIN: [[90, 352, 0], [270, 352, 0]], CLEW: [224, 300, 12], CAR: [252, 400, 4], PRIM: [258, 470, 4],
+    MH2: [204, 344, H * 0.95], MC: [238, 560, H * 0.48], BAT: [0.22, 0.44, 0.66, 0.86], REEF: [], HS: [[180, 90, 6], 0.86, 20],
+  } : kind === 'catamaran' ? {
+    FL: [180, 141, 4], FT: [180, 331, H * 0.86], frac: true, B0: [182, 340, 92], B1: [206, 690, 92], spr: [[0.4, 46], [0.72, 30]], sweep: 0.45,
+    CHAIN: [[96, 362, 0], [264, 362, 0]], CLEW: [212, 296, 22], CAR: [212, 305, 2], PRIM: null,
+    MH2: [222, 350, H * 0.95], MC: [262, 560, H * 0.5], BAT: [0.14, 0.28, 0.42, 0.56, 0.7, 0.84], REEF: [70, 135], HS: [[180, 146, 8], 0.9, 30],
+  } : kind === 'ketch' ? {
+    FL: [180, 82, 12], FT: null, frac: false, B0: [182, 340, 86], B1: [212, 618, 86], spr: [[0.36, 50], [0.68, 32]], sweep: 0.15,
+    CHAIN: [[92, 352, 0], [268, 352, 0]], CLEW: [258, 432, 18], CAR: [274, 466, 6], PRIM: [262, 512, 20],
+    MH2: [190, 337, H * 0.95], MC: [226, 500, H * 0.5], BAT: [0.25, 0.5, 0.75], REEF: [70, 135], HS: [[180, 86, 16], 0.93, 54],
+  } : null
   const MASTHEAD = [180, 330, H]
   const MAST_FOOT = [180, 330, foot]
-  const FORESTAY_LOW = kind === 'ocean' ? [180, 82, 6] : kind === 'cruiser' ? [180, 82, 12] : [180, 84, 5]
-  const FORESTAY_TOP = kind === 'keelboat' ? [180, 331, H * 0.8] : MASTHEAD // fractional rig: forestay meets the mast below the top
+  const FORESTAY_LOW = NEW ? NEW.FL : kind === 'ocean' ? [180, 82, 6] : kind === 'cruiser' ? [180, 82, 12] : [180, 84, 5]
+  const FORESTAY_TOP = NEW ? NEW.FT || MASTHEAD : kind === 'keelboat' ? [180, 331, H * 0.8] : MASTHEAD // fractional rig: forestay meets the mast below the top
   const INNER_LOW = [180, 200, 4]
   const INNER_TOP = [180, 330, H * 0.72]
   const onStay = (lo, hi, t) => lerp(lo, hi, t)
-  const BOOM0 = kind === 'ocean' ? [182, 340, 64] : kind === 'cruiser' ? [182, 340, 86] : [182, 340, 42]
-  const BOOM1 = kind === 'ocean' ? [226, 640, 64] : kind === 'cruiser' ? [222, 652, 86] : [204, 668, 42]
+  const BOOM0 = NEW ? NEW.B0 : kind === 'ocean' ? [182, 340, 64] : kind === 'cruiser' ? [182, 340, 86] : [182, 340, 42]
+  const BOOM1 = NEW ? NEW.B1 : kind === 'ocean' ? [226, 640, 64] : kind === 'cruiser' ? [222, 652, 86] : [204, 668, 42]
   // Spreaders: three swept sets on the racer, two on the cruiser, one well swept on the keelboat.
-  const sprSets = kind === 'ocean' ? [[0.25, 64], [0.5, 50], [0.73, 34]] : kind === 'cruiser' ? [[0.36, 52], [0.68, 34]] : [[0.5, 44]]
-  const sweep = kind === 'ocean' ? 0.36 : kind === 'cruiser' ? 0.2 : 0.5
+  const sprSets = NEW ? NEW.spr : kind === 'ocean' ? [[0.25, 64], [0.5, 50], [0.73, 34]] : kind === 'cruiser' ? [[0.36, 52], [0.68, 34]] : [[0.5, 44]]
+  const sweep = NEW ? NEW.sweep : kind === 'ocean' ? 0.36 : kind === 'cruiser' ? 0.2 : 0.5
   const SPR = sprSets.map(([f, s]) => [[180 - s, 330 + s * sweep, H * f], [180 + s, 330 + s * sweep, H * f]])
   const SPREAD = SPR[Math.min(1, SPR.length - 1)]
-  const SHROUD_TOP = kind === 'keelboat' ? FORESTAY_TOP : MASTHEAD
-  const CHAIN = kind === 'keelboat' ? [[94, 362, 0], [266, 362, 0]] : [[92, 352, 0], [268, 352, 0]]
+  const SHROUD_TOP = NEW ? (NEW.frac ? FORESTAY_TOP : MASTHEAD) : kind === 'keelboat' ? FORESTAY_TOP : MASTHEAD
+  const CHAIN = NEW ? NEW.CHAIN : kind === 'keelboat' ? [[94, 362, 0], [266, 362, 0]] : [[92, 352, 0], [268, 352, 0]]
   const RUNNER_DECK = [[100, 730, 0], [260, 730, 0]]
   // Headsail sheet: clew → car → (turning block) → primary.
-  const CLEW = kind === 'ocean' ? [248, 392, 84] : kind === 'cruiser' ? [262, 522, 20] : [234, 302, 22]
-  const CAR = kind === 'ocean' ? [272, 425, 6] : kind === 'cruiser' ? [274, 470, 6] : [258, 350, 5]
+  const CLEW = NEW ? NEW.CLEW : kind === 'ocean' ? [248, 392, 84] : kind === 'cruiser' ? [262, 522, 20] : [234, 302, 22]
+  const CAR = NEW ? NEW.CAR : kind === 'ocean' ? [272, 425, 6] : kind === 'cruiser' ? [274, 470, 6] : [258, 350, 5]
   const TURN = kind === 'ocean' ? [270, 560, 3] : null
-  const PRIM = kind === 'ocean' ? [264, 585, 22] : kind === 'cruiser' ? [261, 592, 20] : [258, 520, 12]
-  const SHEET = [CLEW, CAR, ...(TURN ? [TURN] : []), PRIM]
-  const LAZY = [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : [360 - x, y, z]))]
+  const PRIM = NEW ? NEW.PRIM : kind === 'ocean' ? [264, 585, 22] : kind === 'cruiser' ? [261, 592, 20] : [258, 520, 12]
+  const SHEET = [CLEW, CAR, ...(TURN ? [TURN] : []), ...(PRIM ? [PRIM] : [])]
+  const LAZY = TWIN ? [] : [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : [360 - x, y, z]))]
   const S_CLEW = [214, 380, 22], S_CAR = [216, 402, 3]
 
   // Mainsail: luff up the mast, roach to suit the boat (big and square-topped on the racer).
   const M_HEAD = [181, 331, H * 0.965]
-  const M_HEAD2 = kind === 'ocean' ? [204, 345, H * 0.95] : kind === 'cruiser' ? [190, 337, H * 0.95] : [200, 342, H * 0.95]
-  const M_CTRL = kind === 'ocean' ? [246, 560, H * 0.48] : kind === 'cruiser' ? [228, 520, H * 0.5] : [234, 540, H * 0.48]
+  const M_HEAD2 = NEW ? NEW.MH2 : kind === 'ocean' ? [204, 345, H * 0.95] : kind === 'cruiser' ? [190, 337, H * 0.95] : [200, 342, H * 0.95]
+  const M_CTRL = NEW ? NEW.MC : kind === 'ocean' ? [246, 560, H * 0.48] : kind === 'cruiser' ? [228, 520, H * 0.5] : [234, 540, H * 0.48]
   const M_LEECH = seg((t) => quad(M_HEAD2, M_CTRL, BOOM1, t), 12, false)
   const MAIN = [[181, 334, BOOM0[2] + 4], M_HEAD, ...M_LEECH]
   const leechAt = (z) => { for (let i = 1; i < M_LEECH.length; i++) { const a = M_LEECH[i - 1], b = M_LEECH[i]; if ((a[2] - z) * (b[2] - z) <= 0) return lerp(a, b, (z - a[2]) / (b[2] - a[2] || 1)) } return BOOM1 }
-  const BATTENS = (kind === 'cruiser' ? [0.25, 0.5, 0.75] : kind === 'keelboat' ? [0.22, 0.44, 0.66, 0.86] : [0.2, 0.36, 0.52, 0.68, 0.84]).map((f) => BOOM0[2] + (M_HEAD[2] - BOOM0[2]) * f)
-  const REEFS = (kind === 'keelboat' ? [64] : [70, 135]).map((d) => BOOM0[2] + d)
-  const HEADSAIL = kind === 'ocean' ? sailPoly(FORESTAY_LOW, onStay(FORESTAY_LOW, MASTHEAD, 0.9), CLEW, 40)
+  const BATTENS = (NEW ? NEW.BAT : kind === 'cruiser' ? [0.25, 0.5, 0.75] : kind === 'keelboat' ? [0.22, 0.44, 0.66, 0.86] : [0.2, 0.36, 0.52, 0.68, 0.84]).map((f) => BOOM0[2] + (M_HEAD[2] - BOOM0[2]) * f)
+  const REEFS = (NEW ? NEW.REEF : kind === 'keelboat' ? [64] : [70, 135]).map((d) => BOOM0[2] + d)
+  const HEADSAIL = NEW ? sailPoly(NEW.HS[0], onStay(FORESTAY_LOW, FORESTAY_TOP, NEW.HS[1]), CLEW, NEW.HS[2]) : kind === 'ocean' ? sailPoly(FORESTAY_LOW, onStay(FORESTAY_LOW, MASTHEAD, 0.9), CLEW, 40)
     : kind === 'cruiser' ? sailPoly([180, 86, 16], onStay(FORESTAY_LOW, MASTHEAD, 0.93), CLEW, 64)
       : sailPoly([180, 88, 8], onStay(FORESTAY_LOW, FORESTAY_TOP, 0.94), CLEW, 24)
   const STAYSAIL = sailPoly(INNER_LOW, onStay(INNER_LOW, INNER_TOP, 0.86), S_CLEW, 18)
   const BACKSTAY_LOW = [180, 796, 2]
+  // Ketch: the mizzen, a second, shorter mast in front of the rudder post, with its own boom and sail.
+  const MZ = kind === 'ketch' ? (() => {
+    const FOOT = [180, 660, 20], HEAD = [180, 660, H * 0.66], B0 = [182, 668, 72], B1 = [194, 812, 72]
+    const H2 = [188, 668, H * 0.64], LEECH = seg((t) => quad(H2, [206, 740, H * 0.36], B1, t), 10, false)
+    const SAIL = [[181, 664, B0[2] + 4], [181, 661, H * 0.64], ...LEECH]
+    const SPR = [[[152, 666, H * 0.36], [208, 666, H * 0.36]]]
+    return { FOOT, HEAD, B0, B1, SAIL, SPR, CHAIN: [[80, 664, 0], [280, 664, 0]], STAY: [180, 798, 2] }
+  })() : null
 
   // 3D tap/label points for every part (default: on deck at its plan position)
   const HIT3 = {
@@ -130,8 +167,9 @@ function geo(kind) {
     staysail: centroid([STAYSAIL[0], STAYSAIL[1], S_CLEW]).map((v, i) => (i === 0 ? v + 6 : v)),
     vang: lerp([180, 342, foot + 6], lerp(BOOM0, BOOM1, 0.22), 0.5), mainsheet: [227, 650, 26], lifebuoy: [225, 794, 24], danbuoy: [262, 776, 46],
     primary: PRIM, grinder: [180, 560, 14], halyardwinch: [150, 388, 12], liferaft: [180, 766, 10], epirb: [98, 768, 12],
-    helm: [128, 748, 26], sheet: lerp(CAR, SHEET[2], 0.6), drings: [148, 470, 2], traveller: [140, 655, pr.SOLE + 3], companionway: [180, 521, 9],
+    helm: [128, 748, 26], sheet: lerp(CAR, SHEET[2] || CLEW, 0.6), drings: [148, 470, 2], traveller: [140, 655, pr.SOLE + 3], companionway: [180, 521, 9],
     cars: CAR,
+    ...(SHEET.length < 3 ? { sheet: lerp(CLEW, CAR, 0.5) } : {}),
     ...(kind === 'cruiser' ? {
       mainhatch: [180, 216, 5], halyardwinch: [162, 462, 22], helm: [180, 712, 36], sprayhood: [180, 496, 44], furler: [180, 82, 6],
       anchor: [180, 50, -6], swimplatform: [180, 818, -pr.FB + 14], liferaft: [126, 768, 10], mainsheet: [222, 655, 40],
@@ -141,16 +179,37 @@ function geo(kind) {
       companionway: [180, 431, 8], tiller: [180, 700, 14], outboard: [116, 816, 8], traveller: [140, 560, pr.SOLE + 3],
       mainsheet: [194, 560, 22], lifebuoy: [228, 760, 12], stern: [180, 800, -8],
     } : {}),
+    ...(kind === 'dinghy' ? {
+      mast: [180, 330, H * 0.17], cockpit: [180, 640, pr.SOLE], stern: [180, 800, -8], tiller: [180, 700, 8], tillerext: [154, 590, 10],
+      rudder: [180, 816, -14], centreboard: [180, 428, 3], toestraps: [150, 640, pr.SOLE + 2], camcleat: [258, 470, 4], cars: [252, 400, 5],
+      mainsheet: [186, 586, 12], foredeck: [180, 220, 2],
+    } : {}),
+    ...(kind === 'catamaran' ? {
+      bow: [260, 96, 2], stern: [260, 800, -10], topsides: [290, 600, -16], pulpit: [262, 100, 20], pushpit: [282, 784, 22],
+      guardwire: [285, 420, 24], stanchions: [75, 620, 14], companionway: [180, 557, 16], mast: [180, 330, pr.foot + H * 0.12],
+      primary: [234, 586, 26], helm: [233, 572, 36], traveller: [180, 688, 64], mainsheet: [206, 690, 76], cars: [212, 305, 3],
+      trampoline: [180, 220, 1], bridle: [180, 70, -18], hardtop: [150, 640, 63], davits: [180, 820, 24], furler: [180, 142, 8],
+      anchor: [180, 128, 0], liferaft: [139, 772, pr.SOLE + 8], epirb: [244, 604, 10], lifebuoy: [88, 794, 24], danbuoy: [272, 780, 40],
+      jackstays: [84, 520, 2], drings: [138, 600, 1], cockpit: [180, 690, pr.SOLE], sheet: [212, 300, 12],
+    } : {}),
+    ...(kind === 'ketch' ? {
+      mainhatch: [180, 216, 5], halyardwinch: [166, 352, pr.foot + 6], helm: [180, 604, 32], sprayhood: [180, 456, pr.foot + 26], furler: [180, 82, 6],
+      anchor: [180, 50, -6], liferaft: [212, 720, 26], mainsheet: [212, 625, 40], stern: [180, 800, -14], companionway: [180, 478, 9],
+      epirb: [98, 744, 12], drings: [140, 488, 2], traveller: [140, 632, 21], cockpit: [180, 540, pr.SOLE], mast: [180, 330, H * 0.17],
+      mizzen: [180, 660, H * 0.25], mizzensail: centroid([MZ.SAIL[0], MZ.HEAD, MZ.B1]).map((v, i) => (i === 0 ? v + 10 : v)),
+      mizzenboom: lerp(MZ.B0, MZ.B1, 0.7), backstay: lerp(MZ.HEAD, MZ.STAY, 0.5),
+    } : {}),
   }
   return (geoCache[kind] = {
     ...pr, OUTLINE, WATERLINE, ZONES, MASTHEAD, MAST_FOOT, FORESTAY_LOW, FORESTAY_TOP, INNER_LOW, INNER_TOP, onStay, BOOM0, BOOM1,
     SPR, SHROUD_TOP, CHAIN, RUNNER_DECK, CLEW, CAR, TURN, PRIM, SHEET, LAZY, S_CLEW, S_CAR, M_HEAD, MAIN, leechAt, BATTENS, REEFS,
-    HEADSAIL, STAYSAIL, BACKSTAY_LOW, HIT3,
+    HEADSAIL, STAYSAIL, BACKSTAY_LOW, HIT3, TWIN, LOOPS: LOOPS || [{ O: OUTLINE, W: WATERLINE }], MZ,
   })
 }
 // Parts big enough to read at normal size: everything else gets a magnifier when it is singled out.
 const BIG = new Set(['bow', 'foredeck', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'mast', 'boom', 'shrouds', 'forestay',
-  'innerforestay', 'backstay', 'runner', 'mainsail', 'yankee', 'staysail', 'jackstays', 'guardwire', 'stanchions', 'sprayhood', 'swimplatform', 'tiller'])
+  'innerforestay', 'backstay', 'runner', 'mainsail', 'yankee', 'staysail', 'jackstays', 'guardwire', 'stanchions', 'sprayhood', 'swimplatform', 'tiller',
+  'trampoline', 'hardtop', 'mizzen', 'mizzensail', 'mizzenboom', 'centreboard', 'toestraps', 'davits'])
 
 // ---------- camera ----------
 function camera(yawDeg, pitchDeg, sx = 1) {
@@ -201,8 +260,9 @@ export default function Yacht3D({
   const G = geo(kind)
   const { H, FB, SOLE, foot, OUTLINE, WATERLINE, ZONES, MASTHEAD, FORESTAY_LOW, FORESTAY_TOP, INNER_LOW, INNER_TOP, onStay, BOOM0, BOOM1,
     SPR, SHROUD_TOP, CHAIN, RUNNER_DECK, CLEW, CAR, TURN, PRIM, SHEET, LAZY, S_CLEW, S_CAR, M_HEAD, MAIN, leechAt, BATTENS, REEFS, HEADSAIL, STAYSAIL,
-    BACKSTAY_LOW, HIT3 } = G
+    BACKSTAY_LOW, HIT3, LOOPS, MZ } = G
   const OCEAN = kind === 'ocean', CRUISER = kind === 'cruiser', KEEL = kind === 'keelboat'
+  const DINGHY = kind === 'dinghy', CAT = kind === 'catamaran', KETCH = kind === 'ketch', FURL = CRUISER || CAT || KETCH
   const PART = partMap(kind)
   const hit3 = (p) => HIT3[p.id] || [p.hit[0], p.hit[1], 4]
   if (!title) title = OCEAN ? `3D view of a ${B.boat} yacht` : `3D view of a ${bt('boat', kind)}`
@@ -238,7 +298,7 @@ export default function Yacht3D({
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
   // fit="targets": frame the hull and the tap targets only, so a tap drill shows the deck much larger.
   const frame = fit === 'targets' && tapList.length ? tapList.map(hit3) : [MASTHEAD, [180, 18, 9], ...(CRUISER ? [[180, 832, -FB + 12]] : [])]
-  for (const p of [...OUTLINE.map(([x, y]) => [x, y, SH_TOP]), ...WATERLINE.map(([x, y]) => [x, y, -FB]), ...frame, [180, -14, 0]]) {
+  for (const p of [...OUTLINE.map(([x, y]) => [x, y, SH_TOP]), ...WATERLINE.map(([x, y]) => [x, y, -FB]), ...frame, [180, -14, 0], ...(KETCH ? [[196, 816, 72]] : CAT ? [[180, 846, 12]] : [])]) {
     const [sx, sy] = P(p); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
   }
   const padX = fit === 'targets' ? 40 : 70, padY = fit === 'targets' ? 36 : 28
@@ -248,26 +308,39 @@ export default function Yacht3D({
   const pxPerUnit = boxSize ? Math.min(boxSize[0] / vb[2], boxSize[1] / vb[3]) : 0.5
   const u = (14 * tk) / pxPerUnit
 
-  // Hull sides: quads between deck edge and waterline, back faces culled, far to near.
-  const n = OUTLINE.length
+  const rect = (x0, y0, x1, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
+  // Hull sides: quads between deck edge and waterline, back faces culled, far to near (each hull of a catamaran).
   const sides = []
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n
-    const q = [[...OUTLINE[i], 0], [...OUTLINE[j], 0], [...WATERLINE[j], -FB], [...WATERLINE[i], -FB]]
-    const sp = q.map(P)
-    if (area(sp) >= 0) continue
-    const nx = OUTLINE[j][1] - OUTLINE[i][1], ny = -(OUTLINE[j][0] - OUTLINE[i][0]) // outward plan normal
-    const len = Math.hypot(nx, ny) || 1
-    const light = ((nx / len) * -0.55 + (ny / len) * -0.45) // light from port bow, fixed to the world
-    sides.push({ sp, d: sp.reduce((a, p) => a + p[2], 0) / 4, k: light * 0.22 })
+  let stripe = '', sheer = ''
+  for (const { O, W } of LOOPS) {
+    const n = O.length
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      const q = [[...O[i], 0], [...O[j], 0], [...W[j], -FB], [...W[i], -FB]]
+      const sp = q.map(P)
+      if (area(sp) >= 0) continue
+      const nx = O[j][1] - O[i][1], ny = -(O[j][0] - O[i][0]) // outward plan normal
+      const len = Math.hypot(nx, ny) || 1
+      const light = ((nx / len) * -0.55 + (ny / len) * -0.45) // light from port bow, fixed to the world
+      sides.push({ sp, d: sp.reduce((a, p) => a + p[2], 0) / 4, k: light * 0.22 })
+    }
+    // Boot stripe and sheer line, only along hull faces that face the camera.
+    const vis = new Set()
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (area([[...O[i], 0], [...O[j], 0], [...W[j], -FB], [...W[i], -FB]].map(P)) < 0) vis.add(i) }
+    const runPath = (f) => { let s = ''; for (let i = 0; i < n; i++) if (vis.has(i)) { const j = (i + 1) % n, a = P(f(i)), b = P(f(j)); s += `M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}` } return s }
+    stripe += runPath((i) => lerp([...W[i], -FB], [...O[i], 0], 7 / FB))
+    sheer += runPath((i) => lerp([...W[i], -FB], [...O[i], 0], 0.93))
+  }
+  // Catamaran: the bridgedeck slab between the hulls, painted in the same far-to-near order as the hull sides.
+  if (CAT) {
+    const bot = rect(126, 300, 234, 800, -12), top = rect(126, 300, 234, 800, 0)
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4, sp = [top[i], top[j], bot[j], bot[i]].map(P)
+      if (area(sp) >= 0) continue
+      sides.push({ sp, d: sp.reduce((a, p) => a + p[2], 0) / 4, k: i === 0 ? 0.1 : -0.1, fill: '#e4e1d8' })
+    }
   }
   sides.sort((a, b) => b.d - a.d)
-  // Boot stripe and sheer line, only along hull faces that face the camera.
-  const vis = new Set()
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (area([[...OUTLINE[i], 0], [...OUTLINE[j], 0], [...WATERLINE[j], -FB], [...WATERLINE[i], -FB]].map(P)) < 0) vis.add(i) }
-  const runPath = (f) => { let s = ''; for (let i = 0; i < n; i++) if (vis.has(i)) { const j = (i + 1) % n, a = P(f(i)), b = P(f(j)); s += `M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}` } return s }
-  const stripe = runPath((i) => lerp([...WATERLINE[i], -FB], [...OUTLINE[i], 0], 7 / FB))
-  const sheer = runPath((i) => lerp([...WATERLINE[i], -FB], [...OUTLINE[i], 0], 0.93))
 
   const deck = OUTLINE.map(([x, y]) => [x, y, 0])
   const poly3 = (list, { key, ...props } = {}) => <polygon key={key} points={pts(P, list)} {...props} />
@@ -305,7 +378,6 @@ export default function Yacht3D({
     out.push(<polygon key="t" points={fmt(top.map(P))} fill={fill} stroke={stroke} strokeWidth="1" strokeLinejoin="round" />)
     return <g key={key}>{out}</g>
   }
-  const rect = (x0, y0, x1, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
   const box = (key, x0, y0, x1, y1, z0, z1, fill, stroke = S.charcoal) => prism(key, rect(x0, y0, x1, y1, z0), rect(x0, y0, x1, y1, z1), fill, stroke)
   // Winch: base flange, drum, self-tailer cap, plus a handle on the big ones.
   const winch = (key, x, y, r, fill, z0 = 0, handle = false) => (
@@ -411,14 +483,14 @@ export default function Yacht3D({
       {pt('yankee', sail('yankee', HEADSAIL))}
       {pt('forestay', line3(FORESTAY_LOW, FORESTAY_TOP, { stroke: col('forestay', S.charcoal), strokeWidth: sw('forestay', lw(1.8, 1.1)) }))}
       {/* hanks along the luff (a furling genoa has none: its luff runs in the foil) */}
-      {!CRUISER && pt('forestay', <path d={seg((t) => onStay(FORESTAY_LOW, HEADSAIL[1], t), KEEL ? 6 : 9).slice(0, -1).map((p) => { const [x, y] = P(p); return `M${(x - 2.5).toFixed(1)},${y.toFixed(1)}h5` }).join('')} stroke={col('forestay', S.charcoal)} strokeWidth="2" />)}
+      {!FURL && pt('forestay', <path d={seg((t) => onStay(FORESTAY_LOW, HEADSAIL[1], t), KEEL ? 6 : 9).slice(0, -1).map((p) => { const [x, y] = P(p); return `M${(x - 2.5).toFixed(1)},${y.toFixed(1)}h5` }).join('')} stroke={col('forestay', S.charcoal)} strokeWidth="2" />)}
       {/* furler: the genoa's UV strip along leech and foot */}
-      {CRUISER && path3(HEADSAIL.slice(1), { stroke: on('yankee') ? accent : '#3d5a80', strokeWidth: lw(2.4, 1.2), opacity: 0.85 })}
+      {FURL && path3(HEADSAIL.slice(1), { stroke: on('yankee') ? accent : '#3d5a80', strokeWidth: lw(2.4, 1.2), opacity: 0.85 })}
       {pt('sheet', path3(SHEET, { stroke: col('sheet', '#c2410c'), strokeWidth: sw('sheet', lw(1.6, 1.1)) }))}
-      {path3(LAZY, { stroke: '#c2410c', strokeWidth: lw(1, 0.7), opacity: 0.45 })}
+      {LAZY.length > 1 && path3(LAZY, { stroke: '#c2410c', strokeWidth: lw(1, 0.7), opacity: 0.45 })}
     </g> },
     { at: [180, 334, H * 0.45], el: <g key="mast">
-      {pt('mast', spar(mastFoot, MASTHEAD, lw(KEEL ? 7 : 9, 2.2), lw(KEEL ? 4 : 5, 1.4), on('mast') ? accent : OCEAN ? '#22304f' : '#9aa5b1'))}
+      {pt('mast', spar(mastFoot, MASTHEAD, lw(DINGHY ? 6 : KEEL ? 7 : 9, 2.2), lw(DINGHY ? 3.5 : KEEL ? 4 : 5, 1.4), on('mast') ? accent : OCEAN ? '#22304f' : '#9aa5b1'))}
       {pt('spreaders', SPR.map((pair, k) => <g key={'sp' + k}>{pair.map((tip, s) => line3([180, 332, tip[2]], tip, { key: s, stroke: col('spreaders', S.charcoal), strokeWidth: sw('spreaders', lw(3, 1.4)) }))}</g>))}
       {pt('shrouds', [0, 1].map((s) => (
         <g key={'sh' + s}>
@@ -434,17 +506,31 @@ export default function Yacht3D({
     </g> },
     { at: lerp(BOOM0, BOOM1, 0.5), el: <g key="boom">
       {pt('vang', line3([180, 342, foot + 6], lerp(BOOM0, BOOM1, 0.22), { stroke: col('vang', S.charcoal), strokeWidth: sw('vang', lw(3.5, 1.6)) }))}
-      {pt('boom', spar(BOOM0, BOOM1, lw(KEEL ? 7 : 9, 2), lw(KEEL ? 5 : 6, 1.5), on('boom') ? accent : '#2a2f3a'))}
+      {pt('boom', spar(BOOM0, BOOM1, lw(KEEL || DINGHY ? 7 : 9, 2), lw(KEEL || DINGHY ? 5 : 6, 1.5), on('boom') ? accent : '#2a2f3a'))}
       {/* mainsheet: end-boom to the cockpit traveller; mid-boom on the keelboat */}
       {(() => {
-        const at = KEEL ? lerp(BOOM0, BOOM1, 0.62) : BOOM1, foot3 = KEEL ? [192, 560, SOLE + 6] : CRUISER ? [222, 655, SOLE + 8] : [226, 655, SOLE + 8]
+        const at = KEEL ? lerp(BOOM0, BOOM1, 0.62) : DINGHY ? lerp(BOOM0, BOOM1, 0.62) : BOOM1
+        const foot3 = KEEL ? [192, 560, SOLE + 6] : CRUISER ? [222, 655, SOLE + 8] : DINGHY ? [186, 580, SOLE + 2] : CAT ? [206, 688, 69] : KETCH ? [212, 632, 26] : [226, 655, SOLE + 8]
         return <>
           {pt('mainsheet', [-4, 0, 4].map((d) => <g key={'ms' + d}>{line3([at[0] + d * 0.4, at[1] - 8 + d, at[2] - 2], [foot3[0] + d * 0.5, foot3[1], foot3[2]], { stroke: col('mainsheet', S.charcoal), strokeWidth: sw('mainsheet', lw(1.1, 0.8)) })}</g>))}
           {pt('mainsheet', box('msb', at[0] - 4, at[1] + 3, at[0] + 4, at[1] + 13, at[2] - 7, at[2] - 2, col('mainsheet', '#4b5563'), 'none'))}
         </>
       })()}
     </g> },
-    { at: lerp(MASTHEAD, BACKSTAY_LOW, 0.5), el: <g key="bs">{pt('backstay', line3(MASTHEAD, BACKSTAY_LOW, { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(2, 1.2)) }))}</g> },
+    (OCEAN || CRUISER || KEEL) && { at: lerp(MASTHEAD, BACKSTAY_LOW, 0.5), el: <g key="bs">{pt('backstay', line3(MASTHEAD, BACKSTAY_LOW, { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(2, 1.2)) }))}</g> },
+    // Ketch: the triatic stay from masthead to mizzen head, the mizzen's backstay, and the mizzen itself.
+    KETCH && { at: lerp(MASTHEAD, MZ.HEAD, 0.5), el: <g key="tri">{pt('backstay', line3(MASTHEAD, MZ.HEAD, { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(1.8, 1.1)) }))}</g> },
+    KETCH && { at: [180, 664, H * 0.3], el: <g key="mz">
+      {pt('backstay', line3(MZ.HEAD, MZ.STAY, { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(1.6, 1)) }))}
+      {pt('mizzen', spar(MZ.FOOT, MZ.HEAD, lw(7, 2), lw(4, 1.3), on('mizzen') ? accent : '#9aa5b1'))}
+      {MZ.SPR.map((pair, k) => <g key={'zs' + k}>{pair.map((tip, s2) => line3([180, 662, tip[2]], tip, { key: s2, stroke: S.charcoal, strokeWidth: lw(2.4, 1.2) }))}</g>)}
+      {[0, 1].map((s2) => path3([MZ.CHAIN[s2], MZ.SPR[0][s2], MZ.HEAD], { key: 'zsh' + s2, stroke: col('mizzen', S.slate500), strokeWidth: lw(1.3, 0.9) }))}
+    </g> },
+    KETCH && { at: centroid([MZ.SAIL[0], MZ.HEAD, MZ.B1]), el: <g key="mzs">
+      {pt('mizzensail', sail('mizzensail', MZ.SAIL))}
+      {pt('mizzenboom', spar(MZ.B0, MZ.B1, lw(6, 1.8), lw(5, 1.4), on('mizzenboom') ? accent : '#2a2f3a'))}
+      {line3(MZ.B1, [190, 790, 4], { stroke: S.charcoal, strokeWidth: lw(1, 0.7) })}
+    </g> },
     // Windward (port) runner is on and tight; the leeward one is eased forward and slack.
     OCEAN && { at: lerp(INNER_TOP, RUNNER_DECK[0], 0.5), el: <g key="rp">{pt('runner', line3(INNER_TOP, RUNNER_DECK[0], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.6, 1.1)) }))}</g> },
     OCEAN && { at: [250, 500, H * 0.3], el: <g key="rs">{pt('runner', path3([...seg((t) => quad(INNER_TOP, [262, 470, H * 0.28], [264, 600, 26], t), 10, false), RUNNER_DECK[1]], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.3, 0.9)), opacity: on('runner') ? 1 : 0.75 }))}</g> },
@@ -484,7 +570,19 @@ export default function Yacht3D({
           {OCEAN && [132, 228].map((x) => poly3([[x, 738, -FB], [x, 772, -FB], [x, 766, -124], [x, 746, -124]], { key: 'rd' + x, fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 }))}
           {CRUISER && poly3([[180, 728, -FB], [180, 768, -FB], [180, 762, -124], [180, 738, -124]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
           {KEEL && poly3([[180, 800, -FB], [180, 822, -FB + 4], [180, 818, -104], [180, 800, -100]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
-          {(() => {
+          {DINGHY && <>
+            {poly3([[180, 392, -FB], [180, 456, -FB], [180, 474, -150], [180, 436, -154]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+            {poly3([[180, 804, -FB], [180, 826, -FB + 2], [180, 824, -112], [180, 806, -108]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+          </>}
+          {CAT && [100, 260].map((x) => <g key={'ck' + x}>
+            {poly3([[x, 380, -FB], [x, 540, -FB], [x, 520, -86], [x, 410, -86]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+            {poly3([[x, 736, -FB], [x, 770, -FB], [x, 764, -104], [x, 744, -104]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+          </g>)}
+          {KETCH && <>
+            {poly3([[180, 240, -FB], [180, 722, -FB], [180, 712, -128], [180, 360, -122]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+            {poly3([[180, 724, -FB], [180, 774, -FB + 4], [180, 766, -126], [180, 716, -128]], { fill: '#4a6087', stroke: '#3a4d70', strokeWidth: 1 })}
+          </>}
+          {(OCEAN || CRUISER || KEEL) && (() => {
             const [y0, y1, d, bl, br, yA, yB] = OCEAN ? [392, 470, -170, 66, 11, 456, 426] : CRUISER ? [400, 480, -132, 50, 10, 466, 436] : [410, 478, -116, 40, 8, 466, 440]
             const yc = (y0 + y1) / 2 + (OCEAN ? 9 : 4), zb = d - (OCEAN ? 8 : 6)
             return <>
@@ -496,19 +594,25 @@ export default function Yacht3D({
         </g>
         {/* water */}
         {poly3(Array.from({ length: 48 }, (_, i) => [180 + 190 * Math.cos((i / 48) * 2 * Math.PI), 450 + 440 * Math.sin((i / 48) * 2 * Math.PI), -FB]), { fill: S.sea, opacity: NAUT ? 0.55 : 0.8, stroke: '#b9cfdc', strokeWidth: 1.5 })}
-        {poly3(WATERLINE.map(([x, y]) => [x + 6, y + 10, -FB]), { fill: '#b9cfdc', opacity: 0.6 })}
+        {LOOPS.map((l, k) => poly3(l.W.map(([x, y]) => [x + 6, y + 10, -FB]), { key: 'sh' + k, fill: '#b9cfdc', opacity: 0.6 }))}
 
         {/* hull sides */}
         {pt('topsides', sides.map((f, i) => <polygon key={i} points={f.sp.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}
-          fill={on('topsides') ? shade(accent, f.k) : shade(G.hull, f.k)} stroke={on('topsides') ? shade(accent, f.k) : shade(G.hull, f.k)} strokeWidth="0.8" />))}
+          fill={on('topsides') && !f.fill ? shade(accent, f.k) : shade(f.fill || G.hull, f.k)} stroke={on('topsides') && !f.fill ? shade(accent, f.k) : shade(f.fill || G.hull, f.k)} strokeWidth="0.8" />))}
         {/* boot stripe just above the waterline, on the visible hull faces only */}
         <path d={stripe} stroke={G.boot} strokeWidth={lw(3, 1.4)} opacity=".9" fill="none" strokeLinecap="round" />
         {/* sheer highlight */}
         <path d={sheer} stroke={G.sheer} strokeWidth={lw(OCEAN ? 1 : 3, OCEAN ? 0.6 : 1.2)} fill="none" />
 
         {/* deck */}
-        {poly3(deck, { fill: S.deck, stroke: S.charcoal, strokeWidth: 2 })}
-        {Object.entries(ZONES).map(([id, z]) => { const el = poly3(z.map(([x, y]) => [x, y, 0.5]), { key: id, fill: accent, opacity: id === 'port' || id === 'starboard' ? 0.25 : 0.38 }); parts[id] = [el]; return on(id) && el })}
+        {G.TWIN ? LOOPS.map((l, k) => poly3(l.O.map(([x, y]) => [x, y, 0]), { key: 'dk' + k, fill: S.deck, stroke: S.charcoal, strokeWidth: 2 })) : poly3(deck, { fill: S.deck, stroke: S.charcoal, strokeWidth: 2 })}
+        {CAT && poly3(rect(126, 300, 234, 800, 0), { fill: S.deck, stroke: S.charcoal, strokeWidth: 1.2 })}
+        {Object.entries(ZONES).map(([id, z]) => {
+          if (!z) return null
+          const op = id === 'port' || id === 'starboard' ? 0.25 : 0.38
+          const el = Array.isArray(z[0][0]) ? <g key={id}>{z.map((q, k) => poly3(q.map(([x, y]) => [x, y, 0.5]), { key: k, fill: accent, opacity: op }))}</g> : poly3(z.map(([x, y]) => [x, y, 0.5]), { key: id, fill: accent, opacity: op })
+          parts[id] = [el]; return on(id) && el
+        })}
         {OCEAN && <>
         {/* cockpit well (sole below deck) with coamings; snake pit; doghouse with the companionway in its aft face */}
         {pt('cockpit', well('ckw', 104, 520, 256, 730, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2'))}
@@ -720,6 +824,141 @@ export default function Yacht3D({
           </g>)}
           {pt('lifebuoy', path3(Array.from({ length: 15 }, (_, i) => { const a = ((120 + (i / 14) * 300) * Math.PI) / 180; return [228 + 9 * Math.cos(a), 772, 12 + 9 * Math.sin(a)] }), { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5), strokeLinecap: 'butt' }))}
           {box('stem', 176, 80, 184, 92, 0, 4, '#9aa5b1')}
+        </>}
+        {DINGHY && <>
+          {/* open boat: short foredeck, narrow side decks, the whole inside is the cockpit */}
+          {pt('cockpit', well('ckw', 96, 344, 264, 786, SOLE, on('cockpit') ? shade(accent, 0.45) : '#e3ddd0', 6))}
+          {pt('centreboard', <g>{box('cbc', 176, 384, 184, 476, SOLE, 2, col('centreboard', '#d6cdb8'))}{line3([180, 400, 2], [180, 392, 12], { stroke: col('centreboard', '#1f2937'), strokeWidth: lw(2.4, 1.2) })}</g>)}
+          {box('thw', 100, 478, 260, 492, -7, -3, '#c8a777', '#8a6d45')}
+          {pt('toestraps', [150, 210].map((x) => path3([[x, 500, SOLE + 0.5], [x, 560, SOLE + 3], [x, 680, SOLE + 3], [x, 760, SOLE + 0.5]], { key: 'ts' + x, stroke: col('toestraps', '#1f3b63'), strokeWidth: sw('toestraps', lw(3.2, 1.4)) })))}
+          {cyl('mcol', 180, 332, 6, 2, '#475569', 0)}
+          {CHAIN.map(([x, y], k) => box('cp' + k, x - 2.5, y - 4, x + 2.5, y + 4, 0, 3, '#64748b'))}
+          {pt('cars', [[104, 400], [252, 400]].map(([x, y], k) => box('fl' + k, x - 4, y - 5, x + 4, y + 5, 0, 4, col('cars', '#334155'))))}
+          {pt('camcleat', [[102, 470], [258, 470]].map(([x, y], k) => box('cc' + k, x - 5, y - 6, x + 5, y + 6, 0, 3, col('camcleat', '#1f2937'))))}
+          {/* kick-up rudder on the transom, tiller and extension */}
+          {pt('rudder', <g>{poly3([[180, 800, 6], [180, 822, 4], [180, 826, -FB], [180, 802, -FB]], { fill: col('rudder', '#334155'), stroke: S.charcoal, strokeWidth: 1 })}{box('rh', 176, 794, 184, 806, -4, 8, col('rudder', '#334155'))}</g>)}
+          {pt('tiller', spar([180, 800, 8], [180, 632, 6], lw(4, 1.4), lw(3, 1.1), on('tiller') ? accent : '#8a5a2b'))}
+          {pt('tillerext', line3([180, 634, 6], [138, 560, 14], { stroke: col('tillerext', '#1f2937'), strokeWidth: sw('tillerext', lw(2, 1.1)) }))}
+        </>}
+        {CAT && <>
+          {/* trampoline between the bows, the front crossbeam with the furler, anchor and bridle */}
+          {pt('trampoline', <g>
+            {poly3(rect(124, 146, 236, 300, 0.5), { fill: on('trampoline') ? accent : '#2b3440', fillOpacity: on('trampoline') ? 0.7 : 0.42, stroke: S.charcoal, strokeWidth: 1 })}
+            <path d={[...[146, 177, 208, 239, 270].map((y) => [[124, y], [236, y]]), ...[146, 174, 202, 230].map((x) => [[x, 146], [x, 300]])].map(([a, b]) => { const p = P([...a, 0.6]), q = P([...b, 0.6]); return `M${p[0].toFixed(1)},${p[1].toFixed(1)}L${q[0].toFixed(1)},${q[1].toFixed(1)}` }).join('')} stroke="#1f2937" strokeWidth="0.6" opacity=".5" />
+          </g>)}
+          {box('xb', 104, 134, 256, 146, -6, 3, '#cfd6de')}
+          {pt('bridle', <g>{path3([[104, 92, -8], [180, 62, -FB + 6], [256, 92, -8]], { stroke: col('bridle', '#475569'), strokeWidth: sw('bridle', lw(1.6, 1)) })}{line3([180, 62, -FB + 6], [180, 30, -FB], { stroke: col('bridle', '#475569'), strokeWidth: lw(2.2, 1.1) })}</g>)}
+          {pt('anchor', poly3([[170, 126, -6], [190, 126, -6], [180, 132, 3]], { fill: col('anchor', '#64748b'), stroke: S.charcoal, strokeWidth: 1 }))}
+          {pt('furler', cyl('furl', 180, 141, 6, 10, col('furler', '#9aa5b1'), 3))}
+          {/* self-tacking jib track across the deck in front of the saloon */}
+          {pt('cars', <g>{path3(seg((t) => quad([146, 308, 1], [180, 298, 1], [214, 308, 1], t), 8, false), { stroke: col('cars', S.slate500), strokeWidth: sw('cars', lw(3, 1.3)) })}{box('stcar', 207, 300, 217, 310, 1, 5, col('cars', '#334155'))}</g>)}
+          {/* aft cockpit, saloon with windows and its sliding door, hardtop on posts */}
+          {pt('cockpit', well('ckw', 126, 560, 234, 794, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2', 3))}
+          {prism('saloon', rect(118, 308, 242, 560, 0), rect(124, 330, 236, 556, 40), '#f4f1ea')}
+          {(() => { const q = [[132, 312, 10], [228, 312, 10], [228, 324, 32], [132, 324, 32]]; return area(q.map(P)) < 0 && poly3(q, { fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }) })()}
+          {[[350, 420], [440, 530]].flatMap(([a, b]) => [
+            [[119.2, b, 30], [119.2, a, 30], [119.2, a, 16], [119.2, b, 16]],
+            [[240.8, a, 30], [240.8, b, 30], [240.8, b, 16], [240.8, a, 16]],
+          ]).map((q, i) => area(q.map(P)) < 0 && poly3(q, { key: 'win' + i, fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }))}
+          {pt('companionway', (() => { const q = [[160, 556.5, 1], [200, 556.5, 1], [200, 556.5, 34], [160, 556.5, 34]]; return area(q.map(P)) < 0 && poly3(q, { fill: on('companionway') ? accent : '#2a3647', stroke: S.charcoal, strokeWidth: 1 }) })())}
+          {cyl('mcol', 180, 332, 8, 3, '#475569', 40)}
+          {CHAIN.map(([x, y], k) => box('cp' + k, x - 3, y - 5, x + 3, y + 5, 0, 4, '#64748b'))}
+          {/* raised helm station on the starboard aft corner of the saloon: wheel and winches */}
+          {box('hst', 220, 558, 246, 596, 0, 22, '#e6e0d4')}
+          {pt('helm', <g>
+            {line3([233, 562, 36], [233, 572, 36], { stroke: S.charcoal, strokeWidth: 3 })}
+            {path3([...vcircle3(233, 572, 36, 14, 24), vcircle3(233, 572, 36, 14, 24)[0]], { stroke: col('helm', S.charcoal), strokeWidth: sw('helm', lw(3, 1.4)) })}
+          </g>)}
+          {pt('primary', [[226, 588], [242, 588]].map(([x, y]) => winch('pw' + x, x, y, 6, col('primary', '#a3adb8'), 22, true)))}
+          {pt('hardtop', <g>
+            {[[124, 698], [236, 698]].map(([x, y]) => line3([x, y, SOLE], [x, y, 60], { key: 'post' + x, stroke: '#94a3b8', strokeWidth: lw(3, 1.3) }))}
+            {box('ht', 120, 556, 240, 702, 60, 63, col('hardtop', '#eef0f2'), S.slate500)}
+          </g>)}
+          {pt('traveller', box('trk', 128, 684, 232, 692, 63, 65, col('traveller', '#475569'), 'none'))}
+          {pt('traveller', box('tcar', 200, 682, 212, 694, 65, 69, col('traveller', S.charcoal), 'none'))}
+          {/* jackstays along both hulls, D-rings at the helm station */}
+          {pt('jackstays', [[[84, 770, 1], [82, 460, 1], [88, 240, 1], [98, 140, 1]], [[276, 770, 1], [278, 460, 1], [272, 240, 1], [262, 140, 1]]].map((l, k) => <g key={'js' + k}>
+            {path3(l, { stroke: col('jackstays', '#d97706'), strokeWidth: sw('jackstays', lw(3, 1.6)), opacity: on('jackstays') ? 1 : 0.8 })}
+            {[l[0], l[l.length - 1]].map((p, i) => poly3(circle3(p[0], p[1], 1.5, 4, 8), { key: i, fill: 'none', stroke: S.charcoal, strokeWidth: 1.5 }))}
+          </g>))}
+          {pt('drings', showDrings && [[138, 600], [216, 604]].map(([x, y], i) => <g key={i}>{poly3(circle3(x, y, 1, 7, 12), { fill: 'none', stroke: '#B45309', strokeWidth: 2.5 })}</g>))}
+          {/* safety gear */}
+          {pt('liferaft', <g>{box('raft', 128, 760, 150, 784, SOLE, SOLE + 10, col('liferaft', '#f4f1ea'))}</g>)}
+          {pt('epirb', box('epirb', 238, 598, 250, 612, 0, 14, col('epirb', '#FACC15')))}
+          {pt('lifebuoy', path3(Array.from({ length: 15 }, (_, i) => { const a = ((120 + (i / 14) * 300) * Math.PI) / 180; return [88 + 9 * Math.cos(a), 794, 24 + 9 * Math.sin(a)] }), { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5), strokeLinecap: 'butt' }))}
+          {pt('danbuoy', <g>{cyl('dbt', 272, 780, 3.5, 20, col('danbuoy', '#EA580C'), 0)}{line3([272, 780, 0], [272, 780, 60], { stroke: col('danbuoy', S.charcoal), strokeWidth: sw('danbuoy', 2.5) })}</g>)}
+          {/* davits with the tender hanging between the sterns */}
+          {pt('davits', <g>
+            {[140, 220].map((x) => path3([[x, 700, 60], [x, 790, 54], [x, 826, 34]], { key: 'dv' + x, stroke: col('davits', '#94a3b8'), strokeWidth: lw(3, 1.3) }))}
+            {prism('tender', [[126, 812, 8], [234, 812, 8], [228, 840, 8], [132, 840, 8]], [[122, 808, 20], [238, 808, 20], [232, 844, 20], [128, 844, 20]], col('davits', '#9aa5b1'))}
+          </g>)}
+          {/* stanchions, guard wires, a pulpit on each bow and stern rails */}
+          {(() => {
+            const stL = [[90, 160], [80, 240], [76, 320], [75, 400], [75, 480], [75, 560], [75, 640], [76, 720], [78, 766]], stR = stL.map(([x, y]) => [360 - x, y])
+            return <>
+              {pt('stanchions', <path d={[...stL, ...stR].map(([x, y]) => { const [x1, y1] = P([x, y, 0]), [x2, y2] = P([x, y, SH]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('stanchions', S.charcoal)} strokeWidth={sw('stanchions', lw(1.8, 1))} strokeLinecap="round" />)}
+              {pt('guardwire', [[[96, 120], stL, [80, 782]], [[264, 120], stR, [280, 782]]].map(([a, side, b], k) => [SH, SH * 0.5].map((z) => path3([[...a, z], ...side.map(([x, y]) => [x, y, z]), [...b, z]], { key: 'gw' + k + z, stroke: col('guardwire', S.slate500), strokeWidth: sw('guardwire', lw(z === SH ? 1.5 : 1.1, 0.8)) }))))}
+              {pt('pulpit', [100, 260].map((cx) => path3(seg((t) => quad([cx - 6, 124, SH], [cx, 82, SH + 4], [cx + 6, 124, SH], t), 8, false), { key: 'pl' + cx, stroke: col('pulpit', rail), strokeWidth: sw('pulpit', 3) })))}
+              {pt('pushpit', [[80, 782, 116], [280, 782, 244]].map(([x, y, x2]) => path3([[x, y, SH], [x + (x < 180 ? 6 : -6), 796, SH], [x2, 796, SH]], { key: 'pp' + x, stroke: col('pushpit', rail), strokeWidth: sw('pushpit', 3) })))}
+            </>
+          })()}
+        </>}
+        {KETCH && <>
+          {/* centre cockpit between the coachroof and the aft cabin */}
+          {pt('cockpit', well('ckw', 104, 478, 256, 616, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2'))}
+          {pt('cockpit', [94, 256].map((x) => box('coam' + x, x, 478, x + 10, 616, 0, 9, on('cockpit') ? shade(accent, 0.3) : '#efe8dc')))}
+          {pt('mainhatch', box('hatch', 162, 198, 198, 232, 0, 4, col('mainhatch', '#cfd6de')))}
+          {prism('cabin', rect(148, 236, 212, 478, 0), rect(153, 248, 207, 476, 18), '#efe6d2')}
+          {prism('aftcabin', rect(112, 618, 248, 782, 0), rect(118, 626, 242, 778, 20), '#efe6d2')}
+          {[[290, 340], [384, 440], [660, 700], [720, 760]].flatMap(([a, b]) => {
+            const [xl, xr, zt, zb] = a < 600 ? [150.6, 209.4, 13, 7] : [114.6, 245.4, 15, 8]
+            return [[[xl, b, zt], [xl, a, zt], [xl, a, zb], [xl, b, zb]], [[xr, a, zt], [xr, b, zt], [xr, b, zb], [xr, a, zb]]]
+          }).map((q, i) => area(q.map(P)) < 0 && poly3(q, { key: 'win' + i, fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }))}
+          {pt('companionway', area([[168, 478.5, 1], [192, 478.5, 1], [192, 478.5, 15], [168, 478.5, 15]].map(P)) < 0 && poly3([[168, 478.5, 1], [192, 478.5, 1], [192, 478.5, 15], [168, 478.5, 15]], { fill: on('companionway') ? accent : '#2a2f3a', stroke: S.charcoal, strokeWidth: 1 }))}
+          {pt('companionway', box('comp', 166, 446, 194, 477, 18, 20.5, col('companionway', '#cfd6de')))}
+          {pt('sprayhood', <g>
+            {poly3([[146, 430, foot], [214, 430, foot], [208, 470, foot + 28], [152, 470, foot + 28]], { fill: col('sprayhood', '#3d5a80'), stroke: '#1f3b63', strokeWidth: 1.2, strokeLinejoin: 'round' })}
+            {poly3([[156, 437, foot + 5], [204, 437, foot + 5], [201, 455, foot + 17], [159, 455, foot + 17]], { fill: '#bcd0e0', opacity: 0.85 })}
+          </g>)}
+          {cyl('mcol', 180, 332, 8, 3, '#475569', foot)}
+          {cyl('zcol', 180, 662, 6, 3, '#475569', 20)}
+          {pt('halyardwinch', [166, 194].map((x) => winch('hw' + x, x, 352, 6, col('halyardwinch', '#a3adb8'), foot)))}
+          {CHAIN.map(([x, y], k) => box('cp' + k, x - 3, y - 5, x + 3, y + 5, 0, 4, '#64748b'))}
+          {MZ.CHAIN.map(([x, y], k) => box('zcp' + k, x - 2.5, y - 4, x + 2.5, y + 4, 0, 3, '#64748b'))}
+          {pt('jackstays', [[[98, 760, 1], [86, 460, 1], [96, 330, 1], [126, 176, 1]], [[262, 760, 1], [274, 460, 1], [264, 330, 1], [234, 176, 1]]].map((l, k) => <g key={'js' + k}>
+            {path3(l, { stroke: col('jackstays', '#d97706'), strokeWidth: sw('jackstays', lw(3, 1.6)), opacity: on('jackstays') ? 1 : 0.8 })}
+            {[l[0], l[l.length - 1]].map((p, i) => poly3(circle3(p[0], p[1], 1.5, 4, 8), { key: i, fill: 'none', stroke: S.charcoal, strokeWidth: 1.5 }))}
+          </g>))}
+          {pt('drings', showDrings && [[140, 488], [220, 488], [110, 600], [250, 600]].map(([x, y], i) => <g key={i}>{poly3(circle3(x, y, 1, 7, 12), { fill: 'none', stroke: '#B45309', strokeWidth: 2.5 })}</g>))}
+          {[[88, 88], [276, 276]].map(([a, b], k) => line3([a, 420, 1], [b, 496, 1], { key: 'tr' + k, stroke: S.slate500, strokeWidth: lw(3, 1.3) }))}
+          {pt('cars', [[88, 466], [274, 466]].map(([x, y], k) => <g key={'car' + k}>{box('car' + k, x - 5, y - 8, x + 5, y + 8, 0, 6, col('cars', '#334155'), S.charcoal)}</g>))}
+          {pt('primary', [99, 261].map((x) => winch('pw' + x, x, 512, 12, col('primary', '#a3adb8'), 9, true)))}
+          {pt('traveller', box('trk', 130, 628, 230, 636, 20, 22, col('traveller', '#475569'), 'none'))}
+          {pt('traveller', box('tcar', 206, 626, 218, 638, 22, 26, col('traveller', S.charcoal), 'none'))}
+          {(() => {
+            const y = 604, z = 32, R = 24, ring = vcircle3(180, y, z, R, 28)
+            const spokes = [0, 60, 120].map((a) => { const r = (a * Math.PI) / 180, d = [R * Math.cos(r), R * Math.sin(r)]; const [x1, y1] = P([180 + d[0], y, z + d[1]]), [x2, y2] = P([180 - d[0], y, z - d[1]]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')
+            return <g>
+              {pt('helm', box('bin', 173, 588, 187, 598, SOLE, z, col('helm', '#4b5563')))}
+              {pt('helm', line3([180, 598, z], [180, y, z], { stroke: S.charcoal, strokeWidth: 3 }))}
+              {pt('helm', <path d={spokes} stroke={col('helm', '#4b5563')} strokeWidth="1.6" />)}
+              {pt('helm', path3([...ring, ring[0]], { stroke: col('helm', S.charcoal), strokeWidth: sw('helm', lw(3.2, 1.6)) }))}
+            </g>
+          })()}
+          {pt('liferaft', box('raft', 196, 700, 228, 740, 20, 32, col('liferaft', '#f4f1ea')))}
+          {pt('epirb', box('epirb', 92, 736, 104, 752, 0, 16, col('epirb', '#FACC15')))}
+          {pt('lifebuoy', path3(Array.from({ length: 15 }, (_, i) => { const a = ((120 + (i / 14) * 300) * Math.PI) / 180; return [225 + 10 * Math.cos(a), 794, 26 + 10 * Math.sin(a)] }), { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5.5), strokeLinecap: 'butt' }))}
+          {pt('danbuoy', <g>{cyl('dbt', 262, 776, 3.5, 22, col('danbuoy', '#EA580C'), 0)}{line3([262, 776, 0], [262, 776, 66], { stroke: col('danbuoy', S.charcoal), strokeWidth: sw('danbuoy', 2.5) })}</g>)}
+          {pt('stanchions', <path d={[...stL, ...stR].map(([x, y]) => { const [x1, y1] = P([x, y, 0]), [x2, y2] = P([x, y, SH]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('stanchions', S.charcoal)} strokeWidth={sw('stanchions', lw(1.8, 1))} strokeLinecap="round" />)}
+          {pt('guardwire', [[[150, 122], stL, [92, 772]], [[210, 122], stR, [268, 772]]].map(([a, side, b], k) => [SH, SH * 0.5].map((z) => path3([[...a, z], ...side.map(([x, y]) => [x, y, z]), [...b, z]], { key: 'gw' + k + z, stroke: col('guardwire', S.slate500), strokeWidth: sw('guardwire', lw(z === SH ? 1.5 : 1.1, 0.8)) }))))}
+          {pt('pulpit', [SH, SH * 0.5].map((z) => path3(seg((t) => quad([150, 122, z], [180, 66, z + 6], [210, 122, z], t), 10, false), { key: z, stroke: col('pulpit', rail), strokeWidth: sw('pulpit', z === SH ? 3 : 2) })))}
+          {pt('pushpit', [SH, SH * 0.5].map((z) => path3([[92, 772, z], [100, 792, z], [260, 792, z], [268, 772, z]], { key: z, stroke: col('pushpit', rail), strokeWidth: sw('pushpit', z === SH ? 3 : 2) })))}
+          {pt('anchor', <g>
+            {box('roll', 175, 44, 185, 80, 0, 6, col('anchor', '#9aa5b1'))}
+            {line3([180, 48, 3], [180, 44, -22], { stroke: col('anchor', S.charcoal), strokeWidth: lw(3, 1.4) })}
+            {poly3([[168, 42, -28], [192, 42, -28], [180, 46, -16]], { fill: col('anchor', '#64748b'), stroke: S.charcoal, strokeWidth: 1 })}
+          </g>)}
+          {pt('furler', cyl('furl', 180, 82, 6, 12, col('furler', '#9aa5b1'), 0))}
         </>}
 
         {/* rig: stays, mast, spreaders, sails, boom, sorted far to near */}
