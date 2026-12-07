@@ -1,0 +1,18 @@
+name: Idea, new lesson, boat type or translation
+description: Propose something new before building it
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would learners get from it? Who is it for?
+    validations: { required: true }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can write or check the sailing content
+        - label: I can build it
+        - label: I can translate

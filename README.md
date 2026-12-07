@@ -18,10 +18,16 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 
 - **Zero login.** No account, no tracking, no backend. Progress is saved in the browser (`localStorage`).
 - **Pure client-side static app.** Vite + React + Tailwind, every diagram drawn as SVG (the 3D yacht too, no WebGL). Host it anywhere that serves files.
-- **Works offline.** A small service worker caches the app after the first visit, so it still opens at sea without signal. `npm run build:single` also makes one self-contained HTML file.
+- **Works fully offline.** On the first visit a service worker saves the whole app (every lesson, diagram, font and both pocket-guide PDFs, about 2 MB), so it opens and runs at sea with no signal. Add it to your home screen to use it like an app. `npm run build:single` also makes one self-contained HTML file you can email or put on a USB stick.
 - **6 interactive modules + a 12-question readiness check:** know your boat and the deck red lines, how sails work, deck choreography and standard commands, life offshore, rules of the road, emergencies and man overboard. Each lesson runs idea → one focused interaction → scenario check.
 - **Printable pocket guide:** a 16-page A5 PDF and an A4 fold-and-staple booklet, built from the same diagrams (`public/pocket-guide-*.pdf`).
 - **Made to share:** “Copy score & challenge your crew” after the COLREGS arena and the readiness check.
+
+## Use it offline
+
+1. Open https://ocean-crew-primer.vercel.app once while you have a connection. A “Saved for offline use” note appears after a few seconds.
+2. Optional: add it to your home screen (iPhone: Share → Add to Home Screen; Android/Chrome: ⋮ → Install app).
+3. That's it. With no signal it opens as normal and shows “Offline · everything still works”. Progress stays on the device.
 
 ## Customize for your sailing club or regatta in 5 minutes
 
@@ -60,6 +66,13 @@ Then `npm run build` and deploy the `dist/` folder.
 - `src/lessons/` — lesson content; `src/content/stage.jsx` — the figure and walkthrough for each step
 - `src/guide/PocketGuide.jsx` — the printable guide, rendered at `#/print`
 - `scripts/` — pocket-guide PDFs and demo media; `tools/` — development helpers
+
+## Contributing
+
+Corrections from sailors and instructors are the most valuable contribution: if something is wrong, unclear or only true on some boats, please [open a content correction](https://github.com/alex-x-sun/ocean-crew-primer/issues/new?template=content-correction.yml).
+Bug reports, translations, new lessons and boat types are welcome too. See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is laid out and the ground rules for sailing content.
+
+On the way: a boat-type picker (ocean racer, cruising sloop, small keelboat) and a module on the physics of sailing (apparent wind, sails as wings, keel and heel).
 
 ## Licence
 
