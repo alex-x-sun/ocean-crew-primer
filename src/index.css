@@ -129,3 +129,6 @@ html.hs-freeze *, html.hs-freeze *::before, html.hs-freeze *::after { animation-
 
 /* boat picker previews: the 3D boat fills its card, no controls */
 .boat-prev .y3d-box { aspect-ratio: auto; height: 100%; }
+
+/* The app name: the middle word set apart in italics */
+.brand-mark { font-style: italic; }

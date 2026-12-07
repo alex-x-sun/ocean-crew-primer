@@ -321,7 +321,8 @@ function Screen({ lessonId, step }) {
           <svg viewBox="0 0 16 12" className="w-4 h-3"><path d="M1 1h14M1 6h14M1 11h14" stroke="#1d1b18" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>
         <a href="#/" onClick={(e) => { e.preventDefault(); go('') }} title="Continue where you left off" className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
-          <span className="text-[1.125rem]">⛵</span>{B.name.before} <span className="bg-pop px-1 rounded-sm">{B.name.mark}</span> {B.name.after}
+          <svg viewBox="0 0 14 18" className="brand-flag w-[13px] h-[17px] shrink-0" aria-hidden="true"><rect x="1" y="1" width="1.3" height="16" fill="currentColor" /><path d="M2.2 1.6 13 5.4 2.2 9.2z" fill="#c8102e" /></svg>
+          <span>{B.name.before} <span className="brand-mark">{B.name.mark}</span> {B.name.after}</span>
         </a>
         <div className="ml-auto flex items-center gap-2">
           <BoatSwitch home />

@@ -45,9 +45,12 @@ h1 { font-size: 1.5rem !important; line-height: 1.15; }
 .topbar .soft span { color: #f6f1e4; }
 .topbar svg path { stroke: #f6f1e4; }
 .topbar .pop { box-shadow: 1.5px 2.5px 0 var(--brass) !important; border-color: #f6f1e4 !important; }
-.topbar .bg-pop { background: var(--flag-yellow) !important; color: var(--navy) !important; }
+.topbar .bg-pop { background: #f6f1e4 !important; color: var(--navy) !important; }
 .topbar .pop svg path { stroke: var(--navy); }
-.topbar .font-extrabold { font-family: "Source Serif 4", Georgia, serif; font-weight: 650; font-size: 1.125rem; letter-spacing: 0; }
+.topbar .font-extrabold { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.1875rem; letter-spacing: .01em; color: #f6f1e4; }
+.topbar .brand-mark { color: #e0c27e; font-style: italic; font-weight: 500; }
+.topbar .brand-flag path { stroke: none !important; }
+.topbar .brand-flag { color: #f6f1e4; }
 
 /* Cards: logbook paper with a fine double "neat line" */
 .card {
@@ -58,18 +61,18 @@ h1 { font-size: 1.5rem !important; line-height: 1.15; }
 /* The lesson sheet: a plain chart panel */
 .sheet { position: relative; border-radius: 6px !important; border-color: #b9ab88 !important; background: var(--chart-2) !important; overflow: clip; }
 
-/* Stage: open water on the chart — sea tint, graticule, one compass rose */
+/* Stage: open water on the chart — sea tint and graticule. No compass rose behind the diagrams: its centre
+   never matched each diagram's own centre. (The 3D boat keeps its own rose, drawn under the boat.) */
 .stage-bg {
   background-color: var(--sea);
   background-image:
-    url("./compass.svg"),
     linear-gradient(rgba(15,34,54,.07) 1px, transparent 1px),
     linear-gradient(90deg, rgba(15,34,54,.07) 1px, transparent 1px),
     linear-gradient(rgba(15,34,54,.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(15,34,54,.035) 1px, transparent 1px);
-  background-size: min(78%, 460px) auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-  background-position: center center, 0 0, 0 0, 0 0, 0 0;
-  background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: 0 0;
+  background-repeat: repeat;
 }
 .stage-bg { position: relative; }
 
