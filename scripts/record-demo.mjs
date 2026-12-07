@@ -49,18 +49,15 @@ async function recordVideo(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir, size: { width: 1280, height: 720 } } })
   await ctx.addInitScript(CURSOR)
   const page = await ctx.newPage()
-  await page.goto(BASE + '#/')
+  await page.goto(BASE + '#/l/1.1/1')
   await page.addStyleTag({ content: CLEAN })
   await page.evaluate(() => document.fonts.ready)
   const t0 = Date.now()
   const until = async (s) => { const w = s * 1000 - (Date.now() - t0); if (w > 0) await sleep(w) }
 
-  // 0.0–2.5 s: landing page with the quick-jump labs
+  // 0.0–2.5 s: the app opens straight on lesson 1, the 3D yacht
   await page.mouse.move(640, 300)
-  const lab = page.getByText('3D Yacht Anatomy', { exact: false }).first()
-  await moveTo(page, await lab.boundingBox(), 0.5, 0.5, 30)
   await until(2.3)
-  await lab.click()
 
   // 2.5–6.5 s: turn the 3D yacht, top view, walk the callouts
   await page.waitForTimeout(400)

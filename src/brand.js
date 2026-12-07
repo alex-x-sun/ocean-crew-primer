@@ -54,16 +54,7 @@ export const BRAND = {
   siteUrl: 'https://ocean-crew-primer.vercel.app',
   github: 'https://github.com/alex-x-sun/ocean-crew-primer',
   footer: { license: 'MIT License', author: 'alex-x-sun', authorUrl: 'https://github.com/alex-x-sun', note: 'Free to fork for your sailing club or crew' },
-  quickLabs: [
-    { label: 'Sail Like a Wing', to: 'l/ph.1/2' },
-    { label: 'Trim with Tell Tales', to: 'l/2.2/2' },
-    { label: 'COLREGS 8/8 Challenge', to: 'l/5.2/2' },
-    { label: '3D Yacht Anatomy', to: 'l/1.1/1' },
-  ],
-  // Short facts under the hero buttons on the home page
-  highlights: ['Free & open source', 'Works offline', 'No sign-up', 'Any device'],
   shareScores: true, // "Copy score & challenge your crew" buttons
-  pocketGuide: { a5: 'pocket-guide-a5.pdf', booklet: 'pocket-guide-booklet-a4.pdf' },
 
   // Mark-room question in the rules arena
   markroom: {

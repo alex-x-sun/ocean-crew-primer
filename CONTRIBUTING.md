@@ -31,7 +31,7 @@ Where things live:
 
 | You want to change… | Look in |
 | --- | --- |
-| App name, boat wording, links, home-page facts | `src/brand.js` |
+| App name, wording and links | `src/brand.js` |
 | Which modules and lessons exist, and their order | `src/content/course.js` |
 | Lesson text, questions and interactions | `src/lessons/m1.jsx` … `m6.jsx`, `capstone.jsx` |
 | Figure and walkthrough pins for each step | `src/content/stage.jsx` |

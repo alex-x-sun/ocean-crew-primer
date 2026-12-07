@@ -1,6 +1,6 @@
 // Offline support. At build time vite.config.js replaces the two placeholders below with the
-// list of every file in dist/ and a content hash, so the whole app (lessons, fonts, diagrams,
-// pocket-guide PDFs) is saved on the first visit and opens later with no signal at all.
+// list of every file in dist/ and a content hash, so the whole app (lessons, fonts, diagrams)
+// is saved on the first visit and opens later with no signal at all.
 const VERSION = '__SW_VERSION__'
 const PRECACHE = self.__PRECACHE__ || []
 const CACHE = `crew-primer-${VERSION}`

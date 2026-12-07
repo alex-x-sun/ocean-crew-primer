@@ -1,5 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
-const PocketGuide = lazy(() => import('./guide/PocketGuide.jsx'))
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MODULES, SECTIONS, allLessons, findLesson } from './content/course.js'
 import { STAGE } from './content/stage.jsx'
 import { useProgress } from './progress.js'
@@ -8,7 +7,8 @@ import Tour from './components/Tour.jsx'
 import { setTextScale } from './textScale.js'
 import { BRAND as B } from './brand.js'
 import { getBoat, has, onBoat, useBoat } from './boats.js'
-import { BoatCards, BoatSwitch } from './components/BoatPicker.jsx'
+import { BoatSwitch } from './components/BoatPicker.jsx'
+import { BOATS, BOAT_IDS, DEFAULT_BOAT, boatChosen, setBoat } from './boats.js'
 
 // One fixed screen: outline on the left, diagram/interaction in the centre, explanation on the
 // right, lesson steps along the bottom. Changing lesson or step swaps content in place.
@@ -309,7 +309,7 @@ function Screen({ lessonId, step }) {
         <button onClick={() => setNavP(!nav)} aria-label={nav ? 'Hide course outline' : 'Show course outline'} className={cx('w-9 h-9 rounded-[9px] grid place-items-center', nav ? 'pop bg-pop' : 'soft')}>
           <svg viewBox="0 0 16 12" className="w-4 h-3"><path d="M1 1h14M1 6h14M1 11h14" stroke="#1d1b18" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>
-        <a href="#/" onClick={(e) => { e.preventDefault(); go('') }} title="Course overview" className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
+        <a href="#/" onClick={(e) => { e.preventDefault(); go('') }} title="Continue where you left off" className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
           <span className="text-[1.125rem]">⛵</span>{B.name.before} <span className="bg-pop px-1 rounded-sm">{B.name.mark}</span> {B.name.after}
         </a>
         <div className="ml-auto flex items-center gap-2">
@@ -348,6 +348,7 @@ function Screen({ lessonId, step }) {
               <h1 className="text-[1.25rem] xl:text-[1.5625rem] font-extrabold leading-tight tracking-tight mt-1.5">{lesson.title}</h1>
             </div>
 
+            {lessonId === allLessons()[0].id && step === 0 && <BoatPrompt />}
             <section ref={centre} className="card stage-bg stage-box flex-1 min-h-[360px]">
               <div key={lessonId + '/' + step} className={cx('stage fade-in p-4 lg:p-6 min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
                 {(() => {
@@ -397,6 +398,23 @@ function Screen({ lessonId, step }) {
   )
 }
 
+// First visit only: a one-line boat choice above the first lesson. Picking one (or closing it) hides it for good;
+// the boat can be changed any time from the top bar (or the course outline on phones).
+function BoatPrompt() {
+  const [hidden, setHidden] = useState(() => boatChosen())
+  if (hidden) return null
+  const pick = (id) => { setHidden(true); setBoat(id) }
+  return (
+    <div role="group" aria-labelledby="boat-q" className="boat-prompt card flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
+      <span id="boat-q" className="text-[0.875rem] font-extrabold">Which boat will you sail?</span>
+      <span className="flex flex-wrap gap-1.5">
+        {BOAT_IDS.map((id) => <button key={id} type="button" onClick={() => pick(id)} title={BOATS[id].who} className="soft rounded-full px-3 py-1 text-[0.8125rem] font-bold hover:bg-white">{BOATS[id].name}</button>)}
+      </span>
+      <button type="button" onClick={() => pick(DEFAULT_BOAT)} className="ml-auto text-[0.75rem] font-semibold text-muted underline underline-offset-4 hover:text-ink">Not sure, skip</button>
+    </div>
+  )
+}
+
 // Licence and credits (open-source edition)
 function Footer() {
   if (!B.footer) return null
@@ -410,10 +428,6 @@ function Footer() {
   )
 }
 
-function DownloadIcon() {
-  return <svg viewBox="0 0 16 16" className="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M2.5 13.5h11" /></svg>
-}
-
 // Repository link in the top bar (open-source edition)
 function GitHubLink() {
   if (!B.github) return null
@@ -424,107 +438,12 @@ function GitHubLink() {
   )
 }
 
-// ---------------- Home: course overview ----------------
-function Home() {
-  const p = useProgress()
-  const list = allLessons().filter((l) => visible(l, p.showL3))
-  const isDone = (l) => (l.id === 'capstone' ? !!p.capstone : !!p.lessons[l.id])
-  const doneN = list.filter(isDone).length
-  const mins = list.reduce((a, l) => a + (l.minutes || 0), 0)
-  const nextL = list.find((l) => !isDone(l)) || list[0]
-  const started = doneN > 0
-  return (
-    <div className="paper min-h-screen flex flex-col">
-      <header className="topbar h-[54px] shrink-0 flex items-center gap-3 px-3 lg:px-4 relative z-20">
-        <div className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
-          <span className="text-[1.125rem]">⛵</span>{B.name.before} <span className="bg-pop px-1 rounded-sm">{B.name.mark}</span> {B.name.after}
-        </div>
-        <div className="ml-auto flex items-center gap-2"><BoatSwitch home /><GitHubLink /><FontSize /></div>
-      </header>
-      <main className="home w-full max-w-[1100px] mx-auto px-4 lg:px-8 py-6 lg:py-10 flex flex-col gap-6">
-        <section className="sheet rounded-[14px] border border-line bg-sheet px-5 lg:px-10 py-8 lg:py-10 grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 items-center">
-          <div>
-            <div className="lbl text-[0.75rem] font-extrabold tracking-wider text-muted">BEFORE YOU STEP ON BOARD</div>
-            <h1 className="text-[2rem] lg:text-[2.5rem] font-extrabold leading-tight tracking-tight mt-2 text-balance lg:text-wrap">Learn the boat, the calls and the red lines.</h1>
-            <p className="mt-3 text-[1rem] leading-relaxed text-ink-2 max-w-[38rem]">A hands-on primer for new crew: turn the 3D boat, trim the sails, run the tack calls and practise the emergencies, so day one on deck already feels familiar.</p>
-            <div className="hero-actions mt-7 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
-              <button onClick={() => go(`l/${nextL.id}/1`)} className="pop bg-pop h-12 rounded-[10px] px-6 text-[1rem] font-bold inline-flex items-center justify-center gap-2">{started ? `Continue: ${nextL.title}` : 'Start the primer'}<span aria-hidden="true">→</span></button>
-              {B.pocketGuide && B.pocketGuide !== 'soon' && (
-                <a href={B.pocketGuide.a5} download className="soft h-12 rounded-[10px] px-5 text-[0.9375rem] font-bold inline-flex items-center justify-center gap-2.5 hover:bg-white transition-colors">
-                  <DownloadIcon />Pocket guide<span className="font-semibold text-muted text-[0.8125rem]">A5 PDF</span>
-                </a>
-              )}
-              {B.pocketGuide?.booklet && <a href={B.pocketGuide.booklet} download className="text-[0.8125rem] font-semibold text-muted underline decoration-[#a99c7c] underline-offset-4 hover:text-ink self-center sm:self-auto">A4 booklet</a>}
-              {B.pocketGuide === 'soon' && <span title="Coming soon" className="soft h-12 rounded-[10px] px-5 text-[0.9375rem] font-bold inline-flex items-center justify-center gap-2.5 opacity-60 cursor-not-allowed"><DownloadIcon />Pocket guide<span className="font-semibold text-muted text-[0.8125rem]">coming soon</span></span>}
-            </div>
-            {B.highlights?.length > 0 && (
-              <ul className="hero-highlights mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] font-semibold text-ink-2" aria-label="About this primer">
-                {B.highlights.map((h) => <li key={h} className="inline-flex items-center gap-1.5"><svg viewBox="0 0 12 12" className="w-3 h-3 shrink-0" aria-hidden="true"><path d="M2 6.3l2.6 2.6L10 3.4" fill="none" stroke="#2a9d8f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{h}</li>)}
-              </ul>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-3 text-center max-lg:order-last">
-            {[[MODULES.length, 'modules'], [list.length, 'lessons'], [`~${Math.round(mins / 5) * 5}`, 'minutes']].map(([v, k]) => (
-              <div key={k} className="card py-4"><div className="text-[1.75rem] font-extrabold leading-none">{v}</div><div className="lbl text-[0.6875rem] tracking-wider mt-1.5 text-muted">{k.toUpperCase()}</div></div>
-            ))}
-            <div className="col-span-3 card px-4 py-3 text-left">
-              <div className="lbl flex text-[0.7188rem] font-extrabold tracking-wider">PROGRESS<span className="ml-auto">{doneN} / {list.length}</span></div>
-              <div className="progressbar mt-2 h-2 rounded-full border border-[#5d564e] bg-white overflow-hidden"><div className="progressfill h-full bg-[#b2d491]" style={{ width: `${(doneN / list.length) * 100}%` }} /></div>
-            </div>
-          </div>
-          {B.quickLabs && (
-            <div className="lg:col-span-2 -mt-2 pt-6 border-t border-line">
-              <div className="lbl text-[0.6875rem] font-extrabold tracking-wider text-muted">OR JUMP STRAIGHT INTO A LAB</div>
-              <div className="mt-3 grid sm:grid-cols-3 gap-2.5">
-                {B.quickLabs.map((q) => {
-                  const mod = findLesson(q.to.split('/')[1])?.module
-                  return (
-                    <a key={q.to} href={`#/${q.to}`} onClick={(e) => { e.preventDefault(); go(q.to) }} className="lab-tile group soft rounded-[10px] px-3.5 py-2.5 flex items-center gap-2 hover:bg-white transition-colors">
-                      <span className="min-w-0">
-                        {mod && <span className="block lbl text-[0.625rem] font-extrabold tracking-wider text-muted">MODULE {pad2(mod.num)}</span>}
-                        <span className="block text-[0.875rem] font-bold leading-snug">{q.label}</span>
-                      </span>
-                      <span aria-hidden="true" className="ml-auto text-muted transition-transform group-hover:translate-x-0.5">→</span>
-                    </a>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </section>
-        <BoatCards started={started} />
-        <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {SECTIONS.map((m) => {
-            const ls = m.lessons.filter((l) => visible(l, p.showL3))
-            const fin = ls.filter(isDone).length
-            const mm = ls.reduce((a, l) => a + (l.minutes || 0), 0)
-            return (
-              <button key={m.id} onClick={() => go(`l/${ls[0].id}/1`)} className={cx('card text-left px-4 py-4 flex flex-col gap-2 hover:-translate-y-0.5 transition', m.id === 'finish' && 'sm:col-span-2 lg:col-span-3')}>
-                <div className="flex items-center gap-2.5">
-                  {NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color={MOD_COLOR[m.id]} />}
-                  <span className="lbl text-[0.75rem] font-extrabold tracking-wider text-muted">{m.id === 'finish' ? 'FINAL CHECK' : `MODULE ${pad2(m.num)}`}</span>
-                  <span className="ml-auto text-[0.75rem] font-bold text-muted">{fin}/{ls.length}</span>
-                </div>
-                <div className="text-[1.0625rem] font-extrabold leading-snug">{m.title}</div>
-                <ul className="text-[0.8125rem] text-ink-2 leading-snug space-y-0.5">{ls.map((l) => <li key={l.id}>{isDone(l) ? '✓ ' : '· '}{l.title}</li>)}</ul>
-                <div className="mt-auto pt-1 text-[0.75rem] text-muted">◷ {mm} min</div>
-              </button>
-            )
-          })}
-        </section>
-      </main>
-      <Footer />
-    </div>
-  )
-}
-
 export default function App() {
   const boat = useBoat()
   const r = useRoute()
   const p = useProgress()
   const [a, b, c] = r.split('/')
-  if (!r || a === 'home') return <Home />
-  if (a === 'print') return <Suspense fallback={null}><PocketGuide /></Suspense>
+  // No home page: an empty route (or an old #/home, #/print link) opens the next unfinished lesson.
   let id = a === 'l' && b ? decodeURIComponent(b) : null
   if (!id || !findLesson(id)) id = (allLessons().find((l) => visible(l, p.showL3) && l.id !== 'capstone' && !p.lessons[l.id]) || allLessons()[0]).id
   const step = Math.max(0, (parseInt(c, 10) || 1) - 1)
