@@ -235,19 +235,14 @@ function Screen({ lessonId, step }) {
   const [done, setDone] = useState({})
   // The course outline is a drawer on every screen size: the stage keeps the whole width.
   const [nav, setNavP] = useState(false)
-  const centre = useRef(), right = useRef(), railRef = useRef()
-  // Height the stage has on screen before the page needs to scroll: diagrams are sized to it,
-  // and anything taller simply makes the page scroll (no scroll box inside the stage).
-  // The step note on the left gets the height that is left under the title (it scrolls inside).
+  const centre = useRef(), railRef = useRef()
+  // The figure is sized to the canvas: on wide screens the whole lesson is one screen, and the canvas
+  // between the header and the step strip is what the figure gets (anything taller scrolls inside it).
   useLayoutEffect(() => {
     const f = () => {
-      const st = centre.current, rail = railRef.current
-      if (!st || !rail || innerWidth < 1024) return
-      const top = st.getBoundingClientRect().top + scrollY
-      const avail = innerHeight - top - rail.offsetHeight - 14 - 14 - 32
-      document.documentElement.style.setProperty('--stage-h', Math.max(300, Math.round(avail)) + 'px')
-      const note = right.current
-      if (note) document.documentElement.style.setProperty('--note-h', Math.max(200, Math.round(innerHeight - (note.getBoundingClientRect().top + scrollY) - 14 - 22)) + 'px')
+      const st = centre.current
+      if (!st || innerWidth < 1024) return
+      document.documentElement.style.setProperty('--stage-h', Math.max(280, Math.round(st.clientHeight - 16)) + 'px')
     }
     f()
     addEventListener('resize', f)
@@ -282,7 +277,7 @@ function Screen({ lessonId, step }) {
     return () => { ro.disconnect(); clearTimeout(t) }
   })
   useEffect(() => { setDone({}) }, [lessonId])
-  useEffect(() => { centre.current?.scrollTo(0, 0); right.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [lessonId, step])
+  useEffect(() => { centre.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [lessonId, step])
   // A lesson counts as done once its last step's activity is finished (or, if that step is reading only, once it's reached).
   useEffect(() => {
     if (!lesson || lessonId === 'capstone' || step !== n - 1 || p.lessons[lessonId]) return
@@ -308,7 +303,6 @@ function Screen({ lessonId, step }) {
   const doneCount = core.filter((l) => isDone(p, l)).length
   const modLs = sectionLessons(mod)
   const total = n
-  const hint = s.tour ? (s.tour.some((t) => t.pin) ? 'Tap a number on the figure · ← → keys for steps' : '‹ › on the note for the next part · ← → keys for steps') : s.render ? 'Your turn: try it on the figure · ← → keys for steps' : '← → keys for steps'
 
   return (
     <div className="study paper">
@@ -345,57 +339,75 @@ function Screen({ lessonId, step }) {
           </div>
         )}
 
-        {/* Left: the lesson's big title */}
-        <div className="s-title">
-          <div className="s-kicker lbl">{typeof mod.num === 'number' ? pad2(mod.num) + ' · ' : ''}{mod.title}<span className="opacity-50"> / </span>Lesson {modLs.indexOf(lesson) + 1} of {modLs.length}</div>
-          <h1 className="s-h1">{lesson.title}</h1>
-          <div className="s-steptitle">{s.title}</div>
-          <div className="s-meta lbl">{kindLabel}<span className="opacity-50"> · </span>{lesson.minutes} min<span className="opacity-50"> · </span>{n} steps</div>
-          {lessonId === allLessons()[0].id && step === 0 && <div className="mt-4"><BoatPrompt /></div>}
+        {/* Left: the lesson's big title, and lower down a small card with the step's notes */}
+        <div className="s-side">
+          <div className="s-title">
+            <div className="s-kicker lbl">{typeof mod.num === 'number' ? pad2(mod.num) + ' · ' : ''}{mod.title}<span className="opacity-50"> / </span>Lesson {modLs.indexOf(lesson) + 1} of {modLs.length}</div>
+            <h1 className="s-h1">{lesson.title}</h1>
+            <div className="s-steptitle">{s.title}</div>
+            <div className="s-meta lbl">{kindLabel}<span className="opacity-50"> · </span>{lesson.minutes} min<span className="opacity-50"> · </span>{n} steps</div>
+            {lessonId === allLessons()[0].id && step === 0 && <div className="mt-4"><BoatPrompt /></div>}
+          </div>
+          <NoteCard key={lessonId + '/' + step} label={<>{NAUT && <Flag code={KIND_FLAG[s.kind] || 'I'} />}Step {pad2(step + 1)} · {kindLabel}</>}>{s.right}</NoteCard>
         </div>
 
-        {/* Centre: the figure, large, with its notes placed on it */}
-        <section ref={centre} className="s-stage" aria-label="Figure">
-          <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
-            {(() => {
-              const vis = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
-              return vis && s.centreBody
-                ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
-                : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>
-            })()}
-            {s.render && <div>{s.render({ done: markDone })}</div>}
+        {/* The canvas: the figure in the middle, its notes on it, the step thumbnails and Back / Next along its foot */}
+        <section className="s-canvas" aria-label="Figure">
+          <div ref={centre} className="s-stage">
+            <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
+              {(() => {
+                const vis = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
+                return vis && s.centreBody
+                  ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
+                  : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>
+              })()}
+              {s.render && <div>{s.render({ done: markDone })}</div>}
+            </div>
+          </div>
+          <div className="s-foot">
+            <div className="s-foot-l hidden lg:block" />
+            <div ref={railRef} className="s-strip-wrap"><StepStrip lesson={lesson} step={step} done={done} onStep={toStep} /></div>
+            <nav aria-label="Step navigation" className="s-ctl">
+              {nextLabel && <div className="s-next-t lbl hidden lg:block" title={nextLabel}>{nextLabel}</div>}
+              <div className="flex gap-2">
+                <button onClick={back} disabled={step === 0 && !prev} className="s-btn">← Back</button>
+                {nextLabel
+                  ? <button onClick={fwd} className="s-btn s-btn-on flex-1 lg:flex-none">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
+                  : <div className="s-btn s-btn-done flex-1">✓ That’s the whole primer</div>}
+              </div>
+              {nextLabel && <div className="s-next-m lg:hidden truncate">{nextLabel}</div>}
+            </nav>
           </div>
         </section>
-
-        {/* Left, lower: the step's note card */}
-        <aside className="s-note" aria-label="About this step">
-          <div ref={right} key={lessonId + '/' + step} className="s-card fade-in">
-            <div className="s-card-head">
-              <h2 className="s-card-title">Notes</h2>
-              <span className="kind s-card-kind lbl">{NAUT && <Flag code={KIND_FLAG[s.kind] || 'I'} />}Step {pad2(step + 1)} · {kindLabel}</span>
-            </div>
-            <div className="explain">{s.right}</div>
-          </div>
-        </aside>
-
-        {/* Bottom: thumbnails of the steps */}
-        <div ref={railRef} className="s-strip-wrap"><StepStrip lesson={lesson} step={step} done={done} onStep={toStep} /></div>
-
-        {/* Bottom right: hint and Back / Next */}
-        <nav aria-label="Step navigation" className="s-ctl">
-          <div className="s-hint lbl hidden lg:block">{hint}</div>
-          {nextLabel && <div className="s-next-t lbl hidden lg:block" title={nextLabel}>{nextLabel}</div>}
-          <div className="flex gap-2">
-            <button onClick={back} disabled={step === 0 && !prev} className="s-btn">← Back</button>
-            {nextLabel
-              ? <button onClick={fwd} className="s-btn s-btn-on flex-1 lg:flex-none">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
-              : <div className="s-btn s-btn-done flex-1">✓ That’s the whole primer</div>}
-          </div>
-          {nextLabel && <div className="s-next-m lg:hidden truncate">{nextLabel}</div>}
-        </nav>
       </div>
       <Footer />
     </div>
+  )
+}
+
+// The step's notes as a small card: a few lines show; MORE opens the rest in place (it scrolls inside).
+function NoteCard({ label, children }) {
+  const body = useRef()
+  const [open, setOpen] = useState(false)
+  const [long, setLong] = useState(false)
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el) return
+    const f = () => setLong(open || el.scrollHeight > el.clientHeight + 4)
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [open])
+  return (
+    <aside className={cx('s-note s-card fade-in', open ? 'open' : 'shut', long && !open && 'clipped')} aria-label="About this step">
+      <div className="s-card-head">
+        <h2 className="s-card-title">Notes</h2>
+        <span className="kind s-card-kind lbl">{label}</span>
+      </div>
+      <div ref={body} className="s-card-body explain">{children}</div>
+      {long && <button type="button" className="s-more lbl" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Less −' : 'Read more +'}</button>}
+    </aside>
   )
 }
 
