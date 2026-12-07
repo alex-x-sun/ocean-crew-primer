@@ -28,7 +28,6 @@
 html, body { background: var(--chart); color: var(--navy); }
 body { font-size: .875rem; }
 h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 650; letter-spacing: -.005em; }
-h1 { font-size: 1.5rem !important; line-height: 1.15; }
 .lbl, .lbl * { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; }
 
 /* Chart paper with a faint graticule (lat/long grid) */

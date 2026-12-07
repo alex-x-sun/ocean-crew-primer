@@ -1078,7 +1078,7 @@ export default function Yacht3D({
         })()}
       </svg>
       </div>
-      {!preview && <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
+      {!preview && <div className="y3d-ctl flex flex-wrap items-center justify-center gap-1.5 mt-1">
         <button className={btn} onClick={() => setTarget([yaw + 45, pitch])} aria-label="Turn left">⟲</button>
         <button className={btn} onClick={() => setTarget([yaw - 45, pitch])} aria-label="Turn right">⟳</button>
         <button className={btn} onClick={() => setTarget(initialView)}>3D view</button>

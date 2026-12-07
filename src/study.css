@@ -1,0 +1,159 @@
+/* ============================================================
+   Study layout: the lesson as an annotated plate on cream paper.
+   Big serif title top-left, the figure large in the centre with its
+   notes placed on it, a small note card lower left, thumbnails of the
+   steps along the bottom, compact mono-caps buttons bottom right.
+   Thin ink outlines, no heavy panels.
+   ============================================================ */
+.study {
+  --s-ink: var(--color-ink, #1d1b18);
+  --s-paper: #f1ece1;
+  --s-card: #fbf8f1;
+  --s-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --s-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  min-height: 100vh; padding: 14px; color: var(--s-ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--s-paper) !important;
+}
+html:has(.study), body:has(.study) { background: var(--s-paper, #f1ece1); }
+.study .lbl { font-family: var(--s-mono); text-transform: uppercase; letter-spacing: .16em; }
+
+.s-frame { position: relative; border: 1px solid var(--s-ink); min-height: calc(100vh - 28px);
+  display: flex; flex-direction: column; gap: 1.1rem; }
+
+/* ---- header ---- */
+.s-head { display: flex; align-items: center; gap: .75rem; padding: 14px 16px 0; }
+.s-brand { display: block; min-width: 0; overflow: hidden; }
+.s-word { display: block; font-family: var(--s-serif); font-weight: 650; font-size: 1.5rem; line-height: 1.1; letter-spacing: -.005em; white-space: nowrap; }
+.s-word .brand-mark { font-style: italic; font-weight: 500; }
+.s-sub { font-size: .625rem; color: var(--color-muted); margin-top: .3rem; white-space: nowrap; }
+.s-count { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; margin-left: .5rem; }
+.s-count-n { font-family: var(--s-serif); font-size: 2.35rem; font-weight: 500; letter-spacing: -.02em; }
+.s-count-of { white-space: nowrap; font-size: .625rem; margin-top: .25rem; color: var(--color-muted); }
+.s-tag { display: grid; place-items: center; width: 1.9rem; height: 2.7rem; background: #c8102e; color: #fbf8f1; border-radius: 2px; }
+
+/* header tools: outlined, square, mono */
+.study .s-head .soft { background: transparent !important; border: 1px solid var(--s-ink) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--s-ink) !important; font-family: var(--s-mono); }
+.study .s-head .soft svg path { stroke: none; }
+.study .s-head .boat-switch { text-transform: uppercase; letter-spacing: .08em; font-size: .6875rem; }
+.study .s-head .boat-switch select { text-transform: uppercase; }
+
+/* buttons: mono caps in an ink outline; the main one filled */
+.s-btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; height: 2.4rem; padding: 0 1rem;
+  border: 1px solid var(--s-ink); background: var(--s-card); color: var(--s-ink); border-radius: 0;
+  font: 600 .75rem/1 var(--s-mono); text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; transition: background-color .12s, transform .08s; }
+.s-btn:disabled { opacity: .35; }
+@media (hover: hover) { .s-btn:hover:not(:disabled) { background: #fff; } .s-btn-on:hover:not(:disabled) { background: #000 !important; } }
+.s-btn:active:not(:disabled) { transform: translateY(1px); }
+.s-btn-on { background: var(--s-ink); color: var(--s-card); }
+.s-btn-done { color: var(--color-ok, #2f8a43); background: transparent; letter-spacing: .08em; }
+.s-menu { height: 2.25rem; padding: 0 .75rem; }
+
+/* ---- title block ---- */
+.s-title { padding: 0 16px; }
+.s-kicker { font-size: .625rem; color: var(--color-muted); line-height: 1.6; }
+.study h1.s-h1 { font-family: var(--s-serif); font-weight: 600; font-size: 2.1rem !important; line-height: 1.02; letter-spacing: -.018em; margin-top: .55rem; text-wrap: balance; }
+.s-steptitle { font-family: var(--s-serif); font-size: 1.2rem; line-height: 1.25; margin-top: .9rem; }
+.s-meta { font-size: .625rem; color: var(--color-muted); margin-top: .45rem; }
+
+/* ---- stage: the figure sits straight on the paper ---- */
+.s-stage { position: relative; min-width: 0; padding: 0 12px; }
+.s-stage .stage { padding: .25rem 0; }
+
+/* ---- note card ---- */
+.s-note { padding: 0 16px; }
+.s-card { background: var(--s-card); border: 1px solid var(--s-ink); padding: 1rem 1.15rem 1.1rem; }
+.s-card-head { display: flex; align-items: baseline; gap: .75rem; margin-bottom: .6rem; }
+.study .s-card-title { font-family: var(--s-serif); font-weight: 650; font-size: 1.2rem !important; line-height: 1.2; }
+.study .s-card-kind { margin-left: auto; display: inline-flex; align-items: center; gap: .45rem; font-size: .625rem; color: var(--color-muted);
+  background: none !important; border: 0 !important; padding: 0; white-space: nowrap; }
+.study .explain { font-size: .875rem !important; line-height: 1.6 !important; color: var(--color-ink-2, #34302b); }
+
+/* ---- thumbnails ---- */
+.s-strip { padding-top: 8px; }
+.s-thumb { cursor: pointer; }
+.s-tile { position: relative; width: 4.4rem; height: 3.3rem; border: 1px solid var(--s-ink); background: var(--s-card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; transition: transform .14s, box-shadow .14s; }
+.s-tile .flag { transform: scale(1.35); }
+.s-tile-kind { font-size: .5rem; letter-spacing: .14em; color: var(--color-muted); }
+.s-tick { position: absolute; top: 2px; right: 4px; font-size: .625rem; font-weight: 700; color: var(--color-ok, #2f8a43); }
+.s-num { font-size: .6875rem; color: var(--color-muted); }
+@media (hover: hover) { .s-thumb:hover .s-tile { transform: translateY(-2px); } }
+.s-thumb.on .s-tile { transform: translateY(-7px); box-shadow: 3px 4px 0 var(--s-ink); background: #fff; }
+.s-thumb.on .s-num { color: var(--s-ink); font-weight: 700; }
+.s-thumb.done .s-tile { border-color: var(--color-ok, #2f8a43); }
+
+/* ---- controls ---- */
+.s-ctl { display: flex; flex-direction: column; gap: .45rem; }
+.s-hint, .s-next-t { font-size: .5625rem; color: var(--color-muted); text-align: right; }
+.s-next-t { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; color: var(--s-ink); }
+.s-next-m { font-size: .75rem; color: var(--color-muted); }
+
+/* ---- the 3D boat's view buttons, in the same mono caps ---- */
+.study .y3d-ctl button { border: 1px solid var(--s-ink) !important; border-radius: 0 !important; background: var(--s-card) !important; box-shadow: none !important;
+  font-family: var(--s-mono) !important; text-transform: uppercase; letter-spacing: .12em; font-size: .6875rem !important; color: var(--s-ink) !important; }
+.study .y3d-ctl span { font-family: var(--s-mono); text-transform: uppercase; letter-spacing: .14em; font-size: .5625rem !important; }
+
+/* ---- walkthrough notes on the figure ---- */
+.study .tour-note { background: var(--s-card); border: 1px solid var(--s-ink); padding: .8rem .95rem .9rem; position: relative; border-radius: 0; box-shadow: 3px 4px 0 rgba(29,27,24,.1); }
+.study .tour-note .tour-n { font-family: var(--s-mono); font-size: .6875rem; letter-spacing: .1em; }
+.study .tour-note .tour-term { font-family: var(--s-serif); font-size: 1.15rem; font-weight: 650; color: var(--s-ink); }
+.study .tour-note .tour-t { font-size: .875rem; line-height: 1.55; }
+.study .tour-note .tour-nav { border-radius: 0 !important; width: 2rem; height: 1.9rem; }
+.tour-note.notched::before { content: ''; position: absolute; top: -7px; left: calc(var(--nx) - 6px); width: 12px; height: 12px;
+  background: var(--s-card, #fbf8f1); border-left: 1px solid var(--s-ink, #1d1b18); border-top: 1px solid var(--s-ink, #1d1b18); transform: rotate(45deg); }
+.tour-side .tour-tag { display: none; }
+.tour-lead line { stroke: var(--s-ink, #1d1b18); stroke-width: 1; stroke-dasharray: 4 3; opacity: .7; }
+.tour-lead circle { fill: var(--s-ink, #1d1b18); }
+
+/* ---- wide screens: one plate, no page-long panels ---- */
+@media (min-width: 1024px) {
+  .s-frame { display: grid; gap: 0; column-gap: 1.75rem;
+    grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head head" "title stage stage" "note stage stage" "note strip ctl"; }
+  .s-head { grid-area: head; padding: 16px 18px 10px 22px; }
+  .s-title { grid-area: title; padding: 1.4rem 0 1.25rem 22px; }
+  .study h1.s-h1 { font-size: clamp(2.1rem, .9rem + 2.3vw, 2.9rem) !important; }
+  .s-note { grid-area: note; padding: 0 0 18px 22px; align-self: start; }
+  .s-card { max-height: var(--note-h, none); overflow-y: auto; }
+  .s-stage { grid-area: stage; padding: 1.2rem 22px .5rem 0; }
+  .s-strip-wrap { grid-area: strip; align-self: end; padding-bottom: 18px; }
+  .s-ctl { grid-area: ctl; align-self: end; padding: 0 22px 18px 0; }
+  .stage .tour-side svg:not(.y3d) { max-height: calc(var(--stage-h, 520px) - 2rem); }
+  .stage .tour-side .y3d-box { height: calc(var(--stage-h, 520px) - 4.25rem); min-height: 240px; }
+}
+
+/* ---- phones and tablets: one column, Back / Next stay at hand ---- */
+@media (max-width: 1023.98px) {
+  .study { padding: 8px; }
+  .s-frame { min-height: calc(100vh - 16px); gap: 1rem; }
+  .s-head { padding: 10px 10px 0; gap: .5rem; }
+  .s-word { font-size: 1.15rem; }
+  .s-count-n { font-size: 1.7rem; }
+  .s-tag { width: 1.5rem; height: 2.1rem; }
+  .s-title { padding: .5rem 14px 0; }
+  .study h1.s-h1 { font-size: 1.75rem !important; }
+  .s-steptitle { font-size: 1.05rem; margin-top: .6rem; }
+  .s-stage { padding: 0 10px; }
+  .s-note { padding: 0 12px; }
+  .s-strip-wrap { padding: 0 8px; overflow-x: auto; }
+  .s-ctl { position: sticky; bottom: 0; z-index: 30; background: var(--s-paper); border-top: 1px solid var(--s-ink); padding: 10px 12px; gap: .35rem; }
+  .s-ctl .s-btn { height: 2.75rem; }
+}
+@media (max-width: 480px) {
+  .s-head .s-count { display: none; }
+  .s-head a[aria-label^="Source code"] { display: none; }
+  .s-word { font-size: 1.05rem; }
+  .s-head .s-menu { padding: 0 .6rem; }
+  .s-head .s-tag { display: none; }
+  .s-tile { width: 3.5rem; height: 2.8rem; }
+  .s-tile-kind { font-size: .4375rem; }
+}
+
+/* Figures were sized for a narrow middle panel: on the plate a reading figure grows to the stage
+   (its height still caps it at --stage-h). Drills keep their own sizes. */
+@media (min-width: 1024px) {
+  .s-stage .stage:not(.has-render) .mx-auto[class*="max-w-["]:has(svg:not(.y3d)) { max-width: min(100%, 58rem); }
+}

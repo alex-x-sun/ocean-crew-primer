@@ -62,6 +62,7 @@ Then `npm run build` and deploy the `dist/` folder.
 - `src/shared/` — colour tokens and reusable SVG diagrams (deck plan, 3D yacht, sails, knots, rules of the road…)
 - `src/components/ui.jsx` — generic widgets (multiple choice, sequence, sorter, matcher, command drill, stepper…)
 - `src/lessons/` — lesson content; `src/content/stage.jsx` — the figure and walkthrough for each step
+- `src/App.jsx` + `src/study.css` — the lesson screen: big title, the figure in the centre with its notes on it, step thumbnails, Back / Next
 - `scripts/` — demo media; `tools/` — development helpers
 
 ## Contributing

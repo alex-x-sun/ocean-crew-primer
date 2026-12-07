@@ -10,8 +10,9 @@ import { getBoat, has, onBoat, useBoat } from './boats.js'
 import { BoatSwitch } from './components/BoatPicker.jsx'
 import { BOATS, BOAT_IDS, DEFAULT_BOAT, boatChosen, setBoat } from './boats.js'
 
-// One fixed screen: outline on the left, diagram/interaction in the centre, explanation on the
-// right, lesson steps along the bottom. Changing lesson or step swaps content in place.
+// One study screen, laid out like an annotated plate: the lesson's big title top-left, the figure large in
+// the centre with its notes placed on it, the step's note card lower left, thumbnails of the lesson's steps
+// along the bottom and Back / Next bottom right. The course outline is a drawer. Changing lesson or step swaps content in place.
 // Normal build: hash routes (#/l/1.1/2). Single-file preview build: in-memory routes,
 // because hosted previews only allow plain #names.
 const USE_HASH = !import.meta.env.VITE_SINGLE
@@ -83,7 +84,6 @@ function Flag({ code }) {
   return <svg viewBox="0 0 20 14" className="flag w-[19px] h-[13px] shrink-0 rounded-[1.5px]" aria-hidden="true"><g>{g}</g><path d={shape} fill="none" stroke={K} strokeOpacity=".45" strokeWidth="1" /></svg>
 }
 const pad2 = (n) => String(n).padStart(2, '0')
-const NAV_KEY = `${B.storageKey}:nav2` // new key: earlier saved 'closed' states no longer apply
 
 function Folder({ color }) {
   return <svg viewBox="0 0 20 16" className="w-[18px] h-[15px] shrink-0"><path d="M1 3.5Q1 2 2.5 2H7l2 2h8.5Q19 4 19 5.5v8Q19 15 17.5 15h-15Q1 15 1 13.5Z" fill={color} stroke="#1d1b18" strokeOpacity=".35" /></svg>
@@ -167,35 +167,35 @@ function Outline({ current, onPick, onClose }) {
   )
 }
 
-// ---------------- Bottom: step rail ----------------
-function StepRail({ lesson, step, done, onStep }) {
+// ---------------- Bottom: thumbnail strip of the lesson's steps ----------------
+// One small tile per step (its kind drawn as a code flag / colour chip), the number underneath.
+function KindGlyph({ kind }) {
+  if (NAUT) return <Flag code={KIND_FLAG[kind] || 'I'} />
+  const [, bg, ink] = KIND_PILL[kind] || KIND_PILL.intuition
+  return <span className="w-[19px] h-[13px] rounded-[2px] border-[1.5px]" style={{ background: bg, borderColor: ink }} />
+}
+function StepStrip({ lesson, step, done, onStep }) {
   const steps = stepsOf(lesson)
-  const n = steps.length
   return (
-    <div className="rail card px-4 pt-2 pb-2.5">
-      <div className="flex items-baseline gap-2 text-[0.75rem]">
-        <span className="lbl font-extrabold tracking-wider shrink-0 text-[0.6875rem]">STEP {step + 1} OF {n}</span>
-        <span className="font-bold leading-snug min-w-0">{steps[step].title}</span>
-      </div>
-      <div className="relative flex items-center justify-between mt-1.5">
-        <div className="absolute left-[calc(50%/var(--n))] right-[calc(50%/var(--n))] top-1/2 h-[1.5px] bg-[#c6bbac] track" style={{ '--n': n }} />
-        <div className="absolute left-[calc(50%/var(--n))] top-1/2 h-[2.5px] -mt-px bg-ink transition-[width] duration-200 ease-out track-done" style={{ '--n': n, width: `calc((100% - 100%/${n}) * ${n > 1 ? step / (n - 1) : 0})` }} />
-        {steps.map((st, i) => (
-          <button key={i} onClick={() => onStep(i)} className="relative z-10 flex justify-center w-0 flex-1 group" title={st.title} aria-label={`Step ${i + 1}: ${st.title}`} aria-current={i === step ? 'step' : undefined}>
-            <span className={cx('w-[28px] h-[28px] rounded-full grid place-items-center text-[0.75rem] font-bold border-[1.5px] transition',
-              i === step ? 'bg-pop border-ink shadow-[1.5px_2px_0_#1d1b18] scale-110' : done[i] ? 'bg-[#e8efd9] border-ok text-ok' : i < step ? 'bg-sheet border-ink' : 'bg-sheet border-[#8b847a] text-ink/70 group-hover:border-ink')}>
-              {done[i] && i !== step ? '✓' : i + 1}
+    <nav aria-label="Steps in this lesson" className="s-strip flex items-end justify-center gap-2.5 sm:gap-3.5">
+      {steps.map((st, i) => {
+        const on = i === step
+        return (
+          <button key={i} onClick={() => onStep(i)} title={st.title} aria-label={`Step ${i + 1}: ${st.title}`} aria-current={on ? 'step' : undefined}
+            className={cx('s-thumb group flex flex-col items-center gap-1.5', on && 'on', done[i] && 'done')}>
+            <span className="s-tile">
+              <KindGlyph kind={st.kind} />
+              <span className="s-tile-kind lbl">{(KIND_PILL[st.kind] || KIND_PILL.intuition)[0]}</span>
+              {done[i] && !on && <span className="s-tick" aria-hidden="true">✓</span>}
             </span>
+            <span className="s-num lbl">{pad2(i + 1)}</span>
           </button>
-        ))}
-      </div>
-    </div>
+        )
+      })}
+    </nav>
   )
 }
 
-function Pill({ children, bg }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[0.75rem] font-bold border-[1.5px] border-ink/70 whitespace-nowrap" style={{ background: bg }}>{children}</span>
-}
 const KIND_PILL = { intuition: ['IDEA', '#d6e5f6', '#1f63a0'], interact: ['TRY IT', '#fcdcbd', '#b8602f'], check: ['CHECK', '#e8efd9', '#2f8a43'] }
 
 // ---------------- The single screen ----------------
@@ -233,25 +233,21 @@ function Screen({ lessonId, step }) {
   const p = useProgress()
   const found = findLesson(lessonId)
   const [done, setDone] = useState({})
-  const [nav, setNav] = useState(() => {
-    let saved = null
-    try { saved = localStorage.getItem(NAV_KEY) } catch { /* private mode */ }
-    if (saved != null) return saved === '1'
-    return typeof innerWidth !== 'number' || innerWidth >= 1000 // open by default; on phones it is a drawer
-  })
-  const setNavP = (v) => { setNav(v); try { localStorage.setItem(NAV_KEY, v ? '1' : '0') } catch { /* ignore */ } }
-  const [wide, setWide] = useState(() => typeof innerWidth === 'number' && innerWidth >= 1000)
-  useEffect(() => { const f = () => setWide(innerWidth >= 1000); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  // The course outline is a drawer on every screen size: the stage keeps the whole width.
+  const [nav, setNavP] = useState(false)
   const centre = useRef(), right = useRef(), railRef = useRef()
   // Height the stage has on screen before the page needs to scroll: diagrams are sized to it,
   // and anything taller simply makes the page scroll (no scroll box inside the stage).
+  // The step note on the left gets the height that is left under the title (it scrolls inside).
   useLayoutEffect(() => {
     const f = () => {
       const st = centre.current, rail = railRef.current
       if (!st || !rail || innerWidth < 1024) return
       const top = st.getBoundingClientRect().top + scrollY
-      const avail = innerHeight - top - rail.offsetHeight - 12 - 16 - 16 - 48
-      document.documentElement.style.setProperty('--stage-h', Math.max(280, Math.round(avail)) + 'px')
+      const avail = innerHeight - top - rail.offsetHeight - 14 - 14 - 32
+      document.documentElement.style.setProperty('--stage-h', Math.max(300, Math.round(avail)) + 'px')
+      const note = right.current
+      if (note) document.documentElement.style.setProperty('--note-h', Math.max(200, Math.round(innerHeight - (note.getBoundingClientRect().top + scrollY) - 14 - 22)) + 'px')
     }
     f()
     addEventListener('resize', f)
@@ -267,7 +263,7 @@ function Screen({ lessonId, step }) {
   const next = list[idx + 1], prev = list[idx - 1]
 
   const toStep = (i) => go(`l/${lessonId}/${i + 1}`)
-  const pick = (id) => { if (!wide) setNavP(false); go(`l/${id}/1`) }
+  const pick = (id) => { setNavP(false); go(`l/${id}/1`) }
   const fwd = () => (step < n - 1 ? toStep(step + 1) : next && pick(next.id))
   const back = () => (step > 0 ? toStep(step - 1) : prev && go(`l/${prev.id}/${stepsOf(prev).length}`))
 
@@ -297,7 +293,7 @@ function Screen({ lessonId, step }) {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
       if (e.key === 'ArrowRight') fwd()
       if (e.key === 'ArrowLeft') back()
-      if (e.key === 'Escape' && nav && !wide) setNavP(false)
+      if (e.key === 'Escape' && nav) setNavP(false)
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
@@ -305,106 +301,100 @@ function Screen({ lessonId, step }) {
 
   if (!lesson) return <div className="p-6">Lesson not found. <Link className="underline" to="">Start again</Link></div>
   const s = stepView(lesson, step)
-  const [kindLabel, kindBg, kindInk] = KIND_PILL[s.kind] || KIND_PILL.intuition
+  const [kindLabel] = KIND_PILL[s.kind] || KIND_PILL.intuition
   const markDone = () => setDone((d) => ({ ...d, [step]: true }))
   const nextLabel = step < n - 1 ? `Next: ${steps[step + 1].title}` : next ? `Next lesson: ${next.title}` : null
   const core = coreLessons() // same count as the outline
   const doneCount = core.filter((l) => isDone(p, l)).length
   const modLs = sectionLessons(mod)
-  const docked = nav && wide
+  const total = n
+  const hint = s.tour ? (s.tour.some((t) => t.pin) ? 'Tap a number on the figure · ← → keys for steps' : '‹ › on the note for the next part · ← → keys for steps') : s.render ? 'Your turn: try it on the figure · ← → keys for steps' : '← → keys for steps'
 
   return (
-    <div className="paper lg:min-h-screen flex flex-col">
-      {/* Top bar */}
-      <header className="topbar h-[54px] shrink-0 lg:sticky lg:top-0 flex items-center gap-3 px-3 lg:px-4 bg-gradient-to-b from-white/30 to-transparent shadow-[0_1px_0_rgba(255,255,255,.6),0_8px_18px_-16px_rgba(80,60,35,.45)] relative z-20">
-        <button onClick={() => setNavP(!nav)} aria-label={nav ? 'Hide course outline' : 'Show course outline'} className={cx('w-9 h-9 rounded-[9px] grid place-items-center', nav ? 'pop bg-pop' : 'soft')}>
-          <svg viewBox="0 0 16 12" className="w-4 h-3"><path d="M1 1h14M1 6h14M1 11h14" stroke="#1d1b18" strokeWidth="1.6" strokeLinecap="round" /></svg>
-        </button>
-        <a href="#/" onClick={(e) => { e.preventDefault(); go('') }} title="Continue where you left off" className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
-          <svg viewBox="0 0 14 18" className="brand-flag w-[13px] h-[17px] shrink-0" aria-hidden="true"><rect x="1" y="1" width="1.3" height="16" fill="currentColor" /><path d="M2.2 1.6 13 5.4 2.2 9.2z" fill="#c8102e" /></svg>
-          <span>{B.name.before} <span className="brand-mark">{B.name.mark}</span> {B.name.after}</span>
-        </a>
-        <div className="ml-auto flex items-center gap-2">
-          <BoatSwitch home />
-          <GitHubLink />
-          <FontSize />
-          <span className="soft rounded-[9px] px-3 py-1.5 text-[0.75rem] font-bold hidden sm:inline-flex items-center gap-2">
-            <span className="w-16 h-1.5 rounded-full bg-[#e6ddd0] overflow-hidden"><span className="block h-full bg-[#7fc278]" style={{ width: `${(doneCount / core.length) * 100}%` }} /></span>
-            {doneCount}/{core.length} lessons
+    <div className="study paper">
+      <div className="s-frame">
+        {/* Header: wordmark and subtitle on the left, tools and the step counter on the right */}
+        <header className="s-head">
+          <button onClick={() => setNavP(!nav)} aria-label={nav ? 'Hide course outline' : 'Show course outline'} aria-expanded={nav} className="s-btn s-menu">
+            <svg viewBox="0 0 16 12" className="w-4 h-3" aria-hidden="true"><path d="M1 1h14M1 6h14M1 11h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            <span className="hidden md:inline">Course</span>
+          </button>
+          <a href="#/" onClick={(e) => { e.preventDefault(); go('') }} title="Continue where you left off" className="s-brand min-w-0">
+            <span className="s-word">{B.name.before} <span className="brand-mark">{B.name.mark}</span> {B.name.after}</span>
+            <span className="s-sub lbl hidden xl:block">Interactive primer for new crew · {doneCount}/{core.length} lessons done</span>
+          </a>
+          <div className="ml-auto flex items-center gap-2">
+            <BoatSwitch home />
+            <GitHubLink />
+            <FontSize />
+          </div>
+          <div className="s-count" aria-label={`Step ${step + 1} of ${total}`}>
+            <span className="s-count-n">{pad2(step + 1)}</span>
+            <span className="s-count-of lbl">of {pad2(total)}</span>
+          </div>
+          <span className="s-tag" aria-hidden="true">
+            <svg viewBox="0 0 14 18" className="w-[13px] h-[17px]"><rect x="1" y="1" width="1.3" height="16" fill="currentColor" /><path d="M2.2 1.6 13 5.4 2.2 9.2z" fill="currentColor" /></svg>
           </span>
-        </div>
-      </header>
+        </header>
 
-      <div className="flex-1 flex relative">
-        {/* Course tree: docked on wide screens, a drawer otherwise */}
-        {docked && <aside className="w-[250px] xl:w-[290px] shrink-0 sticky top-[54px] self-start h-[calc(100vh-54px)] border-r border-line shadow-[0_0_60px_-18px_rgba(80,60,35,.45)]"><Outline current={lessonId} onPick={pick} onClose={() => setNavP(false)} /></aside>}
-        {nav && !wide && (
+        {/* Course tree: a drawer */}
+        {nav && (
           <div className="fixed inset-0 z-40 flex">
             <div className="w-[88%] max-w-[330px] h-full shadow-[0_0_60px_-18px_rgba(80,60,35,.45)]"><Outline current={lessonId} onPick={pick} onClose={() => setNavP(false)} /></div>
             <button aria-label="Close course outline" className="flex-1 bg-[rgba(58,44,28,.24)]" onClick={() => setNavP(false)} />
           </div>
         )}
 
-        <div className="flex-1 min-w-0 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_min(18.75rem,34vw)] xl:grid-cols-[minmax(0,1fr)_min(21.25rem,30vw)] gap-3 p-3 lg:p-4 lg:pt-3">
-          {/* Sheet: lesson header, stage, step rail */}
-          <main className="sheet flex flex-col min-w-0 lg:min-h-[calc(100vh-54px-1.75rem)] gap-3 rounded-[14px] border border-line bg-sheet px-3 lg:px-4 pb-3 lg:pb-4 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_1px_0_rgba(80,60,35,.05),0_18px_40px_-30px_rgba(80,60,35,.45)]">
-            <div className="pt-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="text-[0.7812rem] text-ink/80 leading-snug min-w-0 flex-1 basis-[15rem]">{modLabel(mod)}<span className="mx-2 text-muted">/</span><span className="whitespace-nowrap">Lesson {modLs.indexOf(lesson) + 1} of {modLs.length}</span></div>
-                <div className="flex flex-wrap gap-2">
-                  <Pill bg="#fbe5bd">◷ {lesson.minutes} min</Pill>
-                  <span className="hidden sm:contents"><Pill bg="#ebe3f1">☰ {n} steps</Pill></span>
-                </div>
-              </div>
-              <h1 className="text-[1.25rem] xl:text-[1.5625rem] font-extrabold leading-tight tracking-tight mt-1.5">{lesson.title}</h1>
-            </div>
-
-            {lessonId === allLessons()[0].id && step === 0 && <BoatPrompt />}
-            <section ref={centre} className="card stage-bg stage-box flex-1 min-h-[360px]">
-              <div key={lessonId + '/' + step} className={cx('stage fade-in p-4 lg:p-6 min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
-                {(() => {
-                  const vis = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
-                  return vis && s.centreBody
-                    ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
-                    : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>
-                })()}
-                {s.render && <div>{s.render({ done: markDone })}</div>}
-              </div>
-            </section>
-
-            <div ref={railRef} className="lg:sticky lg:bottom-2 lg:z-10"><StepRail lesson={lesson} step={step} done={done} onStep={toStep} /></div>
-          </main>
-
-          {/* Guide: explanation for this step + navigation */}
-          <aside className="guide card flex flex-col min-h-0 lg:sticky lg:top-[calc(54px+.75rem)] lg:self-start lg:h-[calc(100vh-54px-1.75rem)]">
-            <div ref={right} key={lessonId + '/' + step} className="fade-in flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="lbl text-[0.75rem] font-extrabold tracking-wider">STEP {step + 1} / {n}</span>
-                <span className="kind lbl ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[0.6562rem] font-extrabold tracking-wider border-[1.5px]" style={NAUT ? undefined : { background: kindBg, color: kindInk, borderColor: kindInk }}>{NAUT && <Flag code={KIND_FLAG[s.kind] || 'I'} />}{kindLabel}</span>
-              </div>
-              <h2 className="text-[1.125rem] font-extrabold leading-snug mt-3">{s.title}</h2>
-              <div className="explain mt-2.5 text-[0.8438rem] leading-[1.7] text-ink-2">{s.right}</div>
-            </div>
-            <div className="hidden sm:block px-4 pb-3 pt-2 space-y-2 border-t border-line">
-              <div className="flex gap-2.5 pt-1">
-                <button onClick={back} disabled={step === 0 && !prev} className="soft rounded-[9px] px-3 py-2 text-[0.8125rem] font-bold disabled:opacity-40">← Back</button>
-                {nextLabel
-                  ? <button onClick={fwd} className={cx('pop flex-1 min-w-0 rounded-[9px] px-3 py-2 text-[0.8125rem] font-bold text-left leading-snug', step < n - 1 ? 'bg-pop' : 'bg-[#fcdcbd]')}>{nextLabel} →</button>
-                  : <div className="flex-1 grid place-items-center text-[0.8125rem] font-bold text-ok">✓ That’s the whole primer</div>}
-              </div>
-              <div className="hidden lg:flex items-center justify-center gap-1.5 text-[0.6875rem] text-muted"><kbd className="soft rounded px-1">←</kbd><kbd className="soft rounded px-1">→</kbd> step</div>
-            </div>
-          </aside>
+        {/* Left: the lesson's big title */}
+        <div className="s-title">
+          <div className="s-kicker lbl">{typeof mod.num === 'number' ? pad2(mod.num) + ' · ' : ''}{mod.title}<span className="opacity-50"> / </span>Lesson {modLs.indexOf(lesson) + 1} of {modLs.length}</div>
+          <h1 className="s-h1">{lesson.title}</h1>
+          <div className="s-steptitle">{s.title}</div>
+          <div className="s-meta lbl">{kindLabel}<span className="opacity-50"> · </span>{lesson.minutes} min<span className="opacity-50"> · </span>{n} steps</div>
+          {lessonId === allLessons()[0].id && step === 0 && <div className="mt-4"><BoatPrompt /></div>}
         </div>
+
+        {/* Centre: the figure, large, with its notes placed on it */}
+        <section ref={centre} className="s-stage" aria-label="Figure">
+          <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
+            {(() => {
+              const vis = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
+              return vis && s.centreBody
+                ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
+                : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>
+            })()}
+            {s.render && <div>{s.render({ done: markDone })}</div>}
+          </div>
+        </section>
+
+        {/* Left, lower: the step's note card */}
+        <aside className="s-note" aria-label="About this step">
+          <div ref={right} key={lessonId + '/' + step} className="s-card fade-in">
+            <div className="s-card-head">
+              <h2 className="s-card-title">Notes</h2>
+              <span className="kind s-card-kind lbl">{NAUT && <Flag code={KIND_FLAG[s.kind] || 'I'} />}Step {pad2(step + 1)} · {kindLabel}</span>
+            </div>
+            <div className="explain">{s.right}</div>
+          </div>
+        </aside>
+
+        {/* Bottom: thumbnails of the steps */}
+        <div ref={railRef} className="s-strip-wrap"><StepStrip lesson={lesson} step={step} done={done} onStep={toStep} /></div>
+
+        {/* Bottom right: hint and Back / Next */}
+        <nav aria-label="Step navigation" className="s-ctl">
+          <div className="s-hint lbl hidden lg:block">{hint}</div>
+          {nextLabel && <div className="s-next-t lbl hidden lg:block" title={nextLabel}>{nextLabel}</div>}
+          <div className="flex gap-2">
+            <button onClick={back} disabled={step === 0 && !prev} className="s-btn">← Back</button>
+            {nextLabel
+              ? <button onClick={fwd} className="s-btn s-btn-on flex-1 lg:flex-none">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
+              : <div className="s-btn s-btn-done flex-1">✓ That’s the whole primer</div>}
+          </div>
+          {nextLabel && <div className="s-next-m lg:hidden truncate">{nextLabel}</div>}
+        </nav>
       </div>
       <Footer />
-      {/* Phones: Back / Next stay at hand below every interaction */}
-      <nav aria-label="Step navigation" className="sm:hidden sticky bottom-0 z-30 flex gap-2.5 px-3 py-2.5 bg-sheet border-t border-line shadow-[0_-8px_18px_-14px_rgba(80,60,35,.5)]">
-        <button onClick={back} disabled={step === 0 && !prev} className="soft rounded-[9px] px-3 py-2.5 text-[0.875rem] font-bold disabled:opacity-40">← Back</button>
-        {nextLabel
-          ? <button onClick={fwd} className={cx('pop flex-1 min-w-0 rounded-[9px] px-3 py-2.5 text-[0.875rem] font-bold text-left leading-snug truncate', step < n - 1 ? 'bg-pop' : 'bg-[#fcdcbd]')}>{nextLabel} →</button>
-          : <div className="flex-1 grid place-items-center text-[0.875rem] font-bold text-ok">✓ That’s the whole primer</div>}
-      </nav>
     </div>
   )
 }
