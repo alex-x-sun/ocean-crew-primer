@@ -85,8 +85,8 @@ const TOUR = {
   ],
   '4.1': [
     T('Night watches', 'Four hours long at night, so nobody is on deck too long in the dark.', { pin: [192, 23], props: { hour: 2 } }),
-    T('Day watches', 'Six hours long in the day.', { pin: [162, 250], props: { hour: 11 } }),
-    T('A and B swap', 'Five watches a day means the pattern flips each day: nobody keeps the same graveyard shift.', { pin: [162, 250], props: { hour: 11, day: 2 } }),
+    T('Day watches', 'Six hours long in the day.', { pin: [240, 215], props: { hour: 11 } }),
+    T('A and B swap', 'Five watches a day means the pattern flips each day: nobody keeps the same graveyard shift.', { pin: [84, 48], props: { hour: 11, day: 2 } }),
     T('Mother watch', 'On top of A and B, a pair cooks and cleans for the day.', { pin: [130, 172], props: { hour: undefined } }),
   ],
   '5.1': [
