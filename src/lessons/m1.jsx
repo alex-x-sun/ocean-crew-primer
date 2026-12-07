@@ -125,6 +125,27 @@ function ClipOnDrill({ onDone }) {
   )
 }
 
+// Small keelboat: no lifelines or jackstays, so the red lines are about the boom and the lifejacket.
+const KEEL_ZONE = ['Keep your head below the boom, and stay clear of the mainsheet when it moves.', 'Lifejacket on whenever you are aboard: a small keelboat has no lifelines to stop a fall.']
+const KEEL_CHECK = (
+  <Callout tone="red" title="Staying aboard: red lines">
+    <ul className="list-disc pl-4 space-y-0.5">
+      <li>Lifejacket on and done up <b>whenever you are aboard</b>, crotch strap too.</li>
+      <li>Sit on the <b>high side</b>; move across the boat <b>low</b>, with a hand on it.</li>
+      <li>In every tack and gybe, <b>duck under the boom</b>: it swings fast and hits hard.</li>
+      <li>Keep feet and hands out of the mainsheet and its blocks.</li>
+    </ul>
+  </Callout>
+)
+function KeelMCQ({ onDone }) {
+  return <MCQ q="The helm calls “Ready about” while you are sitting on the high side. How do you cross to the new high side?"
+    options={[
+      { t: 'Stay low, keep a hand on the boat and move across under the boom as it comes over', ok: true, why: 'Right. Low and holding on keeps you in the boat and clear of the boom.' },
+      { t: 'Stand up so you can see the jib and step across the cockpit', ok: false, why: 'Standing puts your head in the boom’s path and you off balance as the boat turns.' },
+      { t: 'Wait on the old side until the boat is level again', ok: false, why: 'Then you are on the low side as the boat heels the new way. Move across as the boom comes over.' },
+    ]} onDone={onDone} />
+}
+
 function SideAndCCZ({ onDone }) {
   const [side, setSide] = useState(null)
   const [ccz, setCcz] = useState(false)
@@ -211,15 +232,15 @@ const m1 = {
       ],
     },
     {
-      id: '1.2', title: B.text.zoneTitle, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 4',
+      id: '1.2', get title() { return bt('zoneTitle') }, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 4',
       steps: [
         { kind: 'intuition', title: 'Prevention beats rescue', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Man overboard is every sailor’s worst nightmare — and if it happens at night or in heavy weather there’s a significant risk you won’t be found. So the habits that keep you <b>attached to the boat</b> are non-negotiable.</p>
-          <Bullets items={['Always move along the HIGH (windward) side.', 'One hand for you, one hand for the boat.', B.text.zoneBullet, 'Clip on at all times — especially at night, on the foredeck and in heavy weather.']} />
+          <Bullets items={['Always move along the HIGH (windward) side.', 'One hand for you, one hand for the boat.', ...(getBoat() === 'keelboat' ? KEEL_ZONE : [B.text.zoneBullet, 'Clip on at all times — especially at night, on the foredeck and in heavy weather.'])]} />
         </> },
         { kind: 'interact', title: 'Heeled deck: pick your path', render: ({ done }) => <SideAndCCZ onDone={done} /> },
         { kind: 'interact', boats: ['ocean', 'cruiser'], title: 'Tether picker: where can you clip on?', render: ({ done }) => <ClipOnDrill onDone={done} /> },
-        { kind: 'check', title: 'Key takeaways', body: <>
+        { kind: 'check', title: 'Key takeaways', body: (b) => b === 'keelboat' ? KEEL_CHECK : <>
           <Callout tone="red" title="Lifejacket red lines">
             <ul className="list-disc pl-4 space-y-0.5">
               <li>Lifejacket (150N, integral harness) on <b>at all times on deck</b>.</li>
@@ -229,7 +250,7 @@ const m1 = {
               <li><b>Tug-test</b> your clip every time. Clip on as far to windward as possible.</li>
             </ul>
           </Callout>
-        </>, render: ({ done }) => <MCQ q="Night watch change. You’re at the bottom of the companionway in oilskins and lifejacket. When do you clip on?"
+        </>, render: ({ done }) => getBoat() === 'keelboat' ? <KeelMCQ onDone={done} /> : <MCQ q="Night watch change. You’re at the bottom of the companionway in oilskins and lifejacket. When do you clip on?"
           options={[
             { t: 'Before I climb out of the companionway — then tug-test it', ok: true, why: 'Right. And at night call out your name as you come up so the watch knows who’s on deck.' },
             { t: 'Once I’m in the cockpit and have found a jackstay', ok: false, why: 'The companionway exit is exactly where people get caught out by a lurch. Clip on BEFORE exiting.' },

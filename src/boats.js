@@ -40,6 +40,7 @@ export const BOATS = {
       bowlineQ: B.text.bowlineQ,
       mobHalyards: 'Yankee/staysail halyards',
       hardwareTitle: 'Heavy-Load Hardware: Winches, Jammers, Grinder & Cleats',
+      zoneTitle: B.text.zoneTitle,
     },
   },
   cruiser: {
@@ -90,6 +91,7 @@ export const BOATS = {
       bowlineQ: 'Which knot secures the genoa sheets to the clew?',
       mobHalyards: 'roll away the genoa, ease the main halyard',
       hardwareTitle: 'Loaded Hardware: Winches, Jammers & Cleats',
+      zoneTitle: B.text.zoneTitle,
     },
   },
   keelboat: {
@@ -138,6 +140,7 @@ export const BOATS = {
       bowlineQ: 'Which knot secures the jib sheets to the clew?',
       mobHalyards: 'jib halyard',
       hardwareTitle: 'Winches, Jammers & Cleats',
+      zoneTitle: 'Staying Aboard: High Side, Boom & Hand Holds',
     },
   },
 }
