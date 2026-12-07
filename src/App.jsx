@@ -43,11 +43,11 @@ function stepView(lesson, i) {
   return { ...s, right: bodyCentre ? s.say : (s.body || s.say), centreBody: bodyCentre ? s.body : null }
 }
 
-const MOD_COLOR = { m1: '#e8834d', m2: '#2f86ce', m3: '#7c63d0', m4: '#2a9d8f', m5: '#d9577a', m6: '#c0392b', finish: '#8c9a3c' }
+const MOD_COLOR = { m1: '#e8834d', physics: '#d4a017', m2: '#2f86ce', m3: '#7c63d0', m4: '#2a9d8f', m5: '#d9577a', m6: '#c0392b', finish: '#8c9a3c' }
 const NAUT = import.meta.env.VITE_THEME === 'nautical'
 // International code flags (nautical theme only), chosen so none looks like a national flag.
 // O "Oscar" = man overboard; P "Blue Peter" = about to sail.
-const MOD_FLAG = { m1: 'A', m2: 'F', m3: 'L', m4: 'W', m5: 'N', m6: 'O', finish: 'P' }
+const MOD_FLAG = { m1: 'A', physics: 'K', m2: 'F', m3: 'L', m4: 'W', m5: 'N', m6: 'O', finish: 'P' }
 const KIND_FLAG = { intuition: 'I', interact: 'G', check: 'Z' }
 function Flag({ code }) {
   const Y = '#f2c230', B = '#1f4e8c', R = '#c8102e', W = '#fbf8f0', K = '#0f2236'
@@ -59,6 +59,7 @@ function Flag({ code }) {
     N: Array.from({ length: 16 }, (_, i) => <rect key={i} x={(i % 4) * 5} y={Math.floor(i / 4) * 3.5} width="5" height="3.5" fill={(i + Math.floor(i / 4)) % 2 ? W : B} />),
     O: <><path d="M0 0H20V14Z" fill={Y} /><path d="M0 0V14H20Z" fill={R} /></>,
     P: <><rect width="20" height="14" fill={B} /><rect x="6" y="4" width="8" height="6" fill={W} /></>,
+    K: <><rect width="10" height="14" fill={Y} /><rect x="10" width="10" height="14" fill={B} /></>,
     I: <><rect width="20" height="14" fill={Y} /><circle cx="10" cy="7" r="3.6" fill={K} /></>,
     G: Array.from({ length: 6 }, (_, i) => <rect key={i} x={i * (20 / 6)} width={20 / 6 + 0.05} height="14" fill={i % 2 ? B : Y} />),
     Z: <><path d="M0 0H20L10 7Z" fill={Y} /><path d="M0 0L10 7L0 14Z" fill={K} /><path d="M20 0L10 7L20 14Z" fill={R} /><path d="M0 14L10 7L20 14Z" fill={B} /></>,
