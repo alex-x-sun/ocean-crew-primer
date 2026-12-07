@@ -64,7 +64,7 @@ function SailsForward() {
   return (
     <div className="rounded-xl bg-red-50 border border-alert/40 p-3 fade-in">
       <svg viewBox="0 0 300 160" className="w-full max-w-sm mx-auto">
-        <rect width="300" height="160" fill={S.sea} rx="8" />
+        <rect className="panel-bg" width="300" height="160" fill={S.sea} rx="8" />
         <WindArrow x={40} y={110} dir={90} len={44} label="" />
         <TopBoat x={170} y={80} heading={270} windFrom={270 + 150} L={110} sails={false} />
         <path d="M118,80 Q70,30 40,52 Q70,70 118,80" fill={S.red} opacity=".75" />
@@ -95,7 +95,7 @@ function LuffCurl() {
   return (
     <div>
       <svg viewBox="0 0 300 180" className="w-full max-w-sm">
-        <rect width="300" height="180" fill={S.sea} rx="8" />
+        <rect className="panel-bg" width="300" height="180" fill={S.sea} rx="8" />
         <path d={`M60,160 Q${70 - curl},90 120,20 Q230,60 250,160 Z`} fill="#FBD5B5" stroke={S.L1} strokeWidth="2.5" />
         {curl > 0 && <path d={`M62,150 Q${72 - curl * 1.4},95 112,30`} fill="none" stroke={S.L1} strokeWidth="5" opacity=".6" />}
         <text style={{ fontSize: 'calc(11px * var(--tk, 1) * var(--fit, 1))' }} x="150" y="176" textAnchor="middle"  fontWeight="800" fill={state === 'ok' ? S.ok : S.red}>{state === 'under' ? 'UNDER-trimmed: luff curling hard → about to collapse → SHEET ON' : state === 'over' ? 'OVER-sheeted: no curl → slow → EASE until it curls' : 'Correct: a small, steady luff curl'}</text>

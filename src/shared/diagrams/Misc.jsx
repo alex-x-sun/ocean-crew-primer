@@ -28,7 +28,7 @@ export function SearchPattern({ kind = 'expanding', animate = false, size = 220,
   for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])
   return (
     <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${kind} search pattern`}>
-      <rect width={size} height={size} fill={S.sea} rx="10" />
+      <rect className="panel-bg" width={size} height={size} fill={S.sea} rx="10" />
       <text style={{ fontSize: 'calc(11px * var(--tk, 1) * var(--fit, 1))' }} x="10" y="18"  fontWeight="800" fill={S.navy}>N ▲</text>
       <path key={kind + animate} d={d} fill="none" stroke={S.navy} strokeWidth="2.5" strokeLinejoin="round" className={animate ? 'draw' : ''} style={animate ? { '--len': len, '--dur': '7s' } : {}} />
       {showLegs && pts.slice(1).map(([x, y], i) => (
@@ -141,7 +141,7 @@ export const ROW = [
 export function RowScenario({ sc, picked, onPick, reveal, size = 320 }) {
   return (
     <svg viewBox={`0 0 ${size} 240`} role="img" aria-label={sc.title}>
-      <rect width={size} height="240" fill={S.sea} opacity=".45" rx="10" />
+      <rect className="panel-bg" width={size} height="240" fill={S.sea} opacity=".45" rx="10" />
       <WindArrow x={40} y={46} len={46} />
       {sc.boats.map((b) => {
         const isGW = b.id === sc.giveWay

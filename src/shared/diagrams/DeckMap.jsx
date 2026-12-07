@@ -136,7 +136,7 @@ export function DeckPlan({
 
   return (
     <svg viewBox="0 0 360 860" className={className} style={style} role="img" aria-label={title}>
-      <rect x="0" y="0" width="360" height="860" fill={S.sea} rx="12" />
+      <rect className="panel-bg" x="0" y="0" width="360" height="860" fill={S.sea} rx="12" />
       {/* zone overlays */}
       <Zone id="port" on={on('port')}><rect x="0" y="0" width="180" height="860" fill={accent} opacity=".18" /></Zone>
       <Zone id="starboard" on={on('starboard')}><rect x="180" y="0" width="180" height="860" fill={accent} opacity=".18" /></Zone>

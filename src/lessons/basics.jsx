@@ -18,7 +18,7 @@ function Directions() {
   const t = (x, y, s, c = S.navy, a = 'middle', size = 13) => <text x={x} y={y} textAnchor={a} fontWeight="800" fill={c} style={fs(size)}>{s}</text>
   return (
     <svg viewBox="0 0 400 360" role="img" aria-label="A boat from above with the wind from the left. Bow at the front, stern at the back, port on the left, starboard on the right. The windward side faces the wind, the leeward side faces away.">
-      <rect x="0" y="0" width="400" height="360" rx="14" fill={S.sea} />
+      <rect className="panel-bg" x="0" y="0" width="400" height="360" rx="14" fill={S.sea} />
       <WindArrow x={58} y={185} dir={90} len={70} label="" />
       {t(58, 168, 'WIND', S.navy, 'middle', 12)}
       <TopBoat x={200} y={185} heading={0} windFrom={270} L={190} />

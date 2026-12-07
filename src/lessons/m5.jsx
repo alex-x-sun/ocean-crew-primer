@@ -26,7 +26,7 @@ function BearingSim({ onDone }) {
       <div className="flex gap-1.5 mb-2">{[['collision', 'Ship 1'], ['pass', 'Ship 2']].map(([k, n]) => <button key={k} onClick={() => { setSc(k); setT(0) }} className={cx('rounded-md px-3 py-1 text-xs font-bold', sc === k ? 'bg-navy text-white' : 'bg-slate-200')}>{n}{answered[k] ? ' ✓' : ''}</button>)}</div>
       <div className="grid sm:grid-cols-2 gap-4 items-start">
         <svg viewBox="0 0 300 280" className="w-full max-w-[300px] mx-auto">
-          <rect width="300" height="280" fill={S.sea} rx="10" />
+          <rect className="panel-bg" width="300" height="280" fill={S.sea} rx="10" />
           {times.filter((k) => k <= t + 0.001).map((k) => {
             const [a, b] = own(k), [c, d] = other(k)
             return <g key={k}><line x1={a} y1={b} x2={c} y2={d} stroke={S.L1} strokeWidth="1.5" strokeDasharray="4 3" /><text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x={(a + c) / 2 + 4} y={(b + d) / 2}  fontWeight="700" fill={S.L1}>{String(brg(k)).padStart(3, '0')}°</text></g>
@@ -62,7 +62,7 @@ const EXTRA = [
 function TransitiveSvg() {
   return (
     <svg viewBox="0 0 300 200" className="w-full max-w-sm">
-      <rect width="300" height="200" fill={S.sea} rx="10" />
+      <rect className="panel-bg" width="300" height="200" fill={S.sea} rx="10" />
       <WindArrow x={30} y={40} len={40} />
       <TopBoat x={150} y={70} heading={90} windFrom={0} L={70} label="A" />
       <TopBoat x={100} y={115} heading={90} windFrom={0} L={70} label="B" />
@@ -75,7 +75,7 @@ function TransitiveSvg() {
 function MarkSvg() {
   return (
     <svg viewBox="0 0 300 200" className="w-full max-w-sm">
-      <rect width="300" height="200" fill={S.sea} rx="10" />
+      <rect className="panel-bg" width="300" height="200" fill={S.sea} rx="10" />
       <circle cx="200" cy="100" r="90" fill={S.L3} opacity=".12" stroke={S.L3} strokeDasharray="6 4" />
       <circle cx="200" cy="100" r="54" fill="none" stroke={S.slate500} strokeDasharray="3 4" />
       <circle cx="200" cy="100" r="7" fill="#FACC15" stroke={S.charcoal} />

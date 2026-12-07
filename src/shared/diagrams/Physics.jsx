@@ -179,7 +179,7 @@ export function SailFlow({ alpha = 16, run = false, phase = 0, arrows = true, ca
   if (b) for (let k = 0; k < 5; k++) wake.push([b.xle + (b.xte + 1.3 - b.xle) * ((k + 1.6) / 6.2), 0])
   return (
     <svg viewBox="-190 -150 380 300" role="img" aria-label={run ? 'Sail across the wind: the wind pushes it like a parachute' : `Airflow round a sail at ${alpha} degrees to the wind`}>
-      <rect x="-190" y="-150" width="380" height="300" rx="10" fill="#eef5f8" />
+      <rect className="panel-bg" x="-190" y="-150" width="380" height="300" rx="10" fill="#eef5f8" />
       {flow.lines.map((l, i) => <polyline key={i} points={poly(l.pts, 3)} fill="none" stroke={S.slate300} strokeWidth="1.2" />)}
       {b && <path d={(() => {
         const top = []; const bot = []
@@ -233,7 +233,7 @@ export function ApparentWind({ twa = 90, tws = 12, speed = 0 }) {
   const key = [[S.navy, `True wind ${tws} kn`], ...(moving ? [[S.L2, `From boat speed ${Math.round(speed)} kn`], [S.L1, `Apparent ${Math.round(aws)} kn`]] : [])]
   return (
     <svg viewBox="0 0 360 330" role="img" aria-label={`Apparent wind ${Math.round(aws)} knots at ${Math.round(awa)} degrees off the bow`}>
-      <rect width="360" height="330" rx="10" fill={S.sea} />
+      <rect className="panel-bg" width="360" height="330" rx="10" fill={S.sea} />
       <TopBoat x={180} y={212} heading={0} windFrom={trimFor(awa)} L={118} />
       <Arrow x1={P0[0]} y1={P0[1]} x2={P1[0]} y2={P1[1]} color={S.navy} w={3.5} head={11} />
       {moving && <Arrow x1={P1[0]} y1={P1[1]} x2={P2[0]} y2={P2[1]} color={S.L2} w={3.5} head={11} />}
@@ -285,7 +285,7 @@ export function PolarRose({ heading = 90 }) {
 export function ZigZag() {
   return (
     <svg viewBox="0 0 220 190" role="img" aria-label="Tacking: zig-zag course to reach a point upwind">
-      <rect width="220" height="190" rx="10" fill={S.sea} />
+      <rect className="panel-bg" width="220" height="190" rx="10" fill={S.sea} />
       <WindArrow x={30} y={40} len={30} label="WIND" />
       <circle cx="110" cy="22" r="7" fill={S.L1} stroke={S.navy} strokeWidth="2" />
       <path d="M110,172 L60,122 L150,62 L110,28" fill="none" stroke={S.navy} strokeWidth="2.5" strokeDasharray="6 4" />
@@ -313,7 +313,7 @@ export function KeelView({ keel = true, speed = 6 }) {
   const keelTop = [c[0], c[1] + 18]
   return (
     <svg viewBox="0 0 340 340" role="img" aria-label={keel ? `With keel: leeway ${Math.round(lw)} degrees` : 'Without keel: the boat slides sideways'}>
-      <rect width="340" height="340" rx="10" fill={S.sea} />
+      <rect className="panel-bg" width="340" height="340" rx="10" fill={S.sea} />
       <WindArrow x={292} y={58} dir={225} len={44} label="" />
       <Label x={300} y={22} color={S.navy}>WIND</Label>
       {[3, 2, 1].map((n) => <g key={n} opacity={0.07 * (4 - n)}><TopBoat x={c[0] - tr[0] * 26 * n} y={c[1] - tr[1] * 26 * n} heading={0} windFrom={48} L={L} sails={false} /></g>)}

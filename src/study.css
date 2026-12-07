@@ -175,3 +175,7 @@ html:has(.study), body:has(.study) { background: var(--s-paper, #f1ece1); }
 @media (min-width: 1024px) {
   .s-stage .stage:not(.has-render) .mx-auto[class*="max-w-["]:has(svg:not(.y3d)) { max-width: min(100%, 58rem); }
 }
+
+/* One canvas: diagrams drop their own tinted backdrop panels and sit on the page's paper.
+   (Water drawn as part of a figure, e.g. under a heeled hull, stays.) */
+.study .s-stage .panel-bg { fill: transparent; }
