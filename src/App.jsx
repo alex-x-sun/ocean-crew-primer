@@ -7,6 +7,8 @@ import { LevelBadge, cx } from './components/ui.jsx'
 import Tour from './components/Tour.jsx'
 import { setTextScale } from './textScale.js'
 import { BRAND as B } from './brand.js'
+import { getBoat, has, onBoat, useBoat } from './boats.js'
+import { BoatCards, BoatSwitch } from './components/BoatPicker.jsx'
 
 // One fixed screen: outline on the left, diagram/interaction in the centre, explanation on the
 // right, lesson steps along the bottom. Changing lesson or step swaps content in place.
@@ -35,9 +37,19 @@ export function Link({ to, className, children }) {
 
 const visible = (l, showL3) => showL3 || !l.l3
 
+// Lesson content may depend on the boat type: a value can be a function of the boat, and a step or a
+// walkthrough stop can be limited to some boats ({ boats: [...] }); stops about a part the boat lacks are dropped.
+const forBoat = (v) => (typeof v === 'function' ? v(getBoat()) : v)
+// The lesson's steps for the chosen boat, each merged with its single-screen layout data.
+function stepsOf(lesson) {
+  return lesson.steps.map((st, i) => ({ ...st, ...((STAGE[lesson.id] || [])[i] || {}) })).filter((x) => onBoat(x))
+    .map((x) => ({ ...x, title: forBoat(x.title) }))
+}
 // Merge a lesson step with its single-screen layout data.
 function stepView(lesson, i) {
-  const s = { ...lesson.steps[i], ...((STAGE[lesson.id] || [])[i] || {}) }
+  const s0 = stepsOf(lesson)[i]
+  const tour = s0.tour && s0.tour.filter((t) => onBoat(t) && (!t.part || has(t.part))).map((t) => ({ ...t, t: forBoat(t.t), term: forBoat(t.term) }))
+  const s = { ...s0, body: forBoat(s0.body), say: forBoat(s0.say), tour: tour && tour.length ? tour : undefined }
   // A figure with a walkthrough keeps the whole stage; its long text goes back to the right panel.
   const bodyCentre = s.bodyIn === 'centre' && !s.tour
   return { ...s, right: bodyCentre ? s.say : (s.body || s.say), centreBody: bodyCentre ? s.body : null }
@@ -129,6 +141,7 @@ function Outline({ current, onPick, onClose }) {
         })}
       </div>
       <div className="p-3 space-y-2">
+        <div className="sm:hidden flex items-center justify-between gap-2 px-1 text-[0.75rem] font-bold"><span>Your boat</span><BoatSwitch /></div>
         <div className="card px-3 py-2.5">
           <div className="lbl flex items-center text-[0.7188rem] font-extrabold tracking-wider">PROGRESS<span className="ml-auto font-bold">{done} / {core.length}</span></div>
           <div className="progressbar mt-2 h-2 rounded-full border border-[#5d564e] bg-white overflow-hidden"><div className="progressfill h-full bg-[#b2d491]" style={{ width: `${(done / core.length) * 100}%` }} /></div>
@@ -146,17 +159,18 @@ function Outline({ current, onPick, onClose }) {
 
 // ---------------- Bottom: step rail ----------------
 function StepRail({ lesson, step, done, onStep }) {
-  const n = lesson.steps.length
+  const steps = stepsOf(lesson)
+  const n = steps.length
   return (
     <div className="rail card px-4 pt-2 pb-2.5">
       <div className="flex items-baseline gap-2 text-[0.75rem]">
         <span className="lbl font-extrabold tracking-wider shrink-0 text-[0.6875rem]">STEP {step + 1} OF {n}</span>
-        <span className="font-bold leading-snug min-w-0">{lesson.steps[step].title}</span>
+        <span className="font-bold leading-snug min-w-0">{steps[step].title}</span>
       </div>
       <div className="relative flex items-center justify-between mt-1.5">
         <div className="absolute left-[calc(50%/var(--n))] right-[calc(50%/var(--n))] top-1/2 h-[1.5px] bg-[#c6bbac] track" style={{ '--n': n }} />
         <div className="absolute left-[calc(50%/var(--n))] top-1/2 h-[2.5px] -mt-px bg-ink transition-[width] duration-200 ease-out track-done" style={{ '--n': n, width: `calc((100% - 100%/${n}) * ${n > 1 ? step / (n - 1) : 0})` }} />
-        {lesson.steps.map((st, i) => (
+        {steps.map((st, i) => (
           <button key={i} onClick={() => onStep(i)} className="relative z-10 flex justify-center w-0 flex-1 group" title={st.title} aria-label={`Step ${i + 1}: ${st.title}`} aria-current={i === step ? 'step' : undefined}>
             <span className={cx('w-[28px] h-[28px] rounded-full grid place-items-center text-[0.75rem] font-bold border-[1.5px] transition',
               i === step ? 'bg-pop border-ink shadow-[1.5px_2px_0_#1d1b18] scale-110' : done[i] ? 'bg-[#e8efd9] border-ok text-ok' : i < step ? 'bg-sheet border-ink' : 'bg-sheet border-[#8b847a] text-ink/70 group-hover:border-ink')}>
@@ -234,7 +248,8 @@ function Screen({ lessonId, step }) {
     return () => removeEventListener('resize', f)
   })
   const lesson = found?.lesson, mod = found?.module
-  const n = lesson ? lesson.steps.length : 0
+  const steps = lesson ? stepsOf(lesson) : []
+  const n = steps.length
   step = Math.min(Math.max(step, 0), Math.max(n - 1, 0))
 
   const list = allLessons().filter((l) => visible(l, p.showL3))
@@ -244,7 +259,7 @@ function Screen({ lessonId, step }) {
   const toStep = (i) => go(`l/${lessonId}/${i + 1}`)
   const pick = (id) => { if (!wide) setNavP(false); go(`l/${id}/1`) }
   const fwd = () => (step < n - 1 ? toStep(step + 1) : next && pick(next.id))
-  const back = () => (step > 0 ? toStep(step - 1) : prev && go(`l/${prev.id}/${prev.steps.length}`))
+  const back = () => (step > 0 ? toStep(step - 1) : prev && go(`l/${prev.id}/${stepsOf(prev).length}`))
 
   // Diagrams drawn small (phones, narrow panels) get their labels boosted so they stay readable.
   useEffect(() => {
@@ -265,7 +280,7 @@ function Screen({ lessonId, step }) {
   // A lesson counts as done once its last step's activity is finished (or, if that step is reading only, once it's reached).
   useEffect(() => {
     if (!lesson || lessonId === 'capstone' || step !== n - 1 || p.lessons[lessonId]) return
-    if (!lesson.steps[n - 1].render || done[n - 1]) p.completeLesson(lessonId)
+    if (!steps[n - 1].render || done[n - 1]) p.completeLesson(lessonId)
   }, [lessonId, step, done])
   useEffect(() => {
     const k = (e) => {
@@ -282,7 +297,7 @@ function Screen({ lessonId, step }) {
   const s = stepView(lesson, step)
   const [kindLabel, kindBg, kindInk] = KIND_PILL[s.kind] || KIND_PILL.intuition
   const markDone = () => setDone((d) => ({ ...d, [step]: true }))
-  const nextLabel = step < n - 1 ? `Next: ${lesson.steps[step + 1].title}` : next ? `Next lesson: ${next.title}` : null
+  const nextLabel = step < n - 1 ? `Next: ${steps[step + 1].title}` : next ? `Next lesson: ${next.title}` : null
   const core = allLessons().filter((l) => visible(l, p.showL3)) // same count as the outline
   const doneCount = core.filter((l) => (l.id === 'capstone' ? p.capstone : p.lessons[l.id])).length
   const docked = nav && wide
@@ -298,6 +313,7 @@ function Screen({ lessonId, step }) {
           <span className="text-[1.125rem]">⛵</span>{B.name.before} <span className="bg-pop px-1 rounded-sm">{B.name.mark}</span> {B.name.after}
         </a>
         <div className="ml-auto flex items-center gap-2">
+          <BoatSwitch home />
           <GitHubLink />
           <FontSize />
           <span className="soft rounded-[9px] px-3 py-1.5 text-[0.75rem] font-bold hidden sm:inline-flex items-center gap-2">
@@ -423,7 +439,7 @@ function Home() {
         <div className="flex items-center gap-2 font-extrabold text-[1rem] tracking-tight">
           <span className="text-[1.125rem]">⛵</span>{B.name.before} <span className="bg-pop px-1 rounded-sm">{B.name.mark}</span> {B.name.after}
         </div>
-        <div className="ml-auto flex items-center gap-2"><GitHubLink /><FontSize /></div>
+        <div className="ml-auto flex items-center gap-2"><BoatSwitch home /><GitHubLink /><FontSize /></div>
       </header>
       <main className="home w-full max-w-[1100px] mx-auto px-4 lg:px-8 py-6 lg:py-10 flex flex-col gap-6">
         <section className="sheet rounded-[14px] border border-line bg-sheet px-5 lg:px-10 py-8 lg:py-10 grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 items-center">
@@ -476,6 +492,7 @@ function Home() {
             </div>
           )}
         </section>
+        <BoatCards started={started} />
         <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {SECTIONS.map((m) => {
             const ls = m.lessons.filter((l) => visible(l, p.showL3))
@@ -502,6 +519,7 @@ function Home() {
 }
 
 export default function App() {
+  const boat = useBoat()
   const r = useRoute()
   const p = useProgress()
   const [a, b, c] = r.split('/')
@@ -510,5 +528,6 @@ export default function App() {
   let id = a === 'l' && b ? decodeURIComponent(b) : null
   if (!id || !findLesson(id)) id = (allLessons().find((l) => visible(l, p.showL3) && l.id !== 'capstone' && !p.lessons[l.id]) || allLessons()[0]).id
   const step = Math.max(0, (parseInt(c, 10) || 1) - 1)
-  return <Screen lessonId={id} step={step} />
+  // Lesson texts and drills are built for one boat type: changing it rebuilds the lesson screen.
+  return <Screen key={boat} lessonId={id} step={step} />
 }

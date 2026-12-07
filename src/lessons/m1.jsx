@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import DeckMap, { DECK_PARTS, PART, PASS_NAMES, CLIP_TARGETS } from '../shared/diagrams/DeckMap.jsx'
+import DeckMap, { PASS_NAMES, deckParts, partMap, clipTargets } from '../shared/diagrams/DeckMap.jsx'
 import { HeelView } from '../shared/diagrams/SailDiagrams.jsx'
 import { Cleat } from '../shared/diagrams/Misc.jsx'
 import { Bullets, Callout, MCQ, Sequence, Btn, Chip, Done, cx, shuffle } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
+import { bt, getBoat } from '../boats.js'
 
 // ---------- 1.1 Progressive deck light-up ----------
 function DeckLightUp({ onDone }) {
+  const DECK_PARTS = deckParts(), PART = partMap()
   const [pass, setPass] = useState(1)
   const [maxPass, setMaxPass] = useState(1)
   const [seen, setSeen] = useState({})
@@ -41,6 +43,7 @@ function DeckLightUp({ onDone }) {
 
 // ---------- 1.1 Mini-check: Skipper calls it, you tap it ----------
 function CalloutDrill({ onDone }) {
+  const DECK_PARTS = deckParts(), PART = partMap()
   const [round, setRound] = useState(0)
   const pool = useMemo(() => shuffle(DECK_PARTS.filter((p) => !['port', 'starboard'].includes(p.id)), Date.now() % 97).slice(0, 8), [round])
   const [i, setI] = useState(0)
@@ -98,6 +101,7 @@ function CalloutDrill({ onDone }) {
 
 // ---------- 1.2 Clip-on picker ----------
 function ClipOnDrill({ onDone }) {
+  const CLIP_TARGETS = clipTargets()
   const [fb, setFb] = useState({})
   const [msg, setMsg] = useState(null)
   const found = CLIP_TARGETS.filter((t) => t.ok && fb[t.id] === 'ok').length
@@ -109,10 +113,10 @@ function ClipOnDrill({ onDone }) {
   }
   return (
     <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
-      <DeckMap targets={CLIP_TARGETS} onTap={tap} feedback={fb} showDrings highlight={msg ? [msg.id === 'drings' ? 'companionway' : msg.id === 'helm' ? '' : msg.id === 'sheet' ? 'yankee' : msg.id] : []} accent={msg && !msg.ok ? S.red : S.ok} className="w-full max-w-[300px] mx-auto" />
+      <DeckMap targets={CLIP_TARGETS} onTap={tap} feedback={fb} showDrings highlight={msg ? [msg.id === 'drings' ? 'companionway' : msg.id === 'helm' && getBoat() === 'ocean' ? '' : msg.id === 'sheet' ? 'yankee' : msg.id] : []} accent={msg && !msg.ok ? S.red : S.ok} className="w-full max-w-[300px] mx-auto" />
       <div>
         <p className="text-sm">You’re heading forward in a building breeze. <b>Tap every place it is SAFE to clip your tether on.</b> Tap suspicious places too — find out why they’re traps.</p>
-        <div className="text-xs text-slate-500 mt-1">Hint: the orange dashed lines and the ringed fittings by the companionway & helms.</div>
+        <div className="text-xs text-slate-500 mt-1">{`Hint: ${bt('clipHint')}`}</div>
         <div className="text-sm font-bold mt-2">Safe clip-on points found: {found} / 2</div>
         {msg && <div className={cx('fade-in mt-2 rounded-lg px-3 py-2 text-sm', msg.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900')} key={msg.id}><b>{msg.label}:</b> {msg.why}</div>}
         {found === 2 && <Callout tone="red" title="Never clip on to">Steering pedestal · Pulpit / pushpit · Sheets or running rigging · Standing rigging · Guard wires or stanchions</Callout>}
@@ -195,12 +199,12 @@ const m1 = {
   goal: 'Stop freezing when someone names a part of the yacht, and internalise the non-negotiable personal safety habits.',
   lessons: [
     {
-      id: '1.1', title: `Anatomy of a ${B.yacht}`, levels: ['L1'], minutes: 6, guideRef: 'Spread 1 · pages 2–3',
+      id: '1.1', get title() { return `Anatomy of a ${bt('yacht')}` }, levels: ['L1'], minutes: 6, guideRef: 'Spread 1 · pages 2–3',
       steps: [
-        { kind: 'intuition', title: 'Same names, same orders, every boat', body: <>
+        { kind: 'intuition', title: 'Same names, same orders, every boat', body: () => <>
           <p className="text-[0.9375rem] leading-relaxed">On deck, nobody says “that rope thingy over there”. {B.text.sameNames} <b>the same names, techniques and orders</b> — precisely so that a shouted call is understood instantly, by everyone, in the dark.</p>
-          <Bullets items={['Bow is the front, stern the back. Port is LEFT looking forward, starboard RIGHT.', 'Think in zones first (bow · foredeck · mast & snake pit · cockpit · stern), then fill in the kit.', B.text.boatSpecs]} />
-          <Callout tone="tip" title="How this lesson works">We light the deck up in 4 passes instead of dumping ~40 names on you at once. Then the Skipper tests you.</Callout>
+          <Bullets items={['Bow is the front, stern the back. Port is LEFT looking forward, starboard RIGHT.', `Think in zones first (${bt('zones')}), then fill in the kit.`, bt('specs')]} />
+          <Callout tone="tip" title="How this lesson works">{`We light the deck up in 4 passes instead of dumping ~${Math.round(deckParts().length / 5) * 5} names on you at once. Then the Skipper tests you.`}</Callout>
         </> },
         { kind: 'interact', title: 'Progressive deck light-up', render: ({ done }) => <DeckLightUp onDone={done} /> },
         { kind: 'check', title: 'Skipper calls it, you tap it', render: ({ done }) => <CalloutDrill onDone={done} /> },
@@ -214,7 +218,7 @@ const m1 = {
           <Bullets items={['Always move along the HIGH (windward) side.', 'One hand for you, one hand for the boat.', B.text.zoneBullet, 'Clip on at all times — especially at night, on the foredeck and in heavy weather.']} />
         </> },
         { kind: 'interact', title: 'Heeled deck: pick your path', render: ({ done }) => <SideAndCCZ onDone={done} /> },
-        { kind: 'interact', title: 'Tether picker: where can you clip on?', render: ({ done }) => <ClipOnDrill onDone={done} /> },
+        { kind: 'interact', boats: ['ocean', 'cruiser'], title: 'Tether picker: where can you clip on?', render: ({ done }) => <ClipOnDrill onDone={done} /> },
         { kind: 'check', title: 'Key takeaways', body: <>
           <Callout tone="red" title="Lifejacket red lines">
             <ul className="list-disc pl-4 space-y-0.5">
@@ -234,10 +238,10 @@ const m1 = {
       ],
     },
     {
-      id: '1.3', title: 'Heavy-Load Hardware: Winches, Jammers, Grinder & Cleats', levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 5',
+      id: '1.3', get title() { return bt('hardwareTitle') }, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 5',
       steps: [
-        { kind: 'intuition', title: 'Everything is big, heavy and loaded', body: <>
-          <p className="text-[0.9375rem] leading-relaxed">On a {B.boat} we use winches for almost everything. They work under <b>enormous loads</b> and can injure you — or rip a sail — if you don’t respect them.</p>
+        { kind: 'intuition', title: 'Everything is big, heavy and loaded', body: () => <>
+          <p className="text-[0.9375rem] leading-relaxed">{getBoat() === 'ocean' ? <>On a {B.boat} we use winches for almost everything. They work under </> : `${bt('winchesFor')} They work under `}<b>enormous loads</b> and can injure you — or rip a sail — if you don’t respect them.</p>
           <Bullets items={['Every line has TWO ends — keep an eye on what the other end is doing.', 'Load clockwise. Never work a winch with fewer than 3 turns.', 'Ease with the flat of your hand against the drum, both hands on the tail.', 'Winch handles are never left on deck.']} />
         </> },
         { kind: 'interact', title: 'Load a winch — in the right order', render: ({ done }) => <Sequence prompt="Tap the steps in order to load and winch in a sheet."
@@ -256,14 +260,14 @@ const m1 = {
             { t: 'Wrap the line round your hand so you can’t let go', ok: false, why: 'Never wrap a loaded line round any part of you.' },
             { t: 'Hit the jammer with a winch handle to open it', ok: false, why: 'Damages kit and the line releases uncontrolled.' },
           ]} onDone={done} /> },
-        { kind: 'interact', title: 'Coffee grinder levers', render: ({ done }) => <GrinderLevers onDone={done} /> },
+        { kind: 'interact', boats: ['ocean'], title: 'Coffee grinder levers', render: ({ done }) => <GrinderLevers onDone={done} /> },
         { kind: 'check', title: 'Cleats: O-X-O', body: <>
           <div className="max-w-sm"><Cleat /></div>
           <p className="text-sm mt-2">Full turn → figure of eight → full turn. Enough to hold a heavy yacht, and it <b>never jams</b> under load.</p>
         </>, render: ({ done }) => <div className="mt-3"><MCQ q="Why don’t we pile on extra figure-of-eights and a locking hitch on a mooring cleat?" options={[
-          { t: 'OXO already holds the boat — extra turns just risk the line jamming under load', ok: true, why: `${B.boats} are heavy; a jammed mooring line is dangerous when you need to release it.` },
+          { t: 'OXO already holds the boat — extra turns just risk the line jamming under load', ok: true, why: `${bt('boats')} are heavy; a jammed mooring line is dangerous when you need to release it.` },
           { t: 'To save rope', ok: false, why: 'It’s about being able to release it under load, not saving rope.' },
-          { t: 'Locking hitches are fine and recommended', ok: false, why: 'They can jam solid under the load of a 34-tonne yacht.' },
+          { t: 'Locking hitches are fine and recommended', ok: false, why: `They can jam solid under the load of a ${bt('tonnes')}.` },
         ]} onDone={done} /></div> },
       ],
     },

@@ -5,6 +5,7 @@ import { colors } from '../tokens.js'
 import Yacht3D from './Yacht3D.jsx'
 import { asButton } from '../a11y.js'
 import { BRAND as B } from '../../brand.js'
+import { boat as boatOf, getBoat, useBoat } from '../../boats.js'
 
 const S = colors
 const mirror = (pts) => pts.map(([x, y]) => [360 - x, y])
@@ -64,6 +65,21 @@ export const DECK_PARTS = [
   { id: 'stanchions', label: 'Stanchions', pass: 4, hit: [77, 610, 9], def: 'Metal posts holding up the guard wire.' },
 ]
 export const PART = Object.fromEntries(DECK_PARTS.map((p) => [p.id, p]))
+
+// The same list for one boat type: only the parts that boat has, with its own names, plus its extra parts.
+const partCache = {}
+export function deckParts(id = getBoat()) {
+  if (partCache[id]) return partCache[id]
+  const b = boatOf(id)
+  const list = [...DECK_PARTS, ...(b.extra || [])]
+    .filter((p) => b.parts.includes(p.id))
+    .map((p) => ({ ...p, label: b.label[p.id] || p.label, def: b.def[p.id] || p.def }))
+    .sort((p, q) => p.pass - q.pass)
+  return (partCache[id] = list)
+}
+const mapCache = {}
+export const partMap = (id = getBoat()) => (id === 'ocean' ? PART : (mapCache[id] ||= Object.fromEntries(deckParts(id).map((p) => [p.id, p]))))
+const clipOk = (tid, id) => tid === 'drings' || tid === 'sheet' || boatOf(id).parts.includes(tid) || (tid === 'helm' && id === 'ocean')
 export const PASS_NAMES = { 1: 'Zones & Orientation', 2: 'Rig & Sails', 3: 'Deck Hardware', 4: 'Safety Gear' }
 
 // Extra tap targets used by the clip-on drill (not part of the anatomy list)
@@ -77,6 +93,18 @@ export const CLIP_TARGETS = [
   { id: 'shrouds', label: 'Shroud', ok: false, hit: [100, 346, 11], why: 'Never clip to standing rigging — you can’t slide along and it may be needed for the rig.' },
   { id: 'guardwire', label: 'Guard wire', ok: false, hit: [283, 380, 11], why: 'Never — guard wires and stanchions bend or snap under a falling body.' },
 ]
+
+// Clip-on targets for one boat (none on a small keelboat: no jackstays, no lifelines).
+export function clipTargets(id = getBoat()) {
+  if (id === 'ocean') return CLIP_TARGETS
+  if (!boatOf(id).parts.includes('jackstays')) return []
+  const b = boatOf(id)
+  return CLIP_TARGETS.filter((t) => clipOk(t.id, id)).map((t) => (
+    t.id === 'sheet' ? { ...t, label: b.t.headsailSheet, hit: [272, 470, 11] }
+      : t.id === 'helm' ? { ...t, label: 'Wheel pedestal', hit: [180, 700, 12] }
+        : t
+  ))
+}
 
 function Zone({ id, on, children }) {
   return <g style={{ opacity: on ? 1 : 0, transition: 'opacity .25s' }} data-zone={id}>{children}</g>
@@ -95,6 +123,11 @@ export function DeckPlan({
   showDrings = false, className = '', style, title = `Top-down deck plan of a ${B.boat}`,
 }) {
   const cid = 'hull' + useId().replace(/:/g, '')
+  // The flat plan follows the boat type too (the printed guide always shows the ocean racer it was written for).
+  const chosen = useBoat()
+  const kind = deckPrint.plan ? 'ocean' : chosen
+  const O = kind === 'ocean', K = kind === 'keelboat'
+  const hasP = (id) => boatOf(kind).parts.includes(id)
   const hl = new Set(highlight)
   const on = (id) => hl.has(id)
   const st = (id, base, w = 2) => ({ stroke: on(id) ? accent : base, strokeWidth: on(id) ? w + 2 : w, transition: 'all .2s' })
@@ -117,13 +150,14 @@ export function DeckPlan({
       </g>
 
       {/* bowsprit, pulpit, pushpit */}
-      <rect x="176" y="20" width="8" height="54" rx="3" style={fl('bowsprit', S.charcoal)} />
-      <path d="M150,122 Q180,78 210,122" fill="none" style={st('pulpit', S.slate500, 3)} />
-      <path d="M92,772 Q96,792 120,792 L240,792 Q264,792 268,772" fill="none" style={st('pushpit', S.slate500, 3)} />
+      {O && <rect x="176" y="20" width="8" height="54" rx="3" style={fl('bowsprit', S.charcoal)} />}
+      {!K && <path d="M150,122 Q180,78 210,122" fill="none" style={st('pulpit', S.slate500, 3)} />}
+      {!K && <path d="M92,772 Q96,792 120,792 L240,792 Q264,792 268,772" fill="none" style={st('pushpit', S.slate500, 3)} />}
 
       {/* cockpit well & snake pit */}
       <rect x="100" y="520" width="160" height="220" rx="16" fill="#E6E0D2" stroke={S.slate300} />
-      <rect x="138" y="372" width="84" height="80" rx="10" fill="#E6E0D2" stroke={on('snakepit') ? accent : S.slate300} strokeWidth={on('snakepit') ? 4 : 1} />
+      {O && <rect x="138" y="372" width="84" height="80" rx="10" fill="#E6E0D2" stroke={on('snakepit') ? accent : S.slate300} strokeWidth={on('snakepit') ? 4 : 1} />}
+      {!O && <rect x={K ? 150 : 148} y="250" width={K ? 60 : 64} height={K ? 182 : 272} rx="8" fill="#EDE7DB" stroke={S.slate300} />}
 
       {/* hatches */}
       <rect x="160" y="252" width="40" height="32" rx="4" style={{ ...fl('mainhatch', '#CFD6DE') }} stroke={S.slate500} />
@@ -133,11 +167,13 @@ export function DeckPlan({
       </g>
 
       {/* guard wires & stanchions & jackstays */}
+      {!K && <>
       <path d={GUARD_L} fill="none" style={st('guardwire', S.slate500, 1.5)} />
       <path d={GUARD_R} fill="none" style={st('guardwire', S.slate500, 1.5)} />
       {STANCH.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={on('stanchions') ? 5 : 3} style={fl('stanchions', S.charcoal)} />)}
       <path d={JACK_L} fill="none" strokeDasharray="7 5" style={st('jackstays', '#B45309', 2)} />
       <path d={JACK_R} fill="none" strokeDasharray="7 5" style={st('jackstays', '#B45309', 2)} />
+      </>}
       {showDrings && DRINGS.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="6" fill="none" stroke="#B45309" strokeWidth="2.5" /><circle cx={x} cy={y} r="2" fill="#B45309" /></g>)}
 
       {/* headsail tracks & cars */}
@@ -147,42 +183,44 @@ export function DeckPlan({
       <rect x="267" y="418" width="10" height="14" rx="2" style={fl('cars', S.charcoal)} />
 
       {/* halyard winches & clutches */}
-      {[150, 210].map((x) => <circle key={x} cx={x} cy="385" r="9" style={fl('halyardwinch', S.slate500)} stroke={S.charcoal} />)}
-      {[160, 168, 176, 184, 192, 200].map((x) => <rect key={x} x={x - 3} y="360" width="6" height="10" rx="1" style={fl('halyardwinch', S.charcoal)} />)}
+      {O && [150, 210].map((x) => <circle key={x} cx={x} cy="385" r="9" style={fl('halyardwinch', S.slate500)} stroke={S.charcoal} />)}
+      {O && [160, 168, 176, 184, 192, 200].map((x) => <rect key={x} x={x - 3} y="360" width="6" height="10" rx="1" style={fl('halyardwinch', S.charcoal)} />)}
 
       {/* primaries & grinders */}
       {[96, 264].map((x) => <g key={x}><circle cx={x} cy="585" r="13" style={fl('primary', S.slate500)} stroke={S.charcoal} strokeWidth="2" /><circle cx={x} cy="585" r="4" fill={S.charcoal} /></g>)}
-      {[560, 612].map((y) => <g key={y}><circle cx="180" cy={y} r="10" style={fl('grinder', '#9AA5B1')} stroke={S.charcoal} /><line x1="164" x2="196" y1={y} y2={y} stroke={S.charcoal} strokeWidth="3" /></g>)}
+      {O && [560, 612].map((y) => <g key={y}><circle cx="180" cy={y} r="10" style={fl('grinder', '#9AA5B1')} stroke={S.charcoal} /><line x1="164" x2="196" y1={y} y2={y} stroke={S.charcoal} strokeWidth="3" /></g>)}
 
       {/* traveller */}
       <line x1="112" y1="655" x2="248" y2="655" style={st('traveller', S.charcoal, 4)} />
       <rect x="219" y="650" width="14" height="10" rx="2" style={fl('traveller', S.charcoal)} />
 
       {/* helms, life raft, EPIRB, lifebuoy, danbuoy */}
-      {[128, 232].map((x) => <g key={x}><ellipse cx={x} cy="745" rx="22" ry="6" fill="none" stroke={S.charcoal} strokeWidth="3" /><circle cx={x} cy="745" r="4" fill={S.charcoal} /></g>)}
-      <rect x="160" y="757" width="40" height="18" rx="7" style={fl('liferaft', '#E2E8F0')} stroke={S.charcoal} />
-      <rect x="92" y="760" width="12" height="18" rx="4" style={fl('epirb', '#FACC15')} stroke={S.charcoal} />
+      {O && [128, 232].map((x) => <g key={x}><ellipse cx={x} cy="745" rx="22" ry="6" fill="none" stroke={S.charcoal} strokeWidth="3" /><circle cx={x} cy="745" r="4" fill={S.charcoal} /></g>)}
+      {kind === 'cruiser' && <g><ellipse cx="180" cy="712" rx="30" ry="7" fill="none" style={st('helm', S.charcoal, 3)} /><circle cx="180" cy="712" r="4" fill={S.charcoal} /></g>}
+      {K && <line x1="180" y1="800" x2="180" y2="640" strokeLinecap="round" style={st('tiller', '#8A5A2B', 6)} />}
+      {hasP('liferaft') && <rect x={O ? 160 : 112} y="757" width={O ? 40 : 28} height="18" rx="7" style={fl('liferaft', '#E2E8F0')} stroke={S.charcoal} />}
+      {hasP('epirb') && <rect x="92" y={O ? 760 : 724} width="12" height="18" rx="4" style={fl('epirb', '#FACC15')} stroke={S.charcoal} />}
       <path d="M214,790 a11,11 0 1 0 22,0" fill="none" style={st('lifebuoy', '#EA580C', 6)} />
-      <g style={{ transition: 'all .2s' }}>
+      {hasP('danbuoy') && <g style={{ transition: 'all .2s' }}>
         <line x1="262" y1="790" x2="262" y2="760" style={st('danbuoy', S.charcoal, 3)} />
         <path d="M262,760 L276,765 L262,770 Z" style={fl('danbuoy', '#EA580C')} />
-      </g>
+      </g>}
 
       {/* standing rigging */}
       <line x1="180" y1="82" x2="180" y2="322" style={st('forestay', S.charcoal, 2)} />
-      <line x1="180" y1="200" x2="180" y2="322" style={{ ...st('innerforestay', S.charcoal, 2), strokeDasharray: on('innerforestay') ? '0' : '0' }} />
+      {O && <line x1="180" y1="200" x2="180" y2="322" style={{ ...st('innerforestay', S.charcoal, 2), strokeDasharray: on('innerforestay') ? '0' : '0' }} />}
       <circle cx="180" cy="82" r="4" style={fl('forestay', S.charcoal)} />
-      <circle cx="180" cy="200" r="4" style={fl('innerforestay', S.charcoal)} />
+      {O && <circle cx="180" cy="200" r="4" style={fl('innerforestay', S.charcoal)} />}
       <line x1="180" y1="338" x2="180" y2="798" strokeDasharray="2 4" style={st('backstay', S.slate500, 1.5)} />
-      <line x1="180" y1="330" x2="96" y2="742" strokeDasharray="6 4" style={st('runner', S.slate500, 1.5)} />
-      <line x1="180" y1="330" x2="264" y2="742" strokeDasharray="6 4" style={st('runner', S.slate500, 1.5)} />
+      {O && <line x1="180" y1="330" x2="96" y2="742" strokeDasharray="6 4" style={st('runner', S.slate500, 1.5)} />}
+      {O && <line x1="180" y1="330" x2="264" y2="742" strokeDasharray="6 4" style={st('runner', S.slate500, 1.5)} />}
       <line x1="112" y1="334" x2="248" y2="334" style={st('spreaders', S.charcoal, 3)} />
       <path d="M180,330 L112,334 L86,352 M180,330 L248,334 L274,352" fill="none" style={st('shrouds', S.slate500, 1.5)} />
 
       {/* sails & boom */}
       {showSails && <>
         <path d="M180,82 Q250,220 262,420" fill="none" style={st('yankee', '#7C8B9C', 4)} strokeLinecap="round" />
-        <path d="M180,200 Q232,290 244,385" fill="none" style={st('staysail', '#7C8B9C', 4)} strokeLinecap="round" />
+        {O && <path d="M180,200 Q232,290 244,385" fill="none" style={st('staysail', '#7C8B9C', 4)} strokeLinecap="round" />}
         <path d="M262,420 L272,425 L266,585" fill="none" stroke={S.slate500} strokeWidth="1" />
         <path d="M186,340 Q252,480 226,640" fill="none" style={st('mainsail', '#9AA8B8', 5)} strokeLinecap="round" />
       </>}

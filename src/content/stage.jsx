@@ -10,21 +10,27 @@ import { WatchClock, SearchPattern, BlindSpots, RowScenario, ROW } from '../shar
 import { Bullets } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
+import { bt, Bt, getBoat } from '../boats.js'
 
 // Walkthroughs for the static figures (step 1 of most lessons): one term at a time, on the figure.
 const T = (term, t, more) => ({ term, t, ...more })
+const getBoatIs = (id) => getBoat() === id
 const TOUR = {
   '1.1': [
     T('Bow', 'The front of the boat. Everything forward is "forward"; the bowman works up here.', { part: 'bow' }),
-    T('Stern', 'The back. Helms, life raft and the danbuoy live back here.', { part: 'stern' }),
+    T('Stern', () => bt('stern'), { part: 'stern' }),
     T('Port', 'LEFT, when you look forward. Says the same thing in the dark, on any boat.', { part: 'port' }),
     T('Starboard', 'RIGHT, when you look forward.', { part: 'starboard' }),
     T('Foredeck', 'The working zone in front of the mast: headsail changes happen here.', { part: 'foredeck' }),
     T('Snake pit', 'Just behind the mast, where all the halyard tails end up. Think in zones first.', { part: 'snakepit' }),
     T('Cockpit', 'Where the helm, the trimmers and most of the watch live.', { part: 'cockpit' }),
-    T('Mast', `95 ft tall on a ${B.boat}. The boat itself is 70 ft long.`, { part: 'mast' }),
+    T('Sprayhood', 'Folding canvas hood over the companionway. Hold its frame, never the canvas.', { part: 'sprayhood' }),
+    T('Mast', () => bt('mast'), { part: 'mast' }),
     T('Coffee grinder', 'Twin grinders drive the big winches: two people wind, one tails.', { part: 'grinder' }),
-    T('Primary winch', 'One of 11 winches on board. These two trim the headsail sheets.', { part: 'primary' }),
+    T(() => (getBoatIs('keelboat') ? 'Jib winch' : 'Primary winch'), () => bt('primary'), { part: 'primary' }),
+    T('Wheel', 'One big wheel on a pedestal, with the compass in front of the helm.', { part: 'helm', boats: ['cruiser'] }),
+    T('Tiller', 'Push the tiller away from you and the bow turns towards you. Steer facing forward, from the windward side.', { part: 'tiller' }),
+    T('Swim platform', 'Folds down at the transom, with a ladder: the way back aboard from the water.', { part: 'swimplatform' }),
   ],
   '1.2': [
     T('Wind', 'The wind pushes the sails and heels the whole boat over, away from it.', { pin: [60, 112] }),
@@ -35,7 +41,7 @@ const TOUR = {
   '1.3': [
     T('Primary winches', 'The biggest winches, either side of the cockpit. Load them CLOCKWISE, never with fewer than 3 turns.', { part: 'primary' }),
     T('Coffee grinder', 'Two people wind it to power a primary winch when the load is too big for a handle.', { part: 'grinder' }),
-    T('Halyard winches & clutches', 'At the foot of the mast. A closed clutch (jammer) holds a loaded line on its own.', { part: 'halyardwinch' }),
+    T('Halyard winches & clutches', () => bt('halyards'), { part: 'halyardwinch' }),
     T('Snake pit', 'All the tails pile up here. Every line has TWO ends: watch what the other end is doing.', { part: 'snakepit' }),
   ],
   '2.1': [
@@ -69,7 +75,7 @@ const TOUR = {
     T('Mainsheet', 'Winch the main to the CENTRE first, then ease it smoothly as soon as the boom crosses.', { part: 'mainsheet' }),
     T('Boom', 'In a gybe it swings right across the cockpit. Heads down.', { part: 'boom' }),
     T('Running backstays', 'Swap runners during “Helm to weather”.', { part: 'runner' }),
-    T('Yankee sheets', 'Hold the headsail sheets until “Gybe ho!”. Release early and the sails blow forward.', { part: 'yankee' }),
+    T(() => `${Bt('headsail')} sheets`, 'Hold the headsail sheets until “Gybe ho!”. Release early and the sails blow forward.', { part: 'yankee' }),
   ],
   '3.3': [
     T('V: Vang', 'Release the vang first, so the boom can lift.', { part: 'vang' }),
@@ -78,8 +84,9 @@ const TOUR = {
     T('The reef', 'Luff cringle down to the boom, reefing line pulls the clew down. Then T-M-V to put the power back.', { part: 'mainsail' }),
   ],
   '3.4': [
-    T('Forestay', 'The new sail is hanked on here, tack first, below the old one.', { part: 'forestay' }),
-    T('Yankee', 'The big headsail being changed. The clock runs while there’s no trimmed headsail.', { part: 'yankee' }),
+    T('Forestay', () => bt('forestay'), { part: 'forestay' }),
+    T('Furler', 'Drum at the foot of the forestay. Its line leads aft to the cockpit.', { part: 'furler' }),
+    T(() => Bt('headsail'), () => (getBoatIs('ocean') ? 'The big headsail being changed. The clock runs while there’s no trimmed headsail.' : getBoatIs('cruiser') ? 'The genoa: rolled in a few turns to reef it, all the way to put it away.' : 'The jib: small, hanked on, and sheeted to the side deck.'), { part: 'yankee' }),
     T('Staysail', 'The smaller headsail on the inner forestay.', { part: 'staysail' }),
     T('Bowsprit', 'The asymmetric spinnaker’s tack goes out here (Level 3).', { part: 'bowsprit' }),
   ],
@@ -162,7 +169,7 @@ export const STAGE_BASE = {
     { say: <p>Loading a winch is always the same sequence, and <b>the order is what keeps your fingers safe</b>. Tap the steps in order. A wrong tap tells you why.</p> },
     { say: <p>A jammer holds a loaded line without a winch. Open it under load and <b>the line runs free</b>. What do you do first?</p> },
     { say: <p>The coffee grinder can drive either primary winch. A lever pointing <b>toward</b> a winch engages it. Set both levers so only the working winch is connected, then grind.</p> },
-    { bodyIn: 'centre', say: <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {B.boat} needs on a cleat, and it can always be released under load.</p> },
+    { bodyIn: 'centre', say: () => <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {bt('boat')} needs on a cleat, and it can always be released under load.</p> },
   ],
   '2.1': [
     { visual: <Fig><PointsOfSail /></Fig> },
@@ -182,9 +189,10 @@ export const STAGE_BASE = {
     { say: <p>Choosing between two headsails near the crossover point.</p> },
   ],
   '3.1': [
-    { bodyIn: 'centre', visual: <Deck highlight={['helm', 'runner', 'primary', 'mainsheet']} />, say: <p>Tacking turns the <b>bow</b> through the wind, and every sail changes sides. Four standard calls run it, and each station (highlighted on the deck) has one job per call.</p> },
-    { say: <p>Hear each call, then choose your action. First as the <b>working winch</b>, then on the <b>running backstays</b>. Same calls, different jobs.</p> },
-    { say: <p>One question on the running backstays.</p> },
+    { bodyIn: 'centre', visual: <Deck highlight={['helm', 'tiller', 'runner', 'primary', 'mainsheet']} />, say: <p>Tacking turns the <b>bow</b> through the wind, and every sail changes sides. Four standard calls run it, and each station (highlighted on the deck) has one job per call.</p> },
+    { say: (b) => b === 'ocean' ? <p>Hear each call, then choose your action. First as the <b>working winch</b>, then on the <b>running backstays</b>. Same calls, different jobs.</p> : <p>Hear each call, then choose your action on the <b>working winch</b>: the {bt('headsail')} sheet you let go when the boat tacks.</p> },
+    { say: (b) => <p>One question on the {b === 'ocean' ? 'running backstays' : 'working sheet'}.</p> },
+    { say: (b) => <p>One question on the {b === 'ocean' ? 'running backstays' : 'working sheet'}.</p> },
   ],
   '3.2': [
     { visual: <Deck highlight={['boom', 'mainsheet', 'traveller', 'runner']} /> },
@@ -197,10 +205,13 @@ export const STAGE_BASE = {
     { say: <p>Shaking a reef out has one trap. Which end do you <b>release first</b>?</p> },
   ],
   '3.4': [
-    { visual: <Deck highlight={['forestay', 'yankee', 'staysail', 'bowsprit']} /> },
+    { visual: <Deck highlight={['forestay', 'furler', 'yankee', 'staysail', 'bowsprit']} /> }, // cruiser intro (the other boats skip it)
+    { visual: <Deck highlight={['forestay', 'yankee', 'staysail', 'bowsprit']} />, tourToo: true },
     { say: <p>Step through a racing headsail change, scene by scene. The aim is to keep the time with <b>no trimmed headsail</b> as short as possible.</p> },
+    { boats: ['cruiser'], say: <p>A furling genoa is reefed and put away by <b>rolling it up</b>, not by changing it. Step through rolling it in and letting it out under control.</p> },
     { say: <p><b>{B.text.spinnakerIntro}</b> of the asymmetric spinnaker: hoist, trim, broach, gybe and drop. {B.text.spinnakerSkip}</p> },
-    { say: <p>One question on the headsail change.</p> },
+    { say: (b) => <p>One question on {b === 'cruiser' ? 'furling the genoa' : 'the headsail change'}.</p> },
+    { say: (b) => <p>One question on {b === 'cruiser' ? 'furling the genoa' : 'the headsail change'}.</p> },
   ],
   '4.1': [
     { visual: <Fig w="max-w-[380px]"><WatchClock hour={4} day={1} /></Fig> },
@@ -254,4 +265,4 @@ export const STAGE_BASE = {
 }
 
 // Attach the walkthroughs to each lesson's first (figure) step.
-export const STAGE = Object.fromEntries(Object.entries(STAGE_BASE).map(([id, steps]) => [id, TOUR[id] ? steps.map((x, i) => (i === 0 ? { ...x, tour: TOUR[id] } : x)) : steps]))
+export const STAGE = Object.fromEntries(Object.entries(STAGE_BASE).map(([id, steps]) => [id, TOUR[id] ? steps.map((x, i) => (i === 0 || x.tourToo ? { ...x, tour: TOUR[id] } : x)) : steps]))

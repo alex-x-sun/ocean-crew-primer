@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { SearchPattern } from '../shared/diagrams/Misc.jsx'
 import { Bullets, Callout, MCQ, QuizSet, Sequence, Sorter, Matcher, Cards, Chip, cx } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
+import { getBoat, has } from '../boats.js'
 
+// On deck after a man overboard, worded for the chosen boat.
+const mobDeck = () => (getBoat() === 'ocean' ? MOB_DECK : MOB_DECK.map((t, i) => (
+  i === 1 && !has('danbuoy') ? 'Throw the lifebuoy (and a throwing line if you have one)'
+    : i === 3 ? (getBoat() === 'cruiser' ? 'Once hove to: roll away the genoa, then reef or drop the main' : 'Once hove to: let the jib sheet fly or drop the jib')
+      : i === 4 && getBoat() === 'keelboat' ? 'Get a boarding line or ladder ready on the PORT side' : t)))
 export const MOB_DECK = ['At least one spotter pointing at the casualty at all times', 'Throw the danbuoy & horseshoe lifebuoy', 'Helm heaves to; crew check no lines in the water', 'Once hove to: ease Yankee/staysail halyards — drop headsails to the deck', 'Rescue swimmer in harness gets ready; rig the scramble net on the PORT side', 'Helm positions the yacht: casualty on the port side, midships']
 export const MOB_BELOW = ['Make ALL crew aware', 'Press the MOB button on the GPS plotter', 'Pass up lifting hook, strop & scramble net', 'Start the engine — gear lever in NEUTRAL, no lines in the water', 'MAYDAY by VHF (confirm with Skipper) or sat comms', 'Call out range & bearing to the casualty for the helm', 'Log all comms and actions', 'Prepare a bunk to treat injury, drowning, hypothermia']
 
@@ -40,7 +46,7 @@ const m6 = {
         ]} /> },
         { kind: 'interact', title: 'Deck vs down below', render: ({ done }) => <Sorter prompt="Which team does each job?" onDone={done}
           buckets={[{ id: 'deck', label: 'On deck', color: S.L1 }, { id: 'below', label: 'Down below', color: S.L2 }]}
-          items={[...MOB_DECK.map((t) => ({ t, b: 'deck' })), ...MOB_BELOW.map((t) => ({ t, b: 'below' }))]} /> },
+          items={[...mobDeck().map((t) => ({ t, b: 'deck' })), ...MOB_BELOW.map((t) => ({ t, b: 'below' }))]} /> },
         { kind: 'check', title: 'Special cases', body: <Cards cards={[
           { title: 'Tethered MOB', tone: 'red', body: ['2+ crew pull the casualty’s HEAD out of the water', 'Clip a spare halyard to their tether — grind them up fast', 'Stop the boat at the same time', 'ABC check, then monitor 24 h (shock, secondary drowning, hypothermia)'] },
           { title: 'Hydrostatic squeeze', level: 'L3', body: 'Water pressure keeps blood in the core. Lift someone out vertically and their blood pressure can crash → heart failure. Recover HORIZONTALLY — or lie them flat immediately.' },

@@ -4,24 +4,22 @@
 // Drag (or use the buttons) to turn the boat; "Top" eases into the bird's-eye plan view.
 import { useEffect, useId, useRef, useState } from 'react'
 import { colors } from '../tokens.js'
-import { DECK_PARTS, DRINGS, PART } from './DeckMap.jsx'
+import { DRINGS, deckParts, partMap } from './DeckMap.jsx'
 import { useTextScale } from '../../textScale.js'
 import { asButton } from '../a11y.js'
 import { BRAND as B } from '../../brand.js'
+import { bt, useBoat } from '../../boats.js'
 
 const S = colors
 const NAUT = import.meta.env.VITE_THEME === 'nautical'
-const H = 620 // mast height above deck (stylised: a bit shorter than real so the hull stays big)
-const FB = 44
-const SH_TOP = 30 // freeboard: deck edge to waterline
-const SOLE = -14 // cockpit floor, below deck level
+const SH_TOP = 30 // framing: a little above the deck edge
 
 // ---------- plan-view hull outline (same curve as DeckMap.HULL), sampled ----------
 const cubic = (a, b, c, d, t) => a.map((_, i) => (1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * c[i] + t ** 3 * d[i])
 const quad = (a, b, c, t) => a.map((_, i) => (1 - t) ** 2 * a[i] + 2 * (1 - t) * t * b[i] + t * t * c[i])
 const lerp = (a, b, t) => a.map((_, i) => a[i] + (b[i] - a[i]) * t)
 const seg = (f, n, skipFirst = true) => Array.from({ length: n + 1 }, (_, i) => f(i / n)).slice(skipFirst ? 1 : 0)
-const OUTLINE = [
+const BASE_OUTLINE = [
   [180, 70],
   ...seg((t) => cubic([180, 70], [238, 130], [292, 270], [298, 470], t), 14),
   ...seg((t) => lerp([298, 470], [292, 700], t), 4),
@@ -31,8 +29,6 @@ const OUTLINE = [
   ...seg((t) => lerp([68, 700], [62, 470], t), 4),
   ...seg((t) => cubic([62, 470], [68, 270], [122, 130], [180, 70], t), 14).slice(0, -1),
 ]
-// Modern racer: near-plumb stem, near-vertical topsides and transom.
-const WATERLINE = OUTLINE.map(([x, y]) => [180 + (x - 180) * 0.9, 80 + (y - 70) * 0.98])
 
 // Clip a plan polygon to an axis-aligned half-plane (Sutherland–Hodgman).
 function clip(poly, axis, val, keepLess) {
@@ -46,70 +42,122 @@ function clip(poly, axis, val, keepLess) {
   })
   return out
 }
-const band = (y0, y1) => clip(clip(OUTLINE, 1, y0, false), 1, y1, true)
-const ZONES = {
-  bow: band(0, 150), foredeck: band(150, 318), stern: band(760, 900),
-  port: clip(OUTLINE, 0, 180, true), starboard: clip(OUTLINE, 0, 180, false),
-  cockpit: [[100, 520], [260, 520], [260, 740], [100, 740]],
-}
-
-// Rig geometry (plan x, plan y, height z). Sails are set to starboard, so the boat is on port tack.
-const MASTHEAD = [180, 330, H]
-const FORESTAY_LOW = [180, 82, 6]
-const INNER_LOW = [180, 200, 4]
-const INNER_TOP = [180, 330, H * 0.72]
-const onStay = (lo, hi, t) => lerp(lo, hi, t)
-const BOOM0 = [182, 340, 64], BOOM1 = [226, 640, 64]
-// Three sets of swept spreaders; tips swept aft ~20°.
-const SPR = [[0.25, 64], [0.5, 50], [0.73, 34]].map(([f, s]) => [[180 - s, 330 + s * 0.36, H * f], [180 + s, 330 + s * 0.36, H * f]])
-const SPREAD = SPR[1]
-const CHAIN = [[92, 352, 0], [268, 352, 0]]
-const RUNNER_DECK = [[100, 730, 0], [260, 730, 0]]
-// Yankee: high clew; its sheet runs clew → car → turning block → primary.
-const Y_CLEW = [248, 392, 84], CAR = [272, 425, 6], TURN = [270, 560, 3], PRIM = [264, 585, 22]
-const S_CLEW = [214, 380, 22], S_CAR = [216, 402, 3]
-
 function sailPoly(tack, head, clew, bulge, n = 10) {
   const mid = lerp(head, clew, 0.5)
   const ctrl = [mid[0] + bulge, mid[1], mid[2]]
   return [tack, head, ...seg((t) => quad(head, ctrl, clew, t), n)]
 }
-// Mainsail: square top, big roach, luff up the mast.
-const M_HEAD = [181, 331, H * 0.965], M_HEAD2 = [204, 345, H * 0.95]
-const M_LEECH = seg((t) => quad(M_HEAD2, [246, 560, H * 0.48], BOOM1, t), 12, false)
-const MAIN = [[181, 334, BOOM0[2] + 4], M_HEAD, ...M_LEECH]
-const leechAt = (z) => { for (let i = 1; i < M_LEECH.length; i++) { const a = M_LEECH[i - 1], b = M_LEECH[i]; if ((a[2] - z) * (b[2] - z) <= 0) return lerp(a, b, (z - a[2]) / (b[2] - a[2] || 1)) } return BOOM1 }
-const BATTENS = [0.2, 0.36, 0.52, 0.68, 0.84].map((f) => BOOM0[2] + (M_HEAD[2] - BOOM0[2]) * f)
-const REEFS = [70, 135].map((d) => BOOM0[2] + d)
-const YANKEE = sailPoly(FORESTAY_LOW, onStay(FORESTAY_LOW, MASTHEAD, 0.9), Y_CLEW, 40)
-const STAYSAIL = sailPoly(INNER_LOW, onStay(INNER_LOW, INNER_TOP, 0.86), S_CLEW, 18)
 const centroid = (pts) => pts.reduce((a, p) => a.map((v, i) => v + p[i] / pts.length), [0, 0, 0])
 
-// 3D tap/label points for every part (default: on deck at its plan position)
-const HIT3 = {
-  port: [70, 300, 4], starboard: [290, 300, 4], topsides: [300, 600, -16], bow: [180, 92, 2], stern: [180, 800, -10],
-  pulpit: [206, 116, 28], pushpit: [135, 792, 26], guardwire: [283, 380, 28], stanchions: [77, 610, 16],
-  mast: [180, 330, H * 0.17], boom: lerp(BOOM0, BOOM1, 0.8), spreaders: SPREAD[1],
-  shrouds: lerp(CHAIN[0], SPR[0][0], 0.45), forestay: onStay(FORESTAY_LOW, MASTHEAD, 0.22), innerforestay: onStay(INNER_LOW, INNER_TOP, 0.25),
-  backstay: lerp(MASTHEAD, [180, 796, 2], 0.62), runner: lerp(INNER_TOP, RUNNER_DECK[0], 0.6), bowsprit: [180, 40, 8],
-  mainsail: centroid([MAIN[0], M_HEAD, BOOM1]).map((v, i) => (i === 0 ? v + 16 : v)), yankee: centroid([YANKEE[0], YANKEE[1], Y_CLEW]).map((v, i) => (i === 0 ? v + 14 : v)),
-  staysail: centroid([STAYSAIL[0], STAYSAIL[1], S_CLEW]).map((v, i) => (i === 0 ? v + 6 : v)),
-  vang: lerp([180, 342, 6], lerp(BOOM0, BOOM1, 0.22), 0.5), mainsheet: [227, 650, 26], lifebuoy: [225, 794, 24], danbuoy: [262, 776, 46],
-  primary: PRIM, grinder: [180, 560, 14], halyardwinch: [150, 388, 12], liferaft: [180, 766, 10], epirb: [98, 768, 12],
-  helm: [128, 748, 26], sheet: lerp(CAR, TURN, 0.6), drings: [148, 470, 2], traveller: [140, 655, SOLE + 3], companionway: [180, 521, 9],
-  cars: CAR,
+// Every boat is drawn in the same plan space (bow at y 70, transom at y 800, centreline x 180), so the
+// frame and the camera work alike; the proportions come from the profile: beam (sx, applied when
+// projecting), stern taper, freeboard, mast height, and where the rig and the gear sit.
+const PROFILE = {
+  // ocean racer: plumb stem, near-vertical topsides and transom, navy hull
+  ocean: { H: 620, FB: 44, SOLE: -14, sx: 1, taper: 0, foot: 0, hull: '#2b3a5c', sheer: '#8ea0c0', boot: S.red },
+  // cruiser: beamier, more freeboard, cream hull with a navy cove stripe; mast stepped on the coachroof
+  cruiser: { H: 560, FB: 50, SOLE: -16, sx: 1.1, taper: 0, foot: 18, hull: '#ece5d6', sheer: '#1f3b63', boot: '#1f3b63' },
+  // small keelboat: low freeboard, narrower stern, white hull with a red stripe; mast on the cuddy roof
+  keelboat: { H: 600, FB: 30, SOLE: -12, sx: 1.16, taper: 0.3, foot: 12, hull: '#eef1f4', sheer: '#b3261e', boot: '#b3261e' },
 }
-const hit3 = (p) => HIT3[p.id] || [p.hit[0], p.hit[1], 4]
+const geoCache = {}
+function geo(kind) {
+  if (geoCache[kind]) return geoCache[kind]
+  const pr = PROFILE[kind] || PROFILE.ocean
+  const { H, foot } = pr
+  const taperAt = (y) => (y > 560 ? 1 - pr.taper * ((y - 560) / 240) ** 1.4 : 1)
+  const OUTLINE = pr.taper ? BASE_OUTLINE.map(([x, y]) => [180 + (x - 180) * taperAt(y), y]) : BASE_OUTLINE
+  // Modern hulls: near-plumb stem, near-vertical topsides and transom.
+  const WATERLINE = OUTLINE.map(([x, y]) => [180 + (x - 180) * 0.9, 80 + (y - 70) * 0.98])
+  const band = (y0, y1) => clip(clip(OUTLINE, 1, y0, false), 1, y1, true)
+  const cockpitZone = { ocean: [[100, 520], [260, 520], [260, 740], [100, 740]], cruiser: [[104, 530], [256, 530], [256, 740], [104, 740]], keelboat: [[104, 450], [256, 450], [252, 772], [108, 772]] }[kind] || null
+  const ZONES = {
+    bow: band(0, 150), foredeck: band(150, 318), stern: band(760, 900),
+    port: clip(OUTLINE, 0, 180, true), starboard: clip(OUTLINE, 0, 180, false),
+    cockpit: cockpitZone,
+  }
+
+  // Rig geometry (plan x, plan y, height z). Sails are set to starboard, so the boat is on port tack.
+  const MASTHEAD = [180, 330, H]
+  const MAST_FOOT = [180, 330, foot]
+  const FORESTAY_LOW = kind === 'ocean' ? [180, 82, 6] : kind === 'cruiser' ? [180, 82, 12] : [180, 84, 5]
+  const FORESTAY_TOP = kind === 'keelboat' ? [180, 331, H * 0.8] : MASTHEAD // fractional rig: forestay meets the mast below the top
+  const INNER_LOW = [180, 200, 4]
+  const INNER_TOP = [180, 330, H * 0.72]
+  const onStay = (lo, hi, t) => lerp(lo, hi, t)
+  const BOOM0 = kind === 'ocean' ? [182, 340, 64] : kind === 'cruiser' ? [182, 340, 86] : [182, 340, 42]
+  const BOOM1 = kind === 'ocean' ? [226, 640, 64] : kind === 'cruiser' ? [222, 652, 86] : [204, 668, 42]
+  // Spreaders: three swept sets on the racer, two on the cruiser, one well swept on the keelboat.
+  const sprSets = kind === 'ocean' ? [[0.25, 64], [0.5, 50], [0.73, 34]] : kind === 'cruiser' ? [[0.36, 52], [0.68, 34]] : [[0.5, 44]]
+  const sweep = kind === 'ocean' ? 0.36 : kind === 'cruiser' ? 0.2 : 0.5
+  const SPR = sprSets.map(([f, s]) => [[180 - s, 330 + s * sweep, H * f], [180 + s, 330 + s * sweep, H * f]])
+  const SPREAD = SPR[Math.min(1, SPR.length - 1)]
+  const SHROUD_TOP = kind === 'keelboat' ? FORESTAY_TOP : MASTHEAD
+  const CHAIN = kind === 'keelboat' ? [[94, 362, 0], [266, 362, 0]] : [[92, 352, 0], [268, 352, 0]]
+  const RUNNER_DECK = [[100, 730, 0], [260, 730, 0]]
+  // Headsail sheet: clew → car → (turning block) → primary.
+  const CLEW = kind === 'ocean' ? [248, 392, 84] : kind === 'cruiser' ? [262, 522, 20] : [234, 302, 22]
+  const CAR = kind === 'ocean' ? [272, 425, 6] : kind === 'cruiser' ? [274, 470, 6] : [258, 350, 5]
+  const TURN = kind === 'ocean' ? [270, 560, 3] : null
+  const PRIM = kind === 'ocean' ? [264, 585, 22] : kind === 'cruiser' ? [261, 592, 20] : [258, 520, 12]
+  const SHEET = [CLEW, CAR, ...(TURN ? [TURN] : []), PRIM]
+  const LAZY = [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : [360 - x, y, z]))]
+  const S_CLEW = [214, 380, 22], S_CAR = [216, 402, 3]
+
+  // Mainsail: luff up the mast, roach to suit the boat (big and square-topped on the racer).
+  const M_HEAD = [181, 331, H * 0.965]
+  const M_HEAD2 = kind === 'ocean' ? [204, 345, H * 0.95] : kind === 'cruiser' ? [190, 337, H * 0.95] : [200, 342, H * 0.95]
+  const M_CTRL = kind === 'ocean' ? [246, 560, H * 0.48] : kind === 'cruiser' ? [228, 520, H * 0.5] : [234, 540, H * 0.48]
+  const M_LEECH = seg((t) => quad(M_HEAD2, M_CTRL, BOOM1, t), 12, false)
+  const MAIN = [[181, 334, BOOM0[2] + 4], M_HEAD, ...M_LEECH]
+  const leechAt = (z) => { for (let i = 1; i < M_LEECH.length; i++) { const a = M_LEECH[i - 1], b = M_LEECH[i]; if ((a[2] - z) * (b[2] - z) <= 0) return lerp(a, b, (z - a[2]) / (b[2] - a[2] || 1)) } return BOOM1 }
+  const BATTENS = (kind === 'cruiser' ? [0.25, 0.5, 0.75] : kind === 'keelboat' ? [0.22, 0.44, 0.66, 0.86] : [0.2, 0.36, 0.52, 0.68, 0.84]).map((f) => BOOM0[2] + (M_HEAD[2] - BOOM0[2]) * f)
+  const REEFS = (kind === 'keelboat' ? [64] : [70, 135]).map((d) => BOOM0[2] + d)
+  const HEADSAIL = kind === 'ocean' ? sailPoly(FORESTAY_LOW, onStay(FORESTAY_LOW, MASTHEAD, 0.9), CLEW, 40)
+    : kind === 'cruiser' ? sailPoly([180, 86, 16], onStay(FORESTAY_LOW, MASTHEAD, 0.93), CLEW, 64)
+      : sailPoly([180, 88, 8], onStay(FORESTAY_LOW, FORESTAY_TOP, 0.94), CLEW, 24)
+  const STAYSAIL = sailPoly(INNER_LOW, onStay(INNER_LOW, INNER_TOP, 0.86), S_CLEW, 18)
+  const BACKSTAY_LOW = [180, 796, 2]
+
+  // 3D tap/label points for every part (default: on deck at its plan position)
+  const HIT3 = {
+    port: [70, 300, 4], starboard: [290, 300, 4], topsides: [300, 600, -16], bow: [180, 92, 2], stern: [180, 800, -10],
+    pulpit: [206, 116, 28], pushpit: [135, 792, 26], guardwire: [283, 380, 28], stanchions: [77, 610, 16],
+    mast: [180, 330, H * 0.17], boom: lerp(BOOM0, BOOM1, 0.8), spreaders: SPREAD[1],
+    shrouds: lerp(CHAIN[0], SPR[0][0], 0.45), forestay: onStay(FORESTAY_LOW, FORESTAY_TOP, 0.22), innerforestay: onStay(INNER_LOW, INNER_TOP, 0.25),
+    backstay: lerp(MASTHEAD, BACKSTAY_LOW, 0.62), runner: lerp(INNER_TOP, RUNNER_DECK[0], 0.6), bowsprit: [180, 40, 8],
+    mainsail: centroid([MAIN[0], M_HEAD, BOOM1]).map((v, i) => (i === 0 ? v + 16 : v)), yankee: centroid([HEADSAIL[0], HEADSAIL[1], CLEW]).map((v, i) => (i === 0 ? v + 14 : v)),
+    staysail: centroid([STAYSAIL[0], STAYSAIL[1], S_CLEW]).map((v, i) => (i === 0 ? v + 6 : v)),
+    vang: lerp([180, 342, foot + 6], lerp(BOOM0, BOOM1, 0.22), 0.5), mainsheet: [227, 650, 26], lifebuoy: [225, 794, 24], danbuoy: [262, 776, 46],
+    primary: PRIM, grinder: [180, 560, 14], halyardwinch: [150, 388, 12], liferaft: [180, 766, 10], epirb: [98, 768, 12],
+    helm: [128, 748, 26], sheet: lerp(CAR, SHEET[2], 0.6), drings: [148, 470, 2], traveller: [140, 655, pr.SOLE + 3], companionway: [180, 521, 9],
+    cars: CAR,
+    ...(kind === 'cruiser' ? {
+      mainhatch: [180, 216, 5], halyardwinch: [162, 462, 22], helm: [180, 712, 36], sprayhood: [180, 496, 44], furler: [180, 82, 6],
+      anchor: [180, 50, -6], swimplatform: [180, 818, -pr.FB + 14], liferaft: [126, 768, 10], mainsheet: [222, 655, 40],
+      stern: [180, 800, -14], companionway: [180, 521, 9], epirb: [98, 732, 12], drings: [140, 486, 2],
+    } : {}),
+    ...(kind === 'keelboat' ? {
+      companionway: [180, 431, 8], tiller: [180, 700, 14], outboard: [116, 816, 8], traveller: [140, 560, pr.SOLE + 3],
+      mainsheet: [194, 560, 22], lifebuoy: [228, 760, 12], stern: [180, 800, -8],
+    } : {}),
+  }
+  return (geoCache[kind] = {
+    ...pr, OUTLINE, WATERLINE, ZONES, MASTHEAD, MAST_FOOT, FORESTAY_LOW, FORESTAY_TOP, INNER_LOW, INNER_TOP, onStay, BOOM0, BOOM1,
+    SPR, SHROUD_TOP, CHAIN, RUNNER_DECK, CLEW, CAR, TURN, PRIM, SHEET, LAZY, S_CLEW, S_CAR, M_HEAD, MAIN, leechAt, BATTENS, REEFS,
+    HEADSAIL, STAYSAIL, BACKSTAY_LOW, HIT3,
+  })
+}
 // Parts big enough to read at normal size: everything else gets a magnifier when it is singled out.
 const BIG = new Set(['bow', 'foredeck', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'mast', 'boom', 'shrouds', 'forestay',
-  'innerforestay', 'backstay', 'runner', 'mainsail', 'yankee', 'staysail', 'jackstays', 'guardwire', 'stanchions'])
+  'innerforestay', 'backstay', 'runner', 'mainsail', 'yankee', 'staysail', 'jackstays', 'guardwire', 'stanchions', 'sprayhood', 'swimplatform', 'tiller'])
 
 // ---------- camera ----------
-function camera(yawDeg, pitchDeg) {
+function camera(yawDeg, pitchDeg, sx = 1) {
   const t = (yawDeg * Math.PI) / 180, f = (pitchDeg * Math.PI) / 180
   const c = Math.cos(t), s = Math.sin(t), cp = Math.cos(f), sp = Math.sin(f)
   const P = ([x, y, z]) => {
-    const u = x - 180, v = 470 - y
+    const u = (x - 180) * sx, v = 470 - y
     const xr = u * c - v * s, yr = u * s + v * c
     return [xr, -z * cp - yr * sp, yr * cp - z * sp] // screen x, screen y, depth (bigger = farther)
   }
@@ -145,8 +193,19 @@ function useAnimatedView(target) {
 
 export default function Yacht3D({
   highlight = [], accent = S.L1, onTap, tappable, targets, feedback = {}, showDrings = false, className = '',
-  title = `3D view of a ${B.boat} yacht`, loupe, fit, initialView = [32, 30],
+  title, loupe, fit, initialView = [32, 30], boat: boatProp, preview = false,
 }) {
+  // Which boat to draw: the one passed in (picker previews), otherwise the learner's choice.
+  const chosen = useBoat()
+  const kind = boatProp || chosen
+  const G = geo(kind)
+  const { H, FB, SOLE, foot, OUTLINE, WATERLINE, ZONES, MASTHEAD, FORESTAY_LOW, FORESTAY_TOP, INNER_LOW, INNER_TOP, onStay, BOOM0, BOOM1,
+    SPR, SHROUD_TOP, CHAIN, RUNNER_DECK, CLEW, CAR, TURN, PRIM, SHEET, LAZY, S_CLEW, S_CAR, M_HEAD, MAIN, leechAt, BATTENS, REEFS, HEADSAIL, STAYSAIL,
+    BACKSTAY_LOW, HIT3 } = G
+  const OCEAN = kind === 'ocean', CRUISER = kind === 'cruiser', KEEL = kind === 'keelboat'
+  const PART = partMap(kind)
+  const hit3 = (p) => HIT3[p.id] || [p.hit[0], p.hit[1], 4]
+  if (!title) title = OCEAN ? `3D view of a ${B.boat} yacht` : `3D view of a ${bt('boat', kind)}`
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const [target, setTarget] = useState(initialView)
   const [view, setViewNow] = useAnimatedView(target)
@@ -165,7 +224,7 @@ export default function Yacht3D({
   const moved = useRef(false)
   const svgRef = useRef(null)
   const [hov, setHov] = useState(null)
-  const P = camera(yaw, pitch)
+  const P = camera(yaw, pitch, G.sx)
   const hl = new Set([...highlight, ...(hov ? [hov] : []), ...Object.keys(feedback)])
   // Each tappable part's drawing is kept, so the hovered or answered part can be redrawn on top, enlarged and outlined.
   const parts = {}
@@ -173,12 +232,12 @@ export default function Yacht3D({
   const on = (id) => hl.has(id)
   const col = (id, base) => (on(id) ? accent : base)
   const sw = (id, w) => (on(id) ? w + 2.5 : w)
-  const tapList = targets || (tappable ? DECK_PARTS.filter((p) => tappable === true || tappable.includes(p.id)) : [])
+  const tapList = targets || (tappable ? deckParts(kind).filter((p) => tappable === true || tappable.includes(p.id)) : [])
 
   // Fit the frame to the boat as seen right now (continuous while turning, so no jumps).
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
   // fit="targets": frame the hull and the tap targets only, so a tap drill shows the deck much larger.
-  const frame = fit === 'targets' && tapList.length ? tapList.map(hit3) : [MASTHEAD, [180, 18, 9]]
+  const frame = fit === 'targets' && tapList.length ? tapList.map(hit3) : [MASTHEAD, [180, 18, 9], ...(CRUISER ? [[180, 832, -FB + 12]] : [])]
   for (const p of [...OUTLINE.map(([x, y]) => [x, y, SH_TOP]), ...WATERLINE.map(([x, y]) => [x, y, -FB]), ...frame, [180, -14, 0]]) {
     const [sx, sy] = P(p); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
   }
@@ -340,28 +399,31 @@ export default function Yacht3D({
     const face = area(poly.map(P)) > 0
     return poly3(poly, { fill: on(id) ? accent : face ? '#fdfcf8' : '#e6e9ee', fillOpacity: on(id) ? 0.8 : 0.88, stroke: col(id, '#6b7a8c'), strokeWidth: sw(id, lw(1.5)), strokeLinejoin: 'round', ...extra })
   }
+  const mastFoot = [180, 330, foot]
   // Rig groups, painted far to near so sails and wires overlap correctly from every side.
   const rig = [
-    { at: centroid(STAYSAIL), el: <g key="stay">
+    OCEAN && { at: centroid(STAYSAIL), el: <g key="stay">
       {pt('staysail', sail('staysail', STAYSAIL))}
       {pt('innerforestay', line3(INNER_LOW, INNER_TOP, { stroke: col('innerforestay', S.charcoal), strokeWidth: sw('innerforestay', lw(1.8, 1.1)) }))}
       {path3([S_CLEW, S_CAR, [250, 520, 4], [256, 652, 12]], { stroke: '#2563a8', strokeWidth: lw(1.2, 0.8), opacity: 0.8 })}
     </g> },
-    { at: centroid(YANKEE), el: <g key="yank">
-      {pt('yankee', sail('yankee', YANKEE))}
-      {pt('forestay', line3(FORESTAY_LOW, MASTHEAD, { stroke: col('forestay', S.charcoal), strokeWidth: sw('forestay', lw(1.8, 1.1)) }))}
-      {/* hanks along the luff */}
-      {pt('forestay', <path d={seg((t) => onStay(FORESTAY_LOW, YANKEE[1], t), 9).slice(0, -1).map((p) => { const [x, y] = P(p); return `M${(x - 2.5).toFixed(1)},${y.toFixed(1)}h5` }).join('')} stroke={col('forestay', S.charcoal)} strokeWidth="2" />)}
-      {pt('sheet', path3([Y_CLEW, CAR, TURN, PRIM], { stroke: col('sheet', '#c2410c'), strokeWidth: sw('sheet', lw(1.6, 1.1)) }))}
-      {path3([Y_CLEW, [88, 425, 6], [90, 560, 3], [96, 585, 22]], { stroke: '#c2410c', strokeWidth: lw(1, 0.7), opacity: 0.45 })}
+    { at: centroid(HEADSAIL), el: <g key="yank">
+      {pt('yankee', sail('yankee', HEADSAIL))}
+      {pt('forestay', line3(FORESTAY_LOW, FORESTAY_TOP, { stroke: col('forestay', S.charcoal), strokeWidth: sw('forestay', lw(1.8, 1.1)) }))}
+      {/* hanks along the luff (a furling genoa has none: its luff runs in the foil) */}
+      {!CRUISER && pt('forestay', <path d={seg((t) => onStay(FORESTAY_LOW, HEADSAIL[1], t), KEEL ? 6 : 9).slice(0, -1).map((p) => { const [x, y] = P(p); return `M${(x - 2.5).toFixed(1)},${y.toFixed(1)}h5` }).join('')} stroke={col('forestay', S.charcoal)} strokeWidth="2" />)}
+      {/* furler: the genoa's UV strip along leech and foot */}
+      {CRUISER && path3(HEADSAIL.slice(1), { stroke: on('yankee') ? accent : '#3d5a80', strokeWidth: lw(2.4, 1.2), opacity: 0.85 })}
+      {pt('sheet', path3(SHEET, { stroke: col('sheet', '#c2410c'), strokeWidth: sw('sheet', lw(1.6, 1.1)) }))}
+      {path3(LAZY, { stroke: '#c2410c', strokeWidth: lw(1, 0.7), opacity: 0.45 })}
     </g> },
     { at: [180, 334, H * 0.45], el: <g key="mast">
-      {pt('mast', spar([180, 330, 0], MASTHEAD, lw(9, 2.2), lw(5, 1.4), on('mast') ? accent : '#22304f'))}
+      {pt('mast', spar(mastFoot, MASTHEAD, lw(KEEL ? 7 : 9, 2.2), lw(KEEL ? 4 : 5, 1.4), on('mast') ? accent : OCEAN ? '#22304f' : '#9aa5b1'))}
       {pt('spreaders', SPR.map((pair, k) => <g key={'sp' + k}>{pair.map((tip, s) => line3([180, 332, tip[2]], tip, { key: s, stroke: col('spreaders', S.charcoal), strokeWidth: sw('spreaders', lw(3, 1.4)) }))}</g>))}
       {pt('shrouds', [0, 1].map((s) => (
         <g key={'sh' + s}>
-          {path3([CHAIN[s], SPR[0][s], SPR[1][s], SPR[2][s], MASTHEAD], { stroke: col('shrouds', S.slate500), strokeWidth: sw('shrouds', lw(1.5, 1)) })}
-          <path d={[[CHAIN[s], SPR[0][s]], [SPR[0][s], SPR[1][s]], [SPR[1][s], SPR[2][s]]].map(([a, t]) => { const [x1, y1] = P(a), [x2, y2] = P([180, 333, t[2]]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('shrouds', S.slate500)} strokeWidth={sw('shrouds', lw(1.1, 0.8))} fill="none" />
+          {path3([CHAIN[s], ...SPR.map((p) => p[s]), SHROUD_TOP], { stroke: col('shrouds', S.slate500), strokeWidth: sw('shrouds', lw(1.5, 1)) })}
+          <path d={[[CHAIN[s], SPR[0][s]], ...SPR.slice(0, -1).map((p, k) => [p[s], SPR[k + 1][s]])].map(([a, t]) => { const [x1, y1] = P(a), [x2, y2] = P([180, 333, t[2]]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('shrouds', S.slate500)} strokeWidth={sw('shrouds', lw(1.1, 0.8))} fill="none" />
         </g>
       )))}
     </g> },
@@ -371,24 +433,30 @@ export default function Yacht3D({
       {pt('mainsail', REEFS.map((z, i) => line3([182, 334, z], leechAt(z), { key: 'rf' + i, stroke: col('mainsail', '#8b97a6'), strokeWidth: lw(1.4, 1), strokeDasharray: '1 7' })))}
     </g> },
     { at: lerp(BOOM0, BOOM1, 0.5), el: <g key="boom">
-      {pt('vang', line3([180, 342, 6], lerp(BOOM0, BOOM1, 0.22), { stroke: col('vang', S.charcoal), strokeWidth: sw('vang', lw(3.5, 1.6)) }))}
-      {pt('boom', spar(BOOM0, BOOM1, lw(9, 2), lw(6, 1.5), on('boom') ? accent : '#2a2f3a'))}
-      {pt('mainsheet', [-4, 0, 4].map((d) => <g key={'ms' + d}>{line3([BOOM1[0] + d * 0.4, BOOM1[1] - 8 + d, BOOM1[2] - 2], [226 + d * 0.5, 655, SOLE + 8], { stroke: col('mainsheet', S.charcoal), strokeWidth: sw('mainsheet', lw(1.1, 0.8)) })}</g>))}
-      {pt('mainsheet', box('msb', 222, 643, 230, 653, BOOM1[2] - 7, BOOM1[2] - 2, col('mainsheet', '#4b5563'), 'none'))}
+      {pt('vang', line3([180, 342, foot + 6], lerp(BOOM0, BOOM1, 0.22), { stroke: col('vang', S.charcoal), strokeWidth: sw('vang', lw(3.5, 1.6)) }))}
+      {pt('boom', spar(BOOM0, BOOM1, lw(KEEL ? 7 : 9, 2), lw(KEEL ? 5 : 6, 1.5), on('boom') ? accent : '#2a2f3a'))}
+      {/* mainsheet: end-boom to the cockpit traveller; mid-boom on the keelboat */}
+      {(() => {
+        const at = KEEL ? lerp(BOOM0, BOOM1, 0.62) : BOOM1, foot3 = KEEL ? [192, 560, SOLE + 6] : CRUISER ? [222, 655, SOLE + 8] : [226, 655, SOLE + 8]
+        return <>
+          {pt('mainsheet', [-4, 0, 4].map((d) => <g key={'ms' + d}>{line3([at[0] + d * 0.4, at[1] - 8 + d, at[2] - 2], [foot3[0] + d * 0.5, foot3[1], foot3[2]], { stroke: col('mainsheet', S.charcoal), strokeWidth: sw('mainsheet', lw(1.1, 0.8)) })}</g>))}
+          {pt('mainsheet', box('msb', at[0] - 4, at[1] + 3, at[0] + 4, at[1] + 13, at[2] - 7, at[2] - 2, col('mainsheet', '#4b5563'), 'none'))}
+        </>
+      })()}
     </g> },
-    { at: lerp(MASTHEAD, [180, 796, 2], 0.5), el: <g key="bs">{pt('backstay', line3(MASTHEAD, [180, 796, 2], { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(2, 1.2)) }))}</g> },
+    { at: lerp(MASTHEAD, BACKSTAY_LOW, 0.5), el: <g key="bs">{pt('backstay', line3(MASTHEAD, BACKSTAY_LOW, { stroke: col('backstay', S.slate500), strokeWidth: sw('backstay', lw(2, 1.2)) }))}</g> },
     // Windward (port) runner is on and tight; the leeward one is eased forward and slack.
-    { at: lerp(INNER_TOP, RUNNER_DECK[0], 0.5), el: <g key="rp">{pt('runner', line3(INNER_TOP, RUNNER_DECK[0], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.6, 1.1)) }))}</g> },
-    { at: [250, 500, H * 0.3], el: <g key="rs">{pt('runner', path3([...seg((t) => quad(INNER_TOP, [262, 470, H * 0.28], [264, 600, 26], t), 10, false), RUNNER_DECK[1]], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.3, 0.9)), opacity: on('runner') ? 1 : 0.75 }))}</g> },
-  ].map((g) => ({ ...g, d: P(g.at)[2] })).sort((a, b) => b.d - a.d)
+    OCEAN && { at: lerp(INNER_TOP, RUNNER_DECK[0], 0.5), el: <g key="rp">{pt('runner', line3(INNER_TOP, RUNNER_DECK[0], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.6, 1.1)) }))}</g> },
+    OCEAN && { at: [250, 500, H * 0.3], el: <g key="rs">{pt('runner', path3([...seg((t) => quad(INNER_TOP, [262, 470, H * 0.28], [264, 600, 26], t), 10, false), RUNNER_DECK[1]], { stroke: col('runner', '#475569'), strokeWidth: sw('runner', lw(1.3, 0.9)), opacity: on('runner') ? 1 : 0.75 }))}</g> },
+  ].filter(Boolean).map((g) => ({ ...g, d: P(g.at)[2] })).sort((a, b) => b.d - a.d)
 
   const btn = 'soft rounded-lg px-2.5 py-1 text-[0.75rem] font-bold'
   return (
     <div className={'select-none ' + className}>
       <div className="y3d-box" ref={boxRef}>
-      <svg ref={svgRef} viewBox={vb.map((v) => v.toFixed(1)).join(' ')} role="img" aria-label={title} onPointerDown={press} onPointerMove={move}
+      <svg ref={svgRef} viewBox={vb.map((v) => v.toFixed(1)).join(' ')} role="img" aria-label={title} onPointerDown={preview ? undefined : press} onPointerMove={move}
         onPointerUp={release} onPointerLeave={() => setHov(null)} onClick={click}
-        style={{ touchAction: 'none', cursor: drag.current && moved.current ? 'grabbing' : hov ? 'pointer' : 'grab', overflow: 'visible' }} className="y3d w-full h-full block">
+        style={preview ? { overflow: 'visible', pointerEvents: 'none' } : { touchAction: 'none', cursor: drag.current && moved.current ? 'grabbing' : hov ? 'pointer' : 'grab', overflow: 'visible' }} className="y3d w-full h-full block">
         <g id={uid + 'scene'}>
         {/* nautical theme: a chart compass rose lying on the water, centred where the boat turns */}
         {NAUT && (() => {
@@ -411,12 +479,20 @@ export default function Yacht3D({
             </g>
           )
         })()}
-        {/* underwater: fin keel with bulb and twin rudders, seen through the water */}
+        {/* underwater: fin keel with bulb and rudder(s), seen through the water */}
         <g opacity=".55" pointerEvents="none">
-          {[132, 228].map((x) => poly3([[x, 738, -FB], [x, 772, -FB], [x, 766, -124], [x, 746, -124]], { key: 'rd' + x, fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 }))}
-          {poly3([[180, 392, -FB], [180, 470, -FB], [180, 456, -170], [180, 426, -170]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
-          {poly3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * Math.PI; return [180, 440 + 66 * Math.cos(a), -178 + 11 * Math.sin(a)] }), { fill: '#4a6087', stroke: '#3a4d70', strokeWidth: 1 })}
-          {poly3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * Math.PI; return [180 + 11 * Math.sin(a), 440 + 66 * Math.cos(a), -178] }), { fill: '#4a6087', opacity: 0.7 })}
+          {OCEAN && [132, 228].map((x) => poly3([[x, 738, -FB], [x, 772, -FB], [x, 766, -124], [x, 746, -124]], { key: 'rd' + x, fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 }))}
+          {CRUISER && poly3([[180, 728, -FB], [180, 768, -FB], [180, 762, -124], [180, 738, -124]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+          {KEEL && poly3([[180, 800, -FB], [180, 822, -FB + 4], [180, 818, -104], [180, 800, -100]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+          {(() => {
+            const [y0, y1, d, bl, br, yA, yB] = OCEAN ? [392, 470, -170, 66, 11, 456, 426] : CRUISER ? [400, 480, -132, 50, 10, 466, 436] : [410, 478, -116, 40, 8, 466, 440]
+            const yc = (y0 + y1) / 2 + (OCEAN ? 9 : 4), zb = d - (OCEAN ? 8 : 6)
+            return <>
+              {poly3([[180, y0, -FB], [180, y1, -FB], [180, yA, d], [180, yB, d]], { fill: '#5d7396', stroke: '#41557a', strokeWidth: 1 })}
+              {poly3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * Math.PI; return [180, yc + bl * Math.cos(a), zb + br * Math.sin(a)] }), { fill: '#4a6087', stroke: '#3a4d70', strokeWidth: 1 })}
+              {poly3(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 2 * Math.PI; return [180 + br * Math.sin(a), yc + bl * Math.cos(a), zb] }), { fill: '#4a6087', opacity: 0.7 })}
+            </>
+          })()}
         </g>
         {/* water */}
         {poly3(Array.from({ length: 48 }, (_, i) => [180 + 190 * Math.cos((i / 48) * 2 * Math.PI), 450 + 440 * Math.sin((i / 48) * 2 * Math.PI), -FB]), { fill: S.sea, opacity: NAUT ? 0.55 : 0.8, stroke: '#b9cfdc', strokeWidth: 1.5 })}
@@ -424,15 +500,16 @@ export default function Yacht3D({
 
         {/* hull sides */}
         {pt('topsides', sides.map((f, i) => <polygon key={i} points={f.sp.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}
-          fill={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} stroke={on('topsides') ? shade(accent, f.k) : shade('#2b3a5c', f.k)} strokeWidth="0.8" />))}
+          fill={on('topsides') ? shade(accent, f.k) : shade(G.hull, f.k)} stroke={on('topsides') ? shade(accent, f.k) : shade(G.hull, f.k)} strokeWidth="0.8" />))}
         {/* boot stripe just above the waterline, on the visible hull faces only */}
-        <path d={stripe} stroke={S.red} strokeWidth={lw(3, 1.4)} opacity=".9" fill="none" strokeLinecap="round" />
+        <path d={stripe} stroke={G.boot} strokeWidth={lw(3, 1.4)} opacity=".9" fill="none" strokeLinecap="round" />
         {/* sheer highlight */}
-        <path d={sheer} stroke="#8ea0c0" strokeWidth={lw(1, 0.6)} fill="none" />
+        <path d={sheer} stroke={G.sheer} strokeWidth={lw(OCEAN ? 1 : 3, OCEAN ? 0.6 : 1.2)} fill="none" />
 
         {/* deck */}
         {poly3(deck, { fill: S.deck, stroke: S.charcoal, strokeWidth: 2 })}
         {Object.entries(ZONES).map(([id, z]) => { const el = poly3(z.map(([x, y]) => [x, y, 0.5]), { key: id, fill: accent, opacity: id === 'port' || id === 'starboard' ? 0.25 : 0.38 }); parts[id] = [el]; return on(id) && el })}
+        {OCEAN && <>
         {/* cockpit well (sole below deck) with coamings; snake pit; doghouse with the companionway in its aft face */}
         {pt('cockpit', well('ckw', 104, 520, 256, 730, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2'))}
         {pt('cockpit', [96, 256].map((x) => box('coam' + x, x, 520, x + 8, 722, 0, 6, on('cockpit') ? shade(accent, 0.3) : '#efe8dc')))}
@@ -520,13 +597,138 @@ export default function Yacht3D({
         {/* bowsprit with bobstay */}
         {pt('bowsprit', <g>{spar([180, 74, 6], [180, 18, 9], lw(6, 1.6), lw(4, 1.2), on('bowsprit') ? accent : '#3f4654')}{line3([180, 20, 8], [180, 80, -36], { stroke: col('bowsprit', S.slate500), strokeWidth: lw(1.4, 0.9) })}</g>)}
 
+        </>}
+        {CRUISER && <>
+          {/* cockpit well and coamings */}
+          {pt('cockpit', well('ckw', 104, 530, 256, 735, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2'))}
+          {pt('cockpit', [94, 256].map((x) => box('coam' + x, x, 530, x + 10, 700, 0, 9, on('cockpit') ? shade(accent, 0.3) : '#efe8dc')))}
+          {/* forehatch on the foredeck; coachroof with windows, a small deck hatch and the companionway in its aft face */}
+          {pt('mainhatch', box('hatch', 162, 198, 198, 232, 0, 4, col('mainhatch', '#cfd6de')))}
+          {prism('cabin', rect(148, 250, 212, 522, 0), rect(153, 262, 207, 520, 18), '#f4efe4')}
+          {[[300, 360], [384, 470]].flatMap(([a, b]) => [
+            [[150.6, b, 13], [150.6, a, 13], [150.6, a, 7], [150.6, b, 7]],
+            [[209.4, a, 13], [209.4, b, 13], [209.4, b, 7], [209.4, a, 7]],
+          ]).map((q, i) => area(q.map(P)) < 0 && poly3(q, { key: 'win' + i, fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }))}
+          {box('dh', 162, 280, 198, 306, 18, 20.5, '#cfd6de')}
+          {pt('companionway', area([[168, 522.5, 1], [192, 522.5, 1], [192, 522.5, 15], [168, 522.5, 15]].map(P)) < 0 && poly3([[168, 522.5, 1], [192, 522.5, 1], [192, 522.5, 15], [168, 522.5, 15]], { fill: on('companionway') ? accent : '#2a2f3a', stroke: S.charcoal, strokeWidth: 1 }))}
+          {pt('companionway', box('comp', 166, 490, 194, 521, 18, 20.5, col('companionway', '#cfd6de')))}
+          {/* halyards run aft along the coachroof to clutches and winches either side of the sprayhood */}
+          {[0, 1, 2].map((i) => [-1, 1].map((s) => path3([[180 + s * 5, 342, foot + 3], [180 + s * (10 + i * 3), 380, foot + 0.6], [180 + s * (12 + i * 4), 436, foot + 0.6]], { key: 'hy' + i + s, stroke: ['#dc2626', '#2563eb', '#ca8a04'][i], strokeWidth: lw(1.1, 0.7), opacity: 0.85 })))}
+          {pt('halyardwinch', [[155, 175], [185, 205]].map(([a, b], k) => box('cl' + k, a, 436, b, 448, foot, foot + 4, col('halyardwinch', '#3f4654'), S.charcoal)))}
+          {pt('halyardwinch', [162, 198].map((x) => winch('hw' + x, x, 466, 7, col('halyardwinch', '#a3adb8'), foot)))}
+          {/* sprayhood over the companionway: canvas hood on a folding frame, with a clear window */}
+          {pt('sprayhood', <g>
+            {poly3([[146, 470, foot], [152, 510, foot + 30], [152, 510, foot]], { fill: col('sprayhood', '#34506f'), stroke: '#1f3b63', strokeWidth: 1 })}
+            {poly3([[214, 470, foot], [208, 510, foot + 30], [208, 510, foot]], { fill: col('sprayhood', '#34506f'), stroke: '#1f3b63', strokeWidth: 1 })}
+            {poly3([[146, 470, foot], [214, 470, foot], [208, 510, foot + 30], [152, 510, foot + 30]], { fill: col('sprayhood', '#3d5a80'), stroke: '#1f3b63', strokeWidth: 1.2, strokeLinejoin: 'round' })}
+            {poly3([[156, 477, foot + 5], [204, 477, foot + 5], [201, 495, foot + 18], [159, 495, foot + 18]], { fill: '#bcd0e0', opacity: 0.85 })}
+            {line3([152, 510, foot + 30], [208, 510, foot + 30], { stroke: '#94a3b8', strokeWidth: lw(2, 1) })}
+          </g>)}
+          {/* jackstays, D-rings */}
+          {pt('jackstays', [[[98, 724, 1], [90, 450, 1], [96, 330, 1], [126, 176, 1]], [[262, 724, 1], [270, 450, 1], [264, 330, 1], [234, 176, 1]]].map((l, k) => <g key={'js' + k}>
+            {path3(l, { stroke: col('jackstays', '#d97706'), strokeWidth: sw('jackstays', lw(3, 1.6)), opacity: on('jackstays') ? 1 : 0.8 })}
+            {[l[0], l[l.length - 1]].map((p, i) => poly3(circle3(p[0], p[1], 1.5, 4, 8), { key: i, fill: 'none', stroke: S.charcoal, strokeWidth: 1.5 }))}
+          </g>))}
+          {pt('drings', showDrings && [[140, 486], [220, 486], [110, 712], [250, 712]].map(([x, y], i) => <g key={i}>{poly3(circle3(x, y, 1, 7, 12), { fill: 'none', stroke: '#B45309', strokeWidth: 2.5 })}</g>))}
+          {/* genoa tracks and cars on the side decks */}
+          {[[86, 86], [274, 274]].map(([a, b], k) => line3([a, 430, 1], [b, 516, 1], { key: 'tr' + k, stroke: S.slate500, strokeWidth: lw(3, 1.3) }))}
+          {pt('cars', [[86, 470], [274, 470]].map(([x, y], k) => <g key={'car' + k}>{box('car' + k, x - 5, y - 8, x + 5, y + 8, 0, 6, col('cars', '#334155'), S.charcoal)}{cyl('cs' + k, x, y, 3, 3, col('cars', '#9aa5b1'), 6)}</g>))}
+          {CHAIN.map(([x, y], k) => box('cp' + k, x - 3, y - 5, x + 3, y + 5, 0, 4, '#64748b'))}
+          {cyl('mcol', 180, 332, 8, 3, '#475569', foot)}
+          {/* primaries on the coamings; traveller across the cockpit */}
+          {pt('primary', [99, 261].map((x) => winch('pw' + x, x, 592, 12, col('primary', '#a3adb8'), 9, true)))}
+          {pt('traveller', box('trk', 116, 651, 244, 659, SOLE, SOLE + 2, col('traveller', '#475569'), 'none'))}
+          {pt('traveller', box('tcar', 215, 648, 229, 662, SOLE + 2, SOLE + 7, col('traveller', S.charcoal), 'none'))}
+          {/* one big wheel on a pedestal, compass on top */}
+          {(() => {
+            const y = 712, z = 36, R = 30, ring = vcircle3(180, y, z, R, 32)
+            const spokes = [0, 60, 120].map((a) => { const r = (a * Math.PI) / 180, d = [R * Math.cos(r), R * Math.sin(r)]; const [x1, y1] = P([180 + d[0], y, z + d[1]]), [x2, y2] = P([180 - d[0], y, z - d[1]]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')
+            return <g>
+              {pt('helm', box('bin', 173, 694, 187, 706, SOLE, z, col('helm', '#4b5563')))}
+              {pt('helm', cyl('cmp', 180, 700, 6, 4, '#1f2937', z))}
+              {pt('helm', line3([180, 706, z], [180, y, z], { stroke: S.charcoal, strokeWidth: 3 }))}
+              {pt('helm', <path d={spokes} stroke={col('helm', '#4b5563')} strokeWidth="1.6" />)}
+              {pt('helm', path3([...ring, ring[0]], { stroke: col('helm', S.charcoal), strokeWidth: sw('helm', lw(3.4, 1.6)) }))}
+              {pt('helm', path3([...vcircle3(180, y, z, R - 1.5, 32), vcircle3(180, y, z, R - 1.5, 32)[0]], { stroke: '#94a3b8', strokeWidth: 1 }))}
+            </g>
+          })()}
+          {/* stern gear: life raft canister, EPIRB, lifebuoy, danbuoy */}
+          {pt('liferaft', <g>{box('raft', 112, 752, 140, 782, 0, 12, col('liferaft', '#f4f1ea'))}{line3([112, 767, 12], [140, 767, 12], { stroke: col('liferaft', '#334155'), strokeWidth: 1.6 })}</g>)}
+          {pt('epirb', box('epirb', 92, 724, 104, 740, 0, 16, col('epirb', '#FACC15')))}
+          {pt('lifebuoy', path3(Array.from({ length: 15 }, (_, i) => { const a = ((120 + (i / 14) * 300) * Math.PI) / 180; return [225 + 10 * Math.cos(a), 794, 26 + 10 * Math.sin(a)] }), { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5.5), strokeLinecap: 'butt' }))}
+          {pt('danbuoy', cyl('dbt', 262, 776, 3.5, 22, col('danbuoy', '#EA580C'), 0))}
+          {pt('danbuoy', line3([262, 776, 0], [262, 776, 66], { stroke: col('danbuoy', S.charcoal), strokeWidth: sw('danbuoy', 2.5) }))}
+          {pt('danbuoy', poly3([[262, 776, 66], [262, 776, 52], [280, 776, 59]], { fill: col('danbuoy', '#EA580C') }))}
+          {/* swim platform at the transom, with a boarding ladder */}
+          {pt('swimplatform', <g>
+            {box('swp', 100, 800, 260, 830, -FB + 10, -FB + 14, col('swimplatform', '#c8a777'), '#8a6d45')}
+            {[172, 188].map((x) => line3([x, 830, -FB + 14], [x, 838, -FB - 26], { key: 'lad' + x, stroke: col('swimplatform', '#94a3b8'), strokeWidth: lw(2, 1) }))}
+            {[-FB + 2, -FB - 10, -FB - 22].map((z, i) => line3([172, 831 + (i + 1) * 2, z], [188, 831 + (i + 1) * 2, z], { key: 'rung' + i, stroke: '#94a3b8', strokeWidth: lw(1.6, 0.9) }))}
+          </g>)}
+          {/* stanchions, guard wires, pulpit, and a pushpit with a gate to the swim platform */}
+          {pt('stanchions', <path d={[...stL, ...stR].map(([x, y]) => { const [x1, y1] = P([x, y, 0]), [x2, y2] = P([x, y, SH]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('stanchions', S.charcoal)} strokeWidth={sw('stanchions', lw(1.8, 1))} strokeLinecap="round" />)}
+          {pt('guardwire', [[[150, 122], stL, [92, 772]], [[210, 122], stR, [268, 772]]].map(([a, side, b], k) => [SH, SH * 0.5].map((z) => path3([[...a, z], ...side.map(([x, y]) => [x, y, z]), [...b, z]], { key: 'gw' + k + z, stroke: col('guardwire', S.slate500), strokeWidth: sw('guardwire', lw(z === SH ? 1.5 : 1.1, 0.8)) }))))}
+          {pt('pulpit', <g>
+            {[SH, SH * 0.5].map((z) => path3(seg((t) => quad([150, 122, z], [180, 66, z + 6], [210, 122, z], t), 10, false), { key: z, stroke: col('pulpit', rail), strokeWidth: sw('pulpit', z === SH ? 3 : 2) }))}
+            <path d={[[150, 122, SH], [210, 122, SH], [180, 92, SH + 4]].map(([x, y, z]) => { const [x1, y1] = P([x, y, 0]), [x2, y2] = P([x, y, z]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('pulpit', rail)} strokeWidth={sw('pulpit', 2.5)} strokeLinecap="round" />
+          </g>)}
+          {pt('pushpit', <g>
+            {[[[92, 772], [100, 792], [158, 792]], [[202, 792], [260, 792], [268, 772]]].map((half, k) => [SH, SH * 0.5].map((z) => path3(half.map(([x, y]) => [x, y, z]), { key: 'pp' + k + z, stroke: col('pushpit', rail), strokeWidth: sw('pushpit', z === SH ? 3 : 2) })))}
+            <path d={[[92, 772], [100, 792], [158, 792], [202, 792], [260, 792], [268, 772]].map(([x, y]) => { const [x1, y1] = P([x, y, 0]), [x2, y2] = P([x, y, SH]); return `M${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}` }).join('')} stroke={col('pushpit', rail)} strokeWidth={sw('pushpit', 2.5)} strokeLinecap="round" />
+          </g>)}
+          {/* bow: roller-furler drum, furling line led aft, anchor on the bow roller */}
+          {pt('anchor', <g>
+            {box('roll', 175, 44, 185, 80, 0, 6, col('anchor', '#9aa5b1'))}
+            {line3([180, 48, 3], [180, 44, -22], { stroke: col('anchor', S.charcoal), strokeWidth: lw(3, 1.4) })}
+            {poly3([[168, 42, -28], [192, 42, -28], [180, 46, -16]], { fill: col('anchor', '#64748b'), stroke: S.charcoal, strokeWidth: 1 })}
+          </g>)}
+          {path3([[174, 84, 3], [128, 140, 2], [84, 300, 2], [80, 520, 2], [92, 560, 8]], { stroke: '#1f3b63', strokeWidth: lw(1, 0.7), opacity: 0.6 })}
+          {pt('furler', cyl('furl', 180, 82, 6, 12, col('furler', '#9aa5b1'), 0))}
+        </>}
+        {KEEL && <>
+          {/* long open cockpit with low coamings; small cuddy forward with a sliding hatch */}
+          {pt('cockpit', well('ckw', 106, 450, 254, 772, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2'))}
+          {pt('cockpit', [98, 254].map((x) => box('coam' + x, x, 450, x + 8, 740, 0, 6, on('cockpit') ? shade(accent, 0.3) : '#efe8dc')))}
+          {prism('cuddy', rect(150, 250, 210, 432, 0), rect(156, 262, 204, 430, 12), '#f4efe4')}
+          {[[300, 360], [372, 414]].flatMap(([a, b]) => [
+            [[152.6, b, 9], [152.6, a, 9], [152.6, a, 5], [152.6, b, 5]],
+            [[207.4, a, 9], [207.4, b, 9], [207.4, b, 5], [207.4, a, 5]],
+          ]).map((q, i) => area(q.map(P)) < 0 && poly3(q, { key: 'win' + i, fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }))}
+          {pt('companionway', area([[170, 432.5, 1], [190, 432.5, 1], [190, 432.5, 10], [170, 432.5, 10]].map(P)) < 0 && poly3([[170, 432.5, 1], [190, 432.5, 1], [190, 432.5, 10], [170, 432.5, 10]], { fill: on('companionway') ? accent : '#2a2f3a', stroke: S.charcoal, strokeWidth: 1 }))}
+          {pt('companionway', box('comp', 168, 404, 192, 431, 12, 14.5, col('companionway', '#cfd6de')))}
+          {cyl('mcol', 180, 332, 6, 2, '#475569', foot)}
+          {CHAIN.map(([x, y], k) => box('cp' + k, x - 2.5, y - 4, x + 2.5, y + 4, 0, 3, '#64748b'))}
+          {/* jib tracks and cars; jib winches on the coamings */}
+          {[102, 258].map((x, k) => line3([x, 326, 1], [x, 378, 1], { key: 'tr' + k, stroke: S.slate500, strokeWidth: lw(2.4, 1.1) }))}
+          {pt('cars', [[102, 350], [258, 350]].map(([x, y], k) => <g key={'car' + k}>{box('car' + k, x - 4, y - 6, x + 4, y + 6, 0, 5, col('cars', '#334155'), S.charcoal)}</g>))}
+          {pt('primary', [102, 258].map((x) => winch('pw' + x, x, 520, 8, col('primary', '#a3adb8'), 6, true)))}
+          {/* traveller across the cockpit floor (mid-boom sheeting) */}
+          {pt('traveller', box('trk', 114, 556, 246, 564, SOLE, SOLE + 2, col('traveller', '#475569'), 'none'))}
+          {pt('traveller', box('tcar', 186, 553, 198, 567, SOLE + 2, SOLE + 6, col('traveller', S.charcoal), 'none'))}
+          {/* transom-hung rudder and the tiller with its extension */}
+          {poly3([[180, 800, 4], [180, 816, 0], [180, 820, -FB], [180, 800, -FB]], { fill: '#334155', stroke: S.charcoal, strokeWidth: 1 })}
+          {pt('tiller', <g>
+            {box('rh', 176, 794, 184, 806, -2, 8, col('tiller', '#334155'))}
+            {spar([180, 800, 8], [180, 640, 16], lw(5, 1.6), lw(3.5, 1.2), on('tiller') ? accent : '#8a5a2b')}
+            {line3([180, 642, 16], [150, 600, 22], { stroke: col('tiller', '#1f2937'), strokeWidth: sw('tiller', lw(1.6, 1)) })}
+          </g>)}
+          {/* outboard on a bracket on the port quarter */}
+          {pt('outboard', <g>
+            {box('obb', 110, 800, 126, 806, -10, 4, '#64748b')}
+            {box('obl', 114, 810, 122, 818, -FB - 22, -4, col('outboard', '#4b5563'))}
+            {box('obh', 108, 806, 128, 824, -4, 18, col('outboard', '#2d3748'))}
+          </g>)}
+          {pt('lifebuoy', path3(Array.from({ length: 15 }, (_, i) => { const a = ((120 + (i / 14) * 300) * Math.PI) / 180; return [228 + 9 * Math.cos(a), 772, 12 + 9 * Math.sin(a)] }), { stroke: col('lifebuoy', '#EA580C'), strokeWidth: sw('lifebuoy', 5), strokeLinecap: 'butt' }))}
+          {box('stem', 176, 80, 184, 92, 0, 4, '#9aa5b1')}
+        </>}
+
         {/* rig: stays, mast, spreaders, sails, boom, sorted far to near */}
         {rig.map((g) => g.el)}
 
         {/* orientation words (hidden while the same word is shown as the highlighted part's name tag) */}
-        {!(highlight.length === 1 && highlight[0] === 'port') && (!sideOn || nearPort) && label(sideOn ? [30, 620, -FB - 34] : LP, 'PORT', 'port')}
-        {!(highlight.length === 1 && highlight[0] === 'starboard') && (!sideOn || !nearPort) && label(sideOn ? [330, 620, -FB - 34] : LS, 'STARBOARD', 'starboard')}
-        {!(highlight.length === 1 && highlight[0] === 'bow') && label([180, -14, 0], 'BOW', 'bow')}
+        {!preview && !(highlight.length === 1 && highlight[0] === 'port') && (!sideOn || nearPort) && label(sideOn ? [30, 620, -FB - 34] : LP, 'PORT', 'port')}
+        {!preview && !(highlight.length === 1 && highlight[0] === 'starboard') && (!sideOn || !nearPort) && label(sideOn ? [330, 620, -FB - 34] : LS, 'STARBOARD', 'starboard')}
+        {!preview && !(highlight.length === 1 && highlight[0] === 'bow') && label([180, -14, 0], 'BOW', 'bow')}
         </g>
 
         {/* the hovered, pressed or answered part, redrawn on top: slightly enlarged with a coloured outline */}
@@ -635,13 +837,13 @@ export default function Yacht3D({
         })()}
       </svg>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
+      {!preview && <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1">
         <button className={btn} onClick={() => setTarget([yaw + 45, pitch])} aria-label="Turn left">⟲</button>
         <button className={btn} onClick={() => setTarget([yaw - 45, pitch])} aria-label="Turn right">⟳</button>
         <button className={btn} onClick={() => setTarget(initialView)}>3D view</button>
         <button className={btn} onClick={() => setTarget([0, 88])}>Top view</button>
         <span className="text-[0.6875rem] text-muted ml-1">Drag the boat to turn it</span>
-      </div>
+      </div>}
     </div>
   )
 }

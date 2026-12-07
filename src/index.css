@@ -126,3 +126,6 @@ html.hs-freeze *, html.hs-freeze *::before, html.hs-freeze *::after { animation-
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   .draw { stroke-dasharray: none; }
 }
+
+/* boat picker previews: the 3D boat fills its card, no controls */
+.boat-prev .y3d-box { aspect-ratio: auto; height: 100%; }

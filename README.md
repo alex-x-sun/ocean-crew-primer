@@ -75,7 +75,7 @@ Bug reports, translations, new lessons and boat types are welcome too. See [CONT
 
 New: **Why a Boat Sails**, a 15-minute module on the physics of sailing for complete beginners: the sail as a wing (lift and drag, with live airflow), apparent wind, points of sail and the no-go zone, the keel as an underwater wing, and heel and balance. Each idea comes with one guided interaction.
 
-On the way: a boat-type picker (ocean racer, cruising sloop, small keelboat).
+New: **pick your boat**. Choose an ocean racer, a 40-foot cruising yacht or a 22-foot keelboat on the home page (or switch any time from the top bar). The 3D boat, the deck plan, the part names and the drills follow your choice, and the app never asks you to find a part your boat does not have. Profiles live in `src/boats.js`.
 
 ## Licence
 
