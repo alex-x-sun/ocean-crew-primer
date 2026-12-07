@@ -10,7 +10,7 @@ pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type(
 await pg.goto('http://localhost:4173/#/l/1.1/1'); await pg.waitForTimeout(400)
 const ids = await pg.$$eval('nav button[class*="w-full"]', (bs) => bs.map((b) => b.textContent))
 console.log('outline entries', ids.length)
-const lessons = ['1.1','1.2','1.3','2.1','2.2','2.3','3.1','3.2','3.3','3.4','4.1','4.2','4.3','5.1','5.2','6.1','6.2','6.3','capstone']
+const lessons = ['lang.1','1.1','lang.3','lang.4','ph.1','ph.3','ph.2','ph.4','1.2','1.3','6.1','3.1','3.2','capstone','2.2','2.3','3.3','3.4','5.1','5.2','knots','6.3','6.2','4.1','4.2','4.3']
 for (const id of lessons) {
   await pg.goto(`http://localhost:4173/#/l/${id}/1`); await pg.waitForTimeout(250)
   const n = await pg.$$eval('main button.flex-1', (x) => x.length)

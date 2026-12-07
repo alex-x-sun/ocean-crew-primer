@@ -51,11 +51,11 @@ function SearchDemo() {
 }
 
 const m6 = {
-  id: 'm6', num: 6, title: 'Emergencies & Man Overboard', levels: ['L1', 'L2', 'L3'], minutes: 15,
+  id: 'm6', num: 6, title: 'Emergencies & Man Overboard', minutes: 15,
   goal: 'Lock in the first-10-second instincts and the fatal-mistake red lines for MOB, fire, flood and abandonment.',
   lessons: [
     {
-      id: '6.1', get title() { return getBoat() === 'dinghy' ? 'Man Overboard: First 10 Seconds & Sailing Back' : 'Man Overboard: First 10 Seconds & Deck vs Below' }, levels: ['L1'], minutes: 6, guideRef: 'Spread 7 · page 14',
+      id: '6.1', get title() { return getBoat() === 'dinghy' ? 'Man Overboard: First 10 Seconds & Sailing Back' : 'Man Overboard: First 10 Seconds & Deck vs Below' }, minutes: 6,
       steps: [
         { kind: 'intuition', title: (b) => (b === 'dinghy' ? 'Shout · Slow down · Sail back' : 'Raise the alert · Stop the boat · Locate the casualty'), body: (b) => (b === 'dinghy' ? <>
           <p className="text-[0.9375rem] leading-relaxed">If your crew falls out, every second you keep sailing the gap grows. There’s no engine and nobody below: the helm does everything. <b>Shout, keep looking at them, let the sheets fly</b> to slow down, then <b>sail back</b> on a set pattern and pick them up on the windward side.</p>
@@ -84,7 +84,7 @@ const m6 = {
       ],
     },
     {
-      id: '6.2', title: 'MOB Under Spinnaker & Search Patterns', levels: ['L3'], minutes: 4, l3: true, guideRef: 'Spread 7 · page 14',
+      id: '6.2', title: 'MOB Under Spinnaker & Search Patterns', minutes: 4,
       steps: [
         { kind: 'intuition', title: 'Under kite you’re racing AWAY from the casualty', body: <>
           <Bullets items={['Preferred: blow the tack line (the kite flies like a flag, the boat slows) and do a swift, controlled letterbox drop. Note your heading for the reciprocal.', 'Extreme conditions: the Skipper may order the kite DITCHED — lines dumped or cut in a strict order.', 'Extra lines in use: be doubly sure none are in the water before starting the engine; release the foreguy.']} />
@@ -105,7 +105,7 @@ const m6 = {
       ],
     },
     {
-      id: '6.3', title: 'Fire, Flood, Helicopter & Liferaft Red Lines', levels: ['L1', 'L2'], minutes: 5, guideRef: 'Spread 7 · page 15',
+      id: '6.3', title: 'Fire, Flood, Helicopter & Liferaft Red Lines', minutes: 5,
       steps: [
         { kind: 'intuition', title: 'Fire needs oxygen, fuel and heat', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Remove any one and the fire dies. Gas, diesel, oil and solvents are all aboard — so <b>prevention</b> first: gas off at the stop-cock <i>and</i> the cooker, no smoking below, report any gas smell or alarm.</p>

@@ -33,7 +33,7 @@ Where things live:
 | --- | --- |
 | App name, wording and links | `src/brand.js` |
 | Which modules and lessons exist, and their order | `src/content/course.js` |
-| Lesson text, questions and interactions | `src/lessons/m1.jsx` … `m6.jsx`, `capstone.jsx` |
+| Lesson text, questions and interactions | `src/lessons/basics.jsx`, `m1.jsx` … `m6.jsx`, `physics.jsx`, `capstone.jsx` |
 | Figure and walkthrough pins for each step | `src/content/stage.jsx` |
 | Reusable diagrams (3D yacht, sails, knots, rules) | `src/shared/diagrams/` |
 | Shared widgets (multiple choice, sorter, matcher…) | `src/components/ui.jsx` |

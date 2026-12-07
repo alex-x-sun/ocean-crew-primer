@@ -123,11 +123,11 @@ const GOAL = {
 }
 
 const m4 = {
-  id: 'm4', num: 4, get title() { return TITLE[life()] }, levels: ['L2'], minutes: 10,
+  id: 'm4', num: 4, get title() { return TITLE[life()] }, minutes: 10,
   get goal() { return GOAL[life()] },
   lessons: [
     {
-      id: '4.1', get title() { return { ocean: 'Watches, Mother Watch & Hot Bunking', passage: 'Night Watches, Cooking & Sleeping Aboard', day: 'Before You Go & After You Land' }[life()] }, levels: ['L2'], minutes: 4, guideRef: 'Spread 6 · page 12',
+      id: '4.1', get title() { return { ocean: 'Watches, Mother Watch & Hot Bunking', passage: 'Night Watches, Cooking & Sleeping Aboard', day: 'Before You Go & After You Land' }[life()] }, minutes: 4,
       steps: [
         { kind: 'intuition', title: (b) => ({ ocean: 'Racing 24 hours a day', passage: 'Sailing through the night', day: 'A day in three parts' }[life(b)]), body: (b) => ({
           ocean: <>
@@ -170,7 +170,7 @@ const m4 = {
       ],
     },
     {
-      id: '4.2', get title() { return life() === 'day' ? '“Tell the Helm?” Rapid-Fire Drill' : '“Wake the Skipper?” Rapid-Fire Drill' }, levels: ['L2'], minutes: 3, guideRef: 'Spread 6 · page 12',
+      id: '4.2', get title() { return life() === 'day' ? '“Tell the Helm?” Rapid-Fire Drill' : '“Wake the Skipper?” Rapid-Fire Drill' }, minutes: 3,
       steps: [
         { kind: 'intuition', title: 'If in doubt, SHOUT!', body: (b) => (life(b) === 'day' ? <>
           <p className="text-[0.9375rem] leading-relaxed">On a small boat the helm is busy steering and can’t see everything. If you notice something, <b>say it early and point</b>: a few seconds’ warning is often all the helm needs. Nobody minds being told twice.</p>
@@ -192,7 +192,7 @@ const m4 = {
       ],
     },
     {
-      id: '4.3', get title() { return life() === 'day' ? 'Hydration, Sun & Clean Water' : 'Hydration, Hygiene & Ocean Husbandry' }, levels: ['L2'], minutes: 3, guideRef: 'Spread 6 · page 12',
+      id: '4.3', get title() { return life() === 'day' ? 'Hydration, Sun & Clean Water' : 'Hydration, Hygiene & Ocean Husbandry' }, minutes: 3,
       steps: [
         { kind: 'intuition', title: (b) => (life(b) === 'day' ? 'Water, food and sun' : 'Fuel, water and a clean shared home'), body: (b) => <>
           <Bullets items={{

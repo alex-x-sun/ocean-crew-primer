@@ -218,11 +218,11 @@ function GrinderLevers({ onDone }) {
 }
 
 const m1 = {
-  id: 'm1', num: 1, title: 'Know Your Boat & Deck Red Lines', levels: ['L1'], minutes: 15,
+  id: 'm1', num: 1, title: 'Know Your Boat & Deck Red Lines', minutes: 15,
   goal: 'Stop freezing when someone names a part of the yacht, and internalise the non-negotiable personal safety habits.',
   lessons: [
     {
-      id: '1.1', get title() { return `Anatomy of a ${bt('yacht')}` }, levels: ['L1'], minutes: 6, guideRef: 'Spread 1 · pages 2–3',
+      id: '1.1', get title() { return `Anatomy of a ${bt('yacht')}` }, minutes: 6,
       steps: [
         { kind: 'intuition', title: 'Same names, same orders, every boat', body: () => <>
           <p className="text-[0.9375rem] leading-relaxed">On deck, nobody says “that rope thingy over there”. {B.text.sameNames} <b>the same names, techniques and orders</b> — precisely so that a shouted call is understood instantly, by everyone, in the dark.</p>
@@ -234,7 +234,7 @@ const m1 = {
       ],
     },
     {
-      id: '1.2', get title() { return bt('zoneTitle') }, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 4',
+      id: '1.2', get title() { return bt('zoneTitle') }, minutes: 5,
       steps: [
         { kind: 'intuition', title: 'Prevention beats rescue', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Man overboard is every sailor’s worst nightmare — and if it happens at night or in heavy weather there’s a significant risk you won’t be found. So the habits that keep you <b>attached to the boat</b> are non-negotiable.</p>
@@ -261,7 +261,7 @@ const m1 = {
       ],
     },
     {
-      id: '1.3', get title() { return bt('hardwareTitle') }, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 5',
+      id: '1.3', get title() { return bt('hardwareTitle') }, minutes: 5,
       steps: [
         { kind: 'intuition', title: 'Everything is big, heavy and loaded', body: () => <>
           {getBoat() === 'dinghy' ? <>

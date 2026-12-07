@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MODULES, SECTIONS, allLessons, findLesson } from './content/course.js'
+import { SECTIONS, allLessons, coreLessons, sectionLessons, findLesson } from './content/course.js'
 import { STAGE } from './content/stage.jsx'
 import { useProgress } from './progress.js'
-import { LevelBadge, cx } from './components/ui.jsx'
+import { cx } from './components/ui.jsx'
 import Tour from './components/Tour.jsx'
 import { setTextScale } from './textScale.js'
 import { BRAND as B } from './brand.js'
@@ -35,7 +35,10 @@ export function Link({ to, className, children }) {
   return <a href={'#/' + to} className={className} onClick={(e) => { e.preventDefault(); go(to) }}>{children}</a>
 }
 
-const visible = (l, showL3) => showL3 || !l.l3
+const isDone = (p, l) => (l.id === 'capstone' ? !!p.capstone : !!p.lessons[l.id])
+// Going further opens once the guided course is finished (the readiness check, or every core lesson).
+const furtherOpen = (p) => !!p.capstone || coreLessons().every((l) => isDone(p, l))
+const modLabel = (m) => (typeof m.num === 'number' ? `${pad2(m.num)}. ${m.title}` : m.title)
 
 // Lesson content may depend on the boat type: a value can be a function of the boat, and a step or a
 // walkthrough stop can be limited to some boats ({ boats: [...] }); stops about a part the boat lacks are dropped.
@@ -55,11 +58,11 @@ function stepView(lesson, i) {
   return { ...s, right: bodyCentre ? s.say : (s.body || s.say), centreBody: bodyCentre ? s.body : null }
 }
 
-const MOD_COLOR = { m1: '#e8834d', physics: '#d4a017', m2: '#2f86ce', m3: '#7c63d0', m4: '#2a9d8f', m5: '#d9577a', m6: '#c0392b', finish: '#8c9a3c' }
+const MOD_COLOR = { lang: '#e8834d', physics: '#d4a017', safety: '#c0392b', moves: '#7c63d0', finish: '#8c9a3c', further: '#2f86ce' }
 const NAUT = import.meta.env.VITE_THEME === 'nautical'
 // International code flags (nautical theme only), chosen so none looks like a national flag.
 // O "Oscar" = man overboard; P "Blue Peter" = about to sail.
-const MOD_FLAG = { m1: 'A', physics: 'K', m2: 'F', m3: 'L', m4: 'W', m5: 'N', m6: 'O', finish: 'P' }
+const MOD_FLAG = { lang: 'A', physics: 'K', safety: 'O', moves: 'L', finish: 'P', further: 'F' }
 const KIND_FLAG = { intuition: 'I', interact: 'G', check: 'Z' }
 function Flag({ code }) {
   const Y = '#f2c230', B = '#1f4e8c', R = '#c8102e', W = '#fbf8f0', K = '#0f2236'
@@ -92,8 +95,9 @@ function FileIcon({ on }) {
 // ---------------- Left: collapsible course tree ----------------
 function Outline({ current, onPick, onClose }) {
   const p = useProgress()
-  const core = allLessons().filter((l) => visible(l, p.showL3))
-  const done = core.filter((l) => (l.id === 'capstone' ? p.capstone : p.lessons[l.id])).length
+  const core = coreLessons()
+  const done = core.filter((l) => isDone(p, l)).length
+  const open2 = furtherOpen(p)
   const curMod = findLesson(current)?.module.id
   const [open, setOpen] = useState({ [curMod]: true })
   useEffect(() => { setOpen((o) => ({ ...o, [curMod]: true })) }, [curMod])
@@ -103,33 +107,39 @@ function Outline({ current, onPick, onClose }) {
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <svg viewBox="0 0 20 16" className="w-5 h-4"><path d="M1 3.5Q1 2 2.5 2H7l2 2h8.5Q19 4 19 5.5v8Q19 15 17.5 15h-15Q1 15 1 13.5Z" fill="#1d1b18" /></svg>
         <span className="font-extrabold text-[0.875rem]">Course</span>
-        <span className="ml-auto text-[0.7188rem] text-muted">{allLessons().filter((l) => visible(l, p.showL3)).length} lessons</span>
+        <span className="ml-auto text-[0.7188rem] text-muted">{core.length} lessons</span>
         <button onClick={onClose} aria-label="Hide course outline" className="soft w-8 h-8 rounded-[9px] grid place-items-center text-[0.9375rem]">✕</button>
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-2">
         {SECTIONS.map((m) => {
-          const ls = m.lessons.filter((l) => visible(l, p.showL3))
+          const ls = sectionLessons(m)
+          if (m.further && !open2 && curMod !== m.id) return (
+            <div key={m.id} className="mt-2 mx-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[0.75rem] text-muted leading-snug">
+              <div className="flex items-center gap-2 font-bold text-ink/70">{NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color="#c6bbac" />}{m.title} · {ls.length} lessons</div>
+              <div className="mt-1">Opens after the readiness check. Take the course above in order first.</div>
+            </div>
+          )
           const isOpen = !!open[m.id]
-          const fin = ls.filter((l) => (l.id === 'capstone' ? p.capstone : p.lessons[l.id])).length
+          const fin = ls.filter((l) => isDone(p, l)).length
           return (
             <div key={m.id}>
               <button onClick={() => setOpen((o) => ({ ...o, [m.id]: !isOpen }))} className="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-white/60">
                 <span className={cx('text-[0.625rem] text-muted transition-transform w-3', isOpen && 'rotate-90')}>▶</span>
                 {NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color={MOD_COLOR[m.id]} />}
-                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{m.id === 'finish' ? m.title : `${pad2(m.num)}. ${m.title}`}</span>
+                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{modLabel(m)}</span>
                 <span className="text-[0.6875rem] text-muted">{fin}/{ls.length}</span>
               </button>
               {isOpen && (
                 <div className="ml-[22px] pl-3 border-l border-line mb-1">
                   {ls.map((l) => {
                     const on = l.id === current
-                    const ok = l.id === 'capstone' ? !!p.capstone : !!p.lessons[l.id]
+                    const ok = isDone(p, l)
                     return (
                       <button key={l.id} onClick={() => onPick(l.id)}
                         className={cx('w-full text-left flex items-start gap-2 rounded-lg px-2 py-1.5 my-0.5 text-[0.7812rem] leading-snug',
                           on ? 'pop bg-pop font-bold' : 'border-[1.5px] border-transparent hover:bg-white/60 text-ink/80')}>
                         <span className="mt-[2px]"><FileIcon on={on} /></span>
-                        <span className="flex-1">{l.title}{l.l3 && <span className="ml-1 text-[0.625rem] font-extrabold text-l3">{B.l3Tag}</span>}</span>
+                        <span className="flex-1">{l.title}</span>
                         {ok && !on && <span className="text-ok text-[0.75rem] font-bold">✓</span>}
                       </button>
                     )
@@ -147,7 +157,7 @@ function Outline({ current, onPick, onClose }) {
           <div className="progressbar mt-2 h-2 rounded-full border border-[#5d564e] bg-white overflow-hidden"><div className="progressfill h-full bg-[#b2d491]" style={{ width: `${(done / core.length) * 100}%` }} /></div>
         </div>
         <div className="flex items-center justify-between px-1 text-[0.7188rem] text-muted">
-          <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={p.showL3} onChange={(e) => p.setShowL3(e.target.checked)} className="accent-[#3f8f4e]" />{B.l3Toggle}</label>
+          <span />
           {sure
             ? <span>Reset? <button className="underline font-bold text-alert" onClick={() => { p.reset(); setSure(false) }}>Yes</button> <button className="underline" onClick={() => setSure(false)}>No</button></span>
             : <button className="underline" onClick={() => setSure(true)}>Reset</button>}
@@ -252,7 +262,7 @@ function Screen({ lessonId, step }) {
   const n = steps.length
   step = Math.min(Math.max(step, 0), Math.max(n - 1, 0))
 
-  const list = allLessons().filter((l) => visible(l, p.showL3))
+  const list = allLessons()
   const idx = list.findIndex((l) => l.id === lessonId)
   const next = list[idx + 1], prev = list[idx - 1]
 
@@ -298,8 +308,9 @@ function Screen({ lessonId, step }) {
   const [kindLabel, kindBg, kindInk] = KIND_PILL[s.kind] || KIND_PILL.intuition
   const markDone = () => setDone((d) => ({ ...d, [step]: true }))
   const nextLabel = step < n - 1 ? `Next: ${steps[step + 1].title}` : next ? `Next lesson: ${next.title}` : null
-  const core = allLessons().filter((l) => visible(l, p.showL3)) // same count as the outline
-  const doneCount = core.filter((l) => (l.id === 'capstone' ? p.capstone : p.lessons[l.id])).length
+  const core = coreLessons() // same count as the outline
+  const doneCount = core.filter((l) => isDone(p, l)).length
+  const modLs = sectionLessons(mod)
   const docked = nav && wide
 
   return (
@@ -338,10 +349,9 @@ function Screen({ lessonId, step }) {
           <main className="sheet flex flex-col min-w-0 lg:min-h-[calc(100vh-54px-1.75rem)] gap-3 rounded-[14px] border border-line bg-sheet px-3 lg:px-4 pb-3 lg:pb-4 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_1px_0_rgba(80,60,35,.05),0_18px_40px_-30px_rgba(80,60,35,.45)]">
             <div className="pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="text-[0.7812rem] text-ink/80 leading-snug min-w-0 flex-1 basis-[15rem]">{mod.id === 'finish' ? mod.title : `${pad2(mod.num)}. ${mod.title}`}<span className="mx-2 text-muted">/</span><span className="whitespace-nowrap">Lesson {mod.lessons.indexOf(lesson) + 1} of {mod.lessons.length}</span></div>
+                <div className="text-[0.7812rem] text-ink/80 leading-snug min-w-0 flex-1 basis-[15rem]">{modLabel(mod)}<span className="mx-2 text-muted">/</span><span className="whitespace-nowrap">Lesson {modLs.indexOf(lesson) + 1} of {modLs.length}</span></div>
                 <div className="flex flex-wrap gap-2">
                   <Pill bg="#fbe5bd">◷ {lesson.minutes} min</Pill>
-                  {lesson.levels.map((x) => <LevelBadge key={x} level={x} />)}
                   <span className="hidden sm:contents"><Pill bg="#ebe3f1">☰ {n} steps</Pill></span>
                 </div>
               </div>
@@ -445,7 +455,7 @@ export default function App() {
   const [a, b, c] = r.split('/')
   // No home page: an empty route (or an old #/home, #/print link) opens the next unfinished lesson.
   let id = a === 'l' && b ? decodeURIComponent(b) : null
-  if (!id || !findLesson(id)) id = (allLessons().find((l) => visible(l, p.showL3) && l.id !== 'capstone' && !p.lessons[l.id]) || allLessons()[0]).id
+  if (!id || !findLesson(id)) id = (coreLessons().find((l) => !isDone(p, l)) || allLessons()[0]).id
   const step = Math.max(0, (parseInt(c, 10) || 1) - 1)
   // Lesson texts and drills are built for one boat type: changing it rebuilds the lesson screen.
   return <Screen key={boat} lessonId={id} step={step} />

@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { BRAND as B } from './brand.js'
 const KEY = `${B.storageKey}:v1`
-const empty = { lessons: {}, capstone: null, showL3: true }
+const empty = { lessons: {}, capstone: null }
 function load() {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...empty } }
 }
@@ -18,7 +18,6 @@ export function useProgress() {
   useEffect(() => { subs.add(setS); return () => subs.delete(setS) }, [])
   const completeLesson = useCallback((id) => save({ ...state, lessons: { ...state.lessons, [id]: Date.now() } }), [])
   const setCapstone = useCallback((c) => save({ ...state, capstone: c }), [])
-  const setShowL3 = useCallback((v) => save({ ...state, showL3: v }), [])
   const reset = useCallback(() => save({ ...empty }), [])
-  return { ...s, completeLesson, setCapstone, setShowL3, reset }
+  return { ...s, completeLesson, setCapstone, reset }
 }

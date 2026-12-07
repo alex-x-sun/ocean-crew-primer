@@ -214,11 +214,11 @@ const P = ({ children }) => <p className="text-[0.9375rem] leading-relaxed">{chi
 const Fig = ({ children, w = 'max-w-[460px]' }) => <div className={`w-full ${w} mx-auto`}>{children}</div>
 
 const physics = {
-  id: 'physics', title: 'Why a Boat Sails: the Physics', levels: ['L1', 'L2'], minutes: 15,
+  id: 'physics', title: 'Why a Boat Sails: the Physics', minutes: 15,
   goal: 'Get a feel for why a boat sails: the sail as a wing, the wind you feel, the no-go zone, the keel and heel.',
   lessons: [
     {
-      id: 'ph.1', title: 'Push and Lift: the Sail Is a Wing', levels: ['L1'], minutes: 3,
+      id: 'ph.1', title: 'Push and Lift: the Sail Is a Wing', minutes: 3,
       steps: [
         { kind: 'intuition', title: 'Two ways the wind drives you', visual: <PushVsLift />, body: <>
           <P>With the wind behind you, the sail simply blocks it and gets <b>pushed</b>, like a parachute. That push is called <b>drag</b>.</P>
@@ -234,7 +234,7 @@ const physics = {
       ],
     },
     {
-      id: 'ph.2', title: 'The Wind You Feel: Apparent Wind', levels: ['L1', 'L2'], minutes: 3,
+      id: 'ph.2', title: 'The Wind You Feel: Apparent Wind', minutes: 3,
       steps: [
         { kind: 'intuition', title: 'Ride a bike on a still day', visual: <Fig><ApparentWind twa={90} speed={6} /></Fig>, body: <>
           <P>Cycle on a windless day and you still feel a breeze in your face: the wind made by your own speed. A moving boat feels the same.</P>
@@ -250,7 +250,7 @@ const physics = {
       ],
     },
     {
-      id: 'ph.3', title: 'Points of Sail and the No-Go Zone', levels: ['L1'], minutes: 3,
+      id: 'ph.3', title: 'Points of Sail and the No-Go Zone', minutes: 3,
       steps: [
         { kind: 'intuition', title: 'You can’t sail straight into the wind', visual: <Fig w="max-w-[520px]"><PointsOfSail /></Fig>, body: <>
           <P>Point the boat too close to the wind and the sail can’t meet the air at an angle: it just flaps. That’s the <b>no-go zone</b>, about 40–45° either side of the wind.</P>
@@ -265,23 +265,13 @@ const physics = {
       ],
     },
     {
-      id: 'ph.4', title: 'The Keel: an Underwater Wing', levels: ['L1', 'L2'], minutes: 3,
+      id: 'ph.4', title: 'The Keel and Heel', minutes: 5,
       steps: [
         { kind: 'intuition', title: 'Most of the sail’s force is sideways', visual: <Fig w="max-w-[400px]"><KeelView keel speed={6} /></Fig>, body: <>
           <P>Sailing towards the wind, the sail’s force points mostly <b>sideways</b> and only a little <b>forward</b>. On its own it would blow the boat sideways.</P>
           <P>Under the water, the keel is a second wing. Once water flows past it, it makes its own lift, pointing <b>towards the wind</b>, and cancels the sideways push. What’s left drives you forward, with a little sideways slip called <b>leeway</b>.</P>
         </> },
         { kind: 'interact', title: 'Keel off, keel on', say: <p>The keel only works when the boat is <b>moving</b>: like a wing, it needs flow. At low speed it needs a bigger slip angle to grip. Watch the dashed track: that’s where the boat actually goes.</p>, render: ({ done }) => <KeelLab onDone={done} /> },
-        { kind: 'check', title: 'Scenario check', render: ({ done }) => <MCQ q="Just after a tack the boat is slow, and it slides sideways more than usual. Why?" options={[
-          { t: 'The keel needs water flowing past it to make lift: at low speed it grips less', ok: true, why: 'That’s why you ease the sails a little after a tack: build speed first, then point higher.' },
-          { t: 'The keel is heavier on one side after a tack', ok: false, why: 'The keel is symmetrical; its grip comes from flow, not from which side it’s on.' },
-          { t: 'The wind always gets stronger after a tack', ok: false, why: 'The wind doesn’t care that you tacked. The difference is your speed.' },
-        ]} onDone={done} /> },
-      ],
-    },
-    {
-      id: 'ph.5', title: 'Heel and Balance', levels: ['L1', 'L2'], minutes: 3,
-      steps: [
         { kind: 'intuition', title: 'A seesaw on its side', visual: <Fig w="max-w-[420px]"><HeelBalance wind={16} /></Fig>, body: (b) => <>
           <P>The sideways push acts <b>high up</b> in the sails; the heavy keel acts <b>low down</b>. The boat leans over (heels) until the two turning forces balance: the more it heels, the further the keel weight swings out to windward and the harder it pulls the boat upright.</P>
           <P>A little heel is normal. Too much and the boat slows down, and wants to turn into the wind: <b>weather helm</b>. The rudder has to fight it, which brakes the boat.</P>
@@ -290,6 +280,10 @@ const physics = {
         </> },
         { kind: 'interact', title: 'Keep her in the groove', say: <p>Turn the wind up and keep the heel in the <b>green band</b>. Two tools: <b>ease the mainsheet</b> to spill power at once, or <b>reef</b> to make the sail smaller and lower. Reefing lowers the push, so its lever gets shorter too.</p>, render: ({ done }) => <HeelLab onDone={done} /> },
         { kind: 'check', title: 'Scenario check', render: ({ done }) => <QuizSet questions={[
+          { q: 'Just after a tack the boat is slow, and it slides sideways more than usual. Why?', options: [
+            { t: 'The keel needs water flowing past it to make lift: at low speed it grips less', ok: true, why: 'That’s why you ease the sails a little after a tack: build speed first, then point higher.' },
+            { t: 'The keel is heavier on one side after a tack', ok: false, why: 'The keel is symmetrical; its grip comes from flow, not from which side it’s on.' },
+          ] },
           { q: 'A gust heels you to 35° and the helm has to fight to keep the boat straight. What’s the first thing to do?', options: [
             { t: 'Ease the mainsheet', ok: true, why: 'Easing spills power instantly. If the wind stays up, reef.' },
             { t: 'Pull the sheets in harder to go faster', ok: false, why: 'That adds heel and weather helm: slower and harder to steer.' },

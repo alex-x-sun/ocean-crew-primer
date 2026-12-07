@@ -5,7 +5,7 @@ import { Bullets, Callout, MCQ, QuizSet, Btn, Chip, Done, cx, LevelBadge } from 
 import { colors as S } from '../shared/tokens.js'
 
 // ---------- 2.1 Tap-to-label sail ----------
-function SailLabeler({ onDone }) {
+export function SailLabeler({ onDone }) {
   const names = Object.keys(SAIL_SLOTS)
   const [sel, setSel] = useState(null)
   const [placed, setPlaced] = useState({})
@@ -28,45 +28,6 @@ function SailLabeler({ onDone }) {
         </div>
         {Object.keys(placed).length > 0 && <ul className="text-sm mt-3 space-y-0.5">{Object.keys(placed).map((n) => <li key={n}>✓ <b>{n}</b> — {tips[n]}</li>)}</ul>}
         {done && <Done>Sail anatomy nailed.</Done>}
-      </div>
-    </div>
-  )
-}
-
-// ---------- 2.1 Wind rose boat turner ----------
-function WindRose({ onDone }) {
-  const [h, setH] = useState(0)
-  const [seen, setSeen] = useState({})
-  const { rel, windSide } = windInfo(h, 0)
-  const pos = pointOfSail(rel)
-  const tack = windSide === 'none' ? (rel < 40 ? '—' : 'Dead downwind') : windSide === 'port' ? 'Port tack' : 'Starboard tack'
-  useEffect(() => { setSeen((s) => ({ ...s, [pos]: true })) }, [pos])
-  const targets = ['In Irons (no-go zone)', 'Close Hauled', 'Fine (Close) Reach', 'Beam Reach', 'Broad Reach', 'Run']
-  const all = targets.every((t) => seen[t])
-  useEffect(() => { if (all) onDone() }, [all])
-  // which way is "head up" on screen (towards the wind)
-  const a = norm(0 - h)
-  const headUpDir = a === 0 ? '' : a < 180 ? 'clockwise' : 'anticlockwise'
-  return (
-    <div className="grid sm:grid-cols-2 gap-4 items-center">
-      <svg viewBox="0 0 300 300" className="w-full max-w-[300px] mx-auto">
-        <circle cx="150" cy="150" r="140" fill={S.sea} />
-        <path d={`M150,150 L${150 + 140 * Math.sin(-0.698)},${150 - 140 * Math.cos(-0.698)} A140,140 0 0 1 ${150 + 140 * Math.sin(0.698)},${150 - 140 * Math.cos(0.698)} Z`} fill={S.red} opacity=".14" />
-        <WindArrow x={150} y={40} len={40} />
-        <TopBoat x={150} y={160} heading={h} windFrom={0} L={120} color={rel < 40 ? S.red : S.navy} />
-        <text style={{ fontSize: 'calc(11px * var(--tk, 1) * var(--fit, 1))' }} x={150 + 125 * Math.sin((h * Math.PI) / 180) * 0.0} y="292" textAnchor="middle"  fill={S.slate500}>{windSide === 'port' ? 'Windward = PORT side · Leeward = starboard' : windSide === 'starboard' ? 'Windward = STARBOARD side · Leeward = port' : ''}</text>
-      </svg>
-      <div>
-        <input type="range" min="0" max="359" value={h} onChange={(e) => setH(+e.target.value)} className="w-full accent-[#F37021]" aria-label="Boat heading relative to wind" />
-        <div className="text-xs text-slate-500">Drag to turn the yacht · angle off the wind: <b>{Math.round(rel)}°</b></div>
-        <div className={cx('rounded-xl mt-3 p-3', rel < 40 ? 'bg-red-50' : 'bg-slate-50')}>
-          <div className={cx('text-xl font-black', rel < 40 ? 'text-alert' : 'text-navy')}>{pos}</div>
-          <div className="text-sm font-bold mt-0.5">{tack}</div>
-          {rel >= 40 && headUpDir && <div className="text-xs text-slate-600 mt-1">Turn {headUpDir} = <b>head up</b> (towards the wind) · the other way = <b>bear away</b></div>}
-          {rel < 40 && <div className="text-xs text-red-800 mt-1">Within ~40° of the wind the sails just flap — the boat stops. To go upwind, zig-zag (tack) close-hauled.</div>}
-        </div>
-        <div className="flex flex-wrap gap-1 mt-3">{targets.map((t) => <span key={t} className={cx('text-[0.6875rem] font-bold rounded-full px-2 py-0.5', seen[t] ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500')}>{t.replace(' (no-go zone)', '').replace(' (Close)', '')}</span>)}</div>
-        {all ? <Done>You’ve sailed every point of sail.</Done> : <div className="text-xs text-slate-500 mt-1">Visit every point of sail to continue.</div>}
       </div>
     </div>
   )
@@ -173,26 +134,11 @@ function BalanceToggle({ onDone }) {
 }
 
 const m2 = {
-  id: 'm2', num: 2, title: 'How Sails Work & Trim Intuition', levels: ['L1', 'L2', 'L3'], minutes: 15,
+  id: 'm2', num: 2, title: 'How Sails Work & Trim Intuition', minutes: 15,
   goal: 'Build visual intuition for wind angle, airflow, tell tales, twist and boat balance.',
   lessons: [
     {
-      id: '2.1', title: 'Sail Parts & Points of Sail', levels: ['L1'], minutes: 5, guideRef: 'Spread 1 p3 & Spread 4 p8',
-      steps: [
-        { kind: 'intuition', title: 'A sail is a wing', body: <>
-          <p className="text-[0.9375rem] leading-relaxed">Downwind the wind pushes you. Upwind it’s cleverer: air flowing round the curved sail speeds up on the outside (low pressure) and slows on the inside (high pressure). The pressure difference is <b>lift</b> — it “sucks” the yacht along, like an aircraft wing.</p>
-          <Bullets items={['No sail can work pointing straight into the wind: ~40° either side is the no-go zone (“in irons”).', 'Each point of sail needs the sails trimmed differently.', 'Rope that hoists a sail = HALYARD. Rope that controls it = SHEET.']} />
-        </> },
-        { kind: 'interact', title: 'Label the sail', render: ({ done }) => <SailLabeler onDone={done} /> },
-        { kind: 'interact', title: 'Wind rose: turn the boat', render: ({ done }) => <WindRose onDone={done} /> },
-        { kind: 'check', title: 'Scenario check', render: ({ done }) => <QuizSet questions={[
-          { q: 'The wind is coming over your starboard side. Which tack are you on?', options: [{ t: 'Starboard tack', ok: true, why: 'Tack is named after the side the wind comes over.' }, { t: 'Port tack', ok: false, why: 'Port tack = wind over the port side.' }] },
-          { q: 'Helm says “I’m going to head up.” Which way does the bow move?', options: [{ t: 'Towards the wind', ok: true, why: 'Head up = closer to the wind. Bear away = away from it.' }, { t: 'Away from the wind', ok: false, why: 'That’s bearing away.' }] },
-        ]} onDone={done} /> },
-      ],
-    },
-    {
-      id: '2.2', title: 'Reading Tell Tales & Twist', levels: ['L1', 'L2'], minutes: 6, guideRef: 'Spread 4 · page 8',
+      id: '2.2', title: 'Reading Tell Tales & Twist', minutes: 6,
       steps: [
         { kind: 'intuition', title: 'Wool that shows you the air', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Tell tales are strips of wool on each side of the headsail luff. Streaming straight back = smooth airflow. Fluttering/lifting = turbulent air on that side.</p>
@@ -207,7 +153,7 @@ const m2 = {
       ],
     },
     {
-      id: '2.3', title: 'Sailing Gears & Helm Balance', levels: ['L3'], minutes: 4, l3: true, guideRef: 'Spread 4 · page 9',
+      id: '2.3', title: 'Sailing Gears & Helm Balance', minutes: 4,
       steps: [
         { kind: 'intuition', title: 'Change gear like a car', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Sail shape is like gear selection. Rough water or just after a tack you want <b>power and forgiveness</b> (1st gear: deep, twisted, draft forward, wide groove). Flat water you want <b>pointing and speed</b> (3rd gear: flat, little twist, draft aft, narrow groove).</p>

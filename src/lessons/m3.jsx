@@ -140,11 +140,11 @@ function Letterbox({ onDone }) {
 }
 
 const m3 = {
-  id: 'm3', num: 3, title: 'Deck Choreography & Standard Commands', levels: ['L1', 'L2', 'L3'], minutes: 20,
+  id: 'm3', num: 3, title: 'Deck Choreography & Standard Commands', minutes: 20,
   goal: B.text.commandsGoal,
   lessons: [
     {
-      id: '3.1', title: 'Tacking Playbook', levels: ['L1'], minutes: 6, guideRef: 'Spread 5 · page 10',
+      id: '3.1', title: 'Tacking Playbook', minutes: 6,
       steps: [
         { kind: 'intuition', title: (b) => (b === 'ocean' ? 'Four calls, four stations' : 'Four calls, three stations'), body: (b) => <>
           <p className="text-[0.9375rem] leading-relaxed">Tacking turns the <b>bow</b> through the wind; every sail changes sides. The watch leader runs it with four standard calls — and each station has one job per call.</p>
@@ -171,7 +171,7 @@ const m3 = {
       ],
     },
     {
-      id: '3.2', title: 'Gybing Playbook', levels: ['L1'], minutes: 4, guideRef: 'Spread 5 · page 10',
+      id: '3.2', title: 'Gybing Playbook', minutes: 4,
       steps: [
         { kind: 'intuition', title: 'The stern goes through the wind — and the main comes across with a bang', body: (b) => <>
           <Bullets items={b === 'ocean'
@@ -187,7 +187,7 @@ const m3 = {
       ],
     },
     {
-      id: '3.3', title: 'Slab Reefing & Shaking Out', levels: ['L1'], minutes: 4, guideRef: 'Spread 5 · page 10',
+      id: '3.3', title: 'Slab Reefing & Shaking Out', minutes: 4,
       steps: [
         { kind: 'intuition', title: 'VMT down, TMV up', body: (b) => <>
           {b === 'dinghy' && <Callout tone="tip" title="On a dinghy">Most dinghies are reefed ashore, before you launch, by rolling the main round the mast or the boom. Slab reefing on the water, below, is what you’ll meet when you step up to a keelboat or a yacht.</Callout>}
@@ -217,7 +217,7 @@ const m3 = {
       ],
     },
     {
-      id: '3.4', get title() { return is('furl') ? `Furling the ${Bt('headsail')} & Asymmetric Spinnaker Basics` : getBoat() === 'dinghy' ? 'Asymmetric Spinnaker Basics' : 'Headsail Changes & Asymmetric Spinnaker Basics' }, levels: ['L2', 'L3'], minutes: 6, guideRef: 'Spread 5 · page 11',
+      id: '3.4', get title() { return is('furl') ? `Furling the ${Bt('headsail')} & Asymmetric Spinnaker Basics` : getBoat() === 'dinghy' ? 'Asymmetric Spinnaker Basics' : 'Headsail Changes & Asymmetric Spinnaker Basics' }, minutes: 6,
       steps: [
         { kind: 'intuition', boats: ['dinghy'], title: 'A small jib, and a kite for fun', body: <>
           <p className="text-[0.9375rem] leading-relaxed">A dinghy’s jib is small: you hoist it before launching, and on many dinghies it rolls up round its own luff. Nobody changes headsails afloat.</p>

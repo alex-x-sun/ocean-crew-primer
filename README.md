@@ -20,7 +20,7 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 - **Zero login.** No account, no tracking, no backend. Progress is saved in the browser (`localStorage`).
 - **Pure client-side static app.** Vite + React + Tailwind, every diagram drawn as SVG (the 3D yacht too, no WebGL). Host it anywhere that serves files.
 - **Works fully offline.** On the first visit a service worker saves the whole app (every lesson, diagram and font, about 1 MB), so it opens and runs at sea with no signal. Add it to your home screen to use it like an app. `npm run build:single` also makes one self-contained HTML file you can email or put on a USB stick.
-- **7 interactive modules + a 12-question readiness check:** know your boat and the deck red lines, why a boat sails (the physics), how sails work, deck choreography and standard commands, life offshore, rules of the road, emergencies and man overboard. Each lesson runs idea → one focused interaction → scenario check.
+- **A short guided course, then lessons to go further.** The course runs in order: speak the language (directions, the parts of your boat, sails and lines, the calls you hear on deck), why a boat sails (the physics), staying safe on deck, and your first tack and gybe, then a 6-question readiness check. After that, **Going further** opens: sail trim, reefing and headsails, rules of the road, knots, emergencies and life offshore, filtered for the boat you picked. Each lesson runs idea → one focused interaction → scenario check.
 - **Made to share:** “Copy score & challenge your crew” after the COLREGS arena and the readiness check.
 
 ## Use it offline
@@ -31,14 +31,13 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 
 ## Customize for your sailing club or regatta in 5 minutes
 
-1. **Branding and wording: `src/brand.js`.** The app name, the boat (“a large ocean racer”), the three level names
-   (Fundamentals / Offshore / Racing & Spinnaker), every organisation-specific sentence, and the links in the header
+1. **Branding and wording: `src/brand.js`.** The app name, the boat (“a large ocean racer”), every organisation-specific sentence, and the links in the header
    and footer all live in this one file.
 2. **Page title and share preview: `index.html`.** Title, description, Open Graph and Twitter Card tags.
    Regenerate the share image with `npm run og` after changing the brand.
-3. **Syllabus: `src/content/course.js`.** Drop or reorder modules there. Lessons marked `l3: true` are the optional
-   racing and spinnaker lessons that learners can switch off in the course outline.
-4. **Copy and questions: `src/lessons/m1.jsx` … `m6.jsx`, `physics.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
+3. **Syllabus: `src/content/course.js`.** The guided modules (`MODULES`) and the optional `FURTHER` lessons are listed
+   there by lesson id: drop, move or reorder them freely. Give a lesson `boats: [...]` to show it only for those boat types.
+4. **Copy and questions: `src/lessons/basics.jsx`, `m1.jsx` … `m6.jsx`, `physics.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
    readiness-check questions are the `QUIZ` list at the top of `capstone.jsx`.
 5. **Colours: `src/shared/tokens.js` and `src/index.css`.**
 

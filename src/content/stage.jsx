@@ -51,13 +51,6 @@ const TOUR = {
     T('Snake pit', 'All the tails pile up here. Every line has TWO ends: watch what the other end is doing.', { part: 'snakepit' }),
     T('Cam cleats', 'Toothed jaws that grip the jib sheets. Lift the sheet up and out to let it go.', { part: 'camcleat' }),
   ],
-  '2.1': [
-    T('In irons', 'About 40° either side of the wind is the no-go zone. Point in there and the sails just flap.', { pin: [176, 104] }),
-    T('Close hauled', 'As close to the wind as you can sail. Sheets in tight; the sail works like a wing and makes lift.', { pin: [316, 114], props: { highlight: 'Close Hauled' } }),
-    T('Beam reach', 'Wind straight across the side. Sheets eased, usually the fastest point of sail.', { pin: [359, 233], props: { highlight: 'Beam Reach' } }),
-    T('Run', 'Wind from behind. The wind simply pushes you along.', { pin: [210, 370], props: { highlight: 'Run' } }),
-    T('Port & starboard tack', 'A tack is named after the side the wind comes over: wind over the starboard side is starboard tack.', { pin: [140, 180] }),
-  ],
   '2.2': [
     T('Tell tales', 'Strips of wool on both sides of the headsail luff, at three heights.', { pin: [132, 150] }),
     T('All streaming', 'Wool flying straight back on both sides means smooth airflow. That’s the target.', { pin: [150, 262] }),
@@ -208,12 +201,6 @@ export const STAGE_BASE = {
     { say: <p>A cam cleat holds a sheet without tying it off, and lets go the moment you lift the rope out. In a gust that has to be <b>instant</b>.</p> },
     { say: <p>The coffee grinder can drive either primary winch. A lever pointing <b>toward</b> a winch engages it. Set both levers so only the working winch is connected, then grind.</p> },
     { bodyIn: 'centre', say: () => <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {bt('boat')} needs on a cleat, and it can always be released under load.</p> },
-  ],
-  '2.1': [
-    { visual: <Fig><PointsOfSail /></Fig> },
-    { say: <p>Tap a label, then tap where it goes on the sail. <b>Head, tack and clew</b> are the corners; <b>luff, leech and foot</b> are the edges. You’ll hear these on every watch.</p> },
-    { say: <p>Turn the boat and watch the point of sail change, from <b>close-hauled</b> round to a <b>run</b>. Try pointing into the <b>no-go zone</b> and see what happens.</p> },
-    { say: <p>Two quick questions on tacks and steering words. Tap an answer to see why.</p> },
   ],
   '2.2': [
     { visual: <Fig w="max-w-[400px]"><TellTaleSail ww={['stream', 'flutter', 'stream']} /></Fig> },

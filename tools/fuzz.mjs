@@ -60,7 +60,7 @@ async function startServer() {
 }
 
 // ---------- routes, including ones nobody should type ----------
-const LESSONS = ['1.1', '1.2', '1.3', '2.1', '2.2', '2.3', '3.1', '3.2', '3.3', '3.4', '4.1', '4.2', '4.3', '5.1', '5.2', '6.1', '6.2', '6.3', 'capstone']
+const LESSONS = ['lang.1', '1.1', 'lang.3', 'lang.4', 'ph.1', 'ph.3', 'ph.2', 'ph.4', '1.2', '1.3', '6.1', '3.1', '3.2', 'capstone', '2.2', '2.3', '3.3', '3.4', '5.1', '5.2', 'knots', '6.3', '6.2', '4.1', '4.2', '4.3']
 function randomRoute(r) {
   return r.weighted([
     [6, () => `#/l/${r.pick(LESSONS)}/${1 + r.int(5)}`],

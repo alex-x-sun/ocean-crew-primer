@@ -124,11 +124,11 @@ function Arena({ onDone, showL3 = true }) {
 }
 
 const m5 = {
-  id: 'm5', num: 5, title: 'Rules of the Road — COLREGS & RRS', levels: ['L1', 'L2', 'L3'], minutes: 15,
+  id: 'm5', num: 5, title: 'Rules of the Road — COLREGS & RRS', minutes: 15,
   goal: 'Apply the core right-of-way and collision rules visually, without getting lost in legal text.',
   lessons: [
     {
-      id: '5.1', title: 'Lookout, Blind Spots & Big Ships', levels: ['L1', 'L2'], minutes: 6, guideRef: 'Spread 6 · page 13',
+      id: '5.1', title: 'Lookout, Blind Spots & Big Ships', minutes: 6,
       steps: [
         { kind: 'intuition', title: 'Rule 5: LOOK OUT', body: <>
           <p className="text-[0.9375rem] leading-relaxed">The most fundamental rule: keep a proper lookout <b>by sight and hearing</b> at all times. It’s everyone’s job — if you see or hear something, <b>report it immediately</b> and never assume the Skipper or watch leader has seen it.</p>
@@ -149,7 +149,7 @@ const m5 = {
       ],
     },
     {
-      id: '5.2', title: '“Who Gives Way?” Visual Arena', levels: ['L2', 'L3'], minutes: 9, guideRef: 'Spread 6 · page 13',
+      id: '5.2', title: '“Who Gives Way?” Visual Arena', minutes: 9,
       steps: [
         { kind: 'intuition', title: 'Give-way vs stand-on', body: <>
           <div className="grid sm:grid-cols-2 gap-2">
