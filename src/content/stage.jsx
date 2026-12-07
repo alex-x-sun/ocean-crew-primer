@@ -12,10 +12,12 @@ import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
 import { bt, Bt, getBoat, is, useBoat } from '../boats.js'
 import { life } from '../lessons/m4.jsx'
+import { emKind } from '../lessons/m6.jsx'
 
 // Walkthroughs for the static figures (step 1 of most lessons): one term at a time, on the figure.
 const T = (term, t, more) => ({ term, t, ...more })
 const getBoatIs = (id) => getBoat() === id
+const BIG = ['ocean', 'cruiser', 'catamaran', 'ketch']
 const TOUR = {
   '1.1': [
     T('Bow', 'The front of the boat. Everything forward is "forward"; the bowman works up here.', { part: 'bow' }),
@@ -118,9 +120,9 @@ const TOUR = {
     T('Sector search', 'Out and back through the datum, turning 120° each time. Used when the position is well known.', { pin: [130, 152], props: { kind: 'sector' } }),
   ],
   '6.3': [
-    T('Oxygen', 'Smother it: fire blanket, close the hatches and vents.', { pin: [270, 18] }),
-    T('Fuel', 'Remove it: fuel valves OFF, gas off at the stop-cock and the cooker.', { pin: [100, 290] }),
-    T('Heat', 'Cool it: an extinguisher at the BASE of the fire.', { pin: [300, 290] }),
+    T('Oxygen', 'Smother it: fire blanket, close the hatches and vents.', { pin: [270, 18], boats: BIG }),
+    T('Fuel', 'Remove it: fuel valves OFF, gas off at the stop-cock and the cooker.', { pin: [100, 290], boats: BIG }),
+    T('Heat', 'Cool it: an extinguisher at the BASE of the fire.', { pin: [300, 290], boats: BIG }),
   ],
 }
 
@@ -166,6 +168,14 @@ function FuelFig() {
     passage: [['Little and often', 'eat and drink through the night'], ['4–8 people', 'in one small space'], ['Fresh water', 'only what the tanks hold']],
     day: [['A full bottle', 'each, every time'], ['A snack', 'cold + hungry = clumsy'], ['Sun', 'hat, sunscreen, sunglasses']],
   }[l]} />
+}
+
+// Lesson 6.3: the big boats keep the fire triangle; day boats get their own figure.
+function EmFig63() {
+  const k = emKind(useBoat())
+  if (k === 'dinghy') return <Poster tone="red" items={[['Water in the boat', 'bail, open the self-bailers'], ['Something breaks', 'make safe, then a tow'], ['Drifting away', 'stay with the boat and signal']]} />
+  if (k === 'keelboat') return <Poster tone="red" items={[['Water in the boat', 'pump, bail, find the leak'], ['Something breaks', 'make safe, anchor, a tow'], ['Drifting away', 'anchor early, call for help']]} />
+  return <Fig w="max-w-[500px]"><FireTriangle /></Fig>
 }
 
 function FireTriangle() {
@@ -293,10 +303,10 @@ export const STAGE_BASE = {
     { say: <p>Why does the halyard go last?</p> },
   ],
   '6.3': [
-    { visual: <Fig w="max-w-[500px]"><FireTriangle /></Fig> },
-    { say: <p>Match each kind of fire to the right way to fight it.</p> },
-    { say: <p>Water is coming in fast. Put the <b>flooding actions</b> in order.</p> },
-    { bodyIn: 'centre', say: <p>Survival priorities, helicopter rescue, and the <b>golden rule of abandonment</b>.</p> },
+    { visual: <EmFig63 /> },
+    { say: (b) => (BIG.includes(b) ? <p>Match each kind of fire to the right way to fight it.</p> : <p>Match each problem to the <b>first thing you do</b> about it.</p>) },
+    { say: (b) => (BIG.includes(b) ? <p>Water is coming in fast. Put the <b>flooding actions</b> in order.</p> : <p>A safety boat has come to tow you in. Put the steps <b>in order</b>.</p>) },
+    { bodyIn: 'centre', say: (b) => (b === 'catamaran' ? <p>Survival priorities, helicopter rescue, and what to do if a <b>catamaran capsizes</b>.</p> : BIG.includes(b) ? <p>Survival priorities, helicopter rescue, and the <b>golden rule of abandonment</b>.</p> : <p>Three things to know before you go out, and two questions on <b>staying with the boat</b> and <b>cold water</b>.</p>) },
   ],
 }
 
