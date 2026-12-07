@@ -5,7 +5,7 @@ import { Cleat } from '../shared/diagrams/Misc.jsx'
 import { Bullets, Callout, MCQ, Sequence, Btn, Chip, Done, cx, shuffle } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
-import { bt, getBoat } from '../boats.js'
+import { bt, getBoat, is } from '../boats.js'
 
 // ---------- 1.1 Progressive deck light-up ----------
 function DeckLightUp({ onDone }) {
@@ -127,6 +127,8 @@ function ClipOnDrill({ onDone }) {
 
 // Small keelboat: no lifelines or jackstays, so the red lines are about the boom and the lifejacket.
 const KEEL_ZONE = ['Keep your head below the boom, and stay clear of the mainsheet when it moves.', 'Lifejacket on whenever you are aboard: a small keelboat has no lifelines to stop a fall.']
+// Dinghy: hiking out keeps her flat, and a capsize is part of learning, not an emergency.
+const DINGHY_ZONE = ['Keep your head below the boom: in a dinghy it swings at head height.', 'Hike out with your feet under the toe straps to keep her flat; ease the mainsheet in a gust.', 'Lifejacket on, always. If she capsizes, stay with the boat: hold on, then right her by standing on the centreboard.']
 const KEEL_CHECK = (
   <Callout tone="red" title="Staying aboard: red lines">
     <ul className="list-disc pl-4 space-y-0.5">
@@ -236,11 +238,11 @@ const m1 = {
       steps: [
         { kind: 'intuition', title: 'Prevention beats rescue', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Man overboard is every sailor’s worst nightmare — and if it happens at night or in heavy weather there’s a significant risk you won’t be found. So the habits that keep you <b>attached to the boat</b> are non-negotiable.</p>
-          <Bullets items={['Always move along the HIGH (windward) side.', 'One hand for you, one hand for the boat.', ...(getBoat() === 'keelboat' ? KEEL_ZONE : [B.text.zoneBullet, 'Clip on at all times — especially at night, on the foredeck and in heavy weather.'])]} />
+          <Bullets items={['Always move along the HIGH (windward) side.', 'One hand for you, one hand for the boat.', ...(getBoat() === 'dinghy' ? DINGHY_ZONE : getBoat() === 'keelboat' ? KEEL_ZONE : [B.text.zoneBullet, 'Clip on at all times — especially at night, on the foredeck and in heavy weather.'])]} />
         </> },
         { kind: 'interact', title: 'Heeled deck: pick your path', render: ({ done }) => <SideAndCCZ onDone={done} /> },
-        { kind: 'interact', boats: ['ocean', 'cruiser'], title: 'Tether picker: where can you clip on?', render: ({ done }) => <ClipOnDrill onDone={done} /> },
-        { kind: 'check', title: 'Key takeaways', body: (b) => b === 'keelboat' ? KEEL_CHECK : <>
+        { kind: 'interact', boats: ['ocean', 'cruiser', 'catamaran', 'ketch'], title: 'Tether picker: where can you clip on?', render: ({ done }) => <ClipOnDrill onDone={done} /> },
+        { kind: 'check', title: 'Key takeaways', body: (b) => is('small', b) ? KEEL_CHECK : <>
           <Callout tone="red" title="Lifejacket red lines">
             <ul className="list-disc pl-4 space-y-0.5">
               <li>Lifejacket (150N, integral harness) on <b>at all times on deck</b>.</li>
@@ -250,7 +252,7 @@ const m1 = {
               <li><b>Tug-test</b> your clip every time. Clip on as far to windward as possible.</li>
             </ul>
           </Callout>
-        </>, render: ({ done }) => getBoat() === 'keelboat' ? <KeelMCQ onDone={done} /> : <MCQ q="Night watch change. You’re at the bottom of the companionway in oilskins and lifejacket. When do you clip on?"
+        </>, render: ({ done }) => is('small') ? <KeelMCQ onDone={done} /> : <MCQ q="Night watch change. You’re at the bottom of the companionway in oilskins and lifejacket. When do you clip on?"
           options={[
             { t: 'Before I climb out of the companionway — then tug-test it', ok: true, why: 'Right. And at night call out your name as you come up so the watch knows who’s on deck.' },
             { t: 'Once I’m in the cockpit and have found a jackstay', ok: false, why: 'The companionway exit is exactly where people get caught out by a lurch. Clip on BEFORE exiting.' },
@@ -262,10 +264,15 @@ const m1 = {
       id: '1.3', get title() { return bt('hardwareTitle') }, levels: ['L1'], minutes: 5, guideRef: 'Spread 2 · page 5',
       steps: [
         { kind: 'intuition', title: 'Everything is big, heavy and loaded', body: () => <>
+          {getBoat() === 'dinghy' ? <>
+            <p className="text-[0.9375rem] leading-relaxed">{bt('winchesFor')} The loads are small, but a sheet that won’t come free in a gust is how a dinghy capsizes.</p>
+            <Bullets items={['Every line has TWO ends: keep an eye on what the other end is doing.', 'Hold the sheet in your hand; use the cam cleat only to rest.', 'Never tie a sheet off or wrap it round your hand: you must be able to let go at once.', 'Coil the tails and keep them out of the water and out from under your feet.']} />
+          </> : <>
           <p className="text-[0.9375rem] leading-relaxed">{getBoat() === 'ocean' ? <>On a {B.boat} we use winches for almost everything. They work under </> : `${bt('winchesFor')} They work under `}<b>enormous loads</b> and can injure you — or rip a sail — if you don’t respect them.</p>
           <Bullets items={['Every line has TWO ends — keep an eye on what the other end is doing.', 'Load clockwise. Never work a winch with fewer than 3 turns.', 'Ease with the flat of your hand against the drum, both hands on the tail.', 'Winch handles are never left on deck.']} />
+          </>}
         </> },
-        { kind: 'interact', title: 'Load a winch — in the right order', render: ({ done }) => <Sequence prompt="Tap the steps in order to load and winch in a sheet."
+        { kind: 'interact', boats: ['ocean', 'cruiser', 'keelboat', 'catamaran', 'ketch'], title: 'Load a winch — in the right order', render: ({ done }) => <Sequence prompt="Tap the steps in order to load and winch in a sheet."
           items={[
             { t: 'Load the rope CLOCKWISE around the drum', why: 'Start by putting the rope on the right way — clockwise.' },
             { t: '3 turns minimum, then pull in by hand', why: 'You need at least three turns before you pull hard by hand.' },
@@ -274,19 +281,25 @@ const m1 = {
             { t: 'Remove & stow the handle immediately', why: 'A handle left in a winch or on deck is a hazard.' },
             { t: 'Add one safety turn', why: 'The last thing you do — it stops the rope being kicked out of the self-tailer.' },
           ]} onDone={done} /> },
-        { kind: 'interact', title: 'Jammer trap', render: ({ done }) => <MCQ q="A halyard is loaded in a closed jammer and you’ve been asked to ease it. What do you do FIRST?"
+        { kind: 'interact', boats: ['ocean', 'cruiser', 'keelboat', 'catamaran', 'ketch'], title: 'Jammer trap', render: ({ done }) => <MCQ q="A halyard is loaded in a closed jammer and you’ve been asked to ease it. What do you do FIRST?"
           options={[
             { t: 'Put it on a winch and take the load until the white plate shows and the trigger clicks — then release', ok: true, why: 'Transfer the load to the winch first. The white plate visible = jammer open.' },
             { t: 'Hold the tail tightly and flip the jammer open', ok: false, why: 'A loaded line will run out and burn your hands — or worse.' },
             { t: 'Wrap the line round your hand so you can’t let go', ok: false, why: 'Never wrap a loaded line round any part of you.' },
             { t: 'Hit the jammer with a winch handle to open it', ok: false, why: 'Damages kit and the line releases uncontrolled.' },
           ]} onDone={done} /> },
+        { kind: 'interact', boats: ['dinghy'], title: 'Cam cleat: letting go fast', render: ({ done }) => <MCQ q="A gust hits and the boat heels hard. The jib sheet is in its cam cleat. How do you let it out?"
+          options={[
+            { t: 'Pull the sheet UP and out of the cleat’s jaws, then ease it', ok: true, why: 'Right. A cam cleat only lets go when the rope is lifted out of the teeth.' },
+            { t: 'Pull the sheet harder towards you', ok: false, why: 'That only pulls it deeper into the cleat and heels the boat more.' },
+            { t: 'Wait for the gust to pass', ok: false, why: 'Too slow: ease at once, or the boat may capsize.' },
+          ]} onDone={done} /> },
         { kind: 'interact', boats: ['ocean'], title: 'Coffee grinder levers', render: ({ done }) => <GrinderLevers onDone={done} /> },
         { kind: 'check', title: 'Cleats: O-X-O', body: <>
           <div className="max-w-sm"><Cleat /></div>
           <p className="text-sm mt-2">Full turn → figure of eight → full turn. Enough to hold a heavy yacht, and it <b>never jams</b> under load.</p>
         </>, render: ({ done }) => <div className="mt-3"><MCQ q="Why don’t we pile on extra figure-of-eights and a locking hitch on a mooring cleat?" options={[
-          { t: 'OXO already holds the boat — extra turns just risk the line jamming under load', ok: true, why: `${bt('boats')} are heavy; a jammed mooring line is dangerous when you need to release it.` },
+          { t: 'OXO already holds the boat — extra turns just risk the line jamming under load', ok: true, why: getBoat() === 'dinghy' ? 'A jammed mooring line is dangerous when you need to cast off in a hurry, on any boat.' : `${bt('boats')} are heavy; a jammed mooring line is dangerous when you need to release it.` },
           { t: 'To save rope', ok: false, why: 'It’s about being able to release it under load, not saving rope.' },
           { t: 'Locking hitches are fine and recommended', ok: false, why: `They can jam solid under the load of a ${bt('tonnes')}.` },
         ]} onDone={done} /></div> },

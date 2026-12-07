@@ -101,7 +101,7 @@ export function clipTargets(id = getBoat()) {
   const b = boatOf(id)
   return CLIP_TARGETS.filter((t) => clipOk(t.id, id)).map((t) => (
     t.id === 'sheet' ? { ...t, label: b.t.headsailSheet, hit: [272, 470, 11] }
-      : t.id === 'helm' ? { ...t, label: 'Wheel pedestal', hit: [180, 700, 12] }
+      : t.id === 'helm' ? { ...t, label: id === 'catamaran' ? 'Helm-station wheel' : 'Wheel pedestal', hit: [180, 700, 12] }
         : t
   ))
 }
@@ -126,7 +126,7 @@ export function DeckPlan({
   // The flat plan follows the boat type too (the printed guide always shows the ocean racer it was written for).
   const chosen = useBoat()
   const kind = deckPrint.plan ? 'ocean' : chosen
-  const O = kind === 'ocean', K = kind === 'keelboat'
+  const O = kind === 'ocean', K = !!boatOf(kind).small, CAT = kind === 'catamaran', D = kind === 'dinghy'
   const hasP = (id) => boatOf(kind).parts.includes(id)
   const hl = new Set(highlight)
   const on = (id) => hl.has(id)
@@ -140,7 +140,11 @@ export function DeckPlan({
       {/* zone overlays */}
       <Zone id="port" on={on('port')}><rect x="0" y="0" width="180" height="860" fill={accent} opacity=".18" /></Zone>
       <Zone id="starboard" on={on('starboard')}><rect x="180" y="0" width="180" height="860" fill={accent} opacity=".18" /></Zone>
-      <path d={HULL} fill={S.deck} stroke={on('topsides') ? accent : S.charcoal} strokeWidth={on('topsides') ? 7 : 3} />
+      {CAT
+        ? <>{[100, 260].map((cx) => <path key={cx} d={HULL} transform={`translate(${cx} 6) scale(0.24 0.986) translate(-180 0)`} fill={S.deck} stroke={on('topsides') ? accent : S.charcoal} strokeWidth={on('topsides') ? 7 : 3} vectorEffect="non-scaling-stroke" />)}
+          <rect x="124" y="300" width="112" height="500" fill={S.deck} stroke={S.charcoal} strokeWidth="1.5" />
+          <rect x="124" y="146" width="112" height="154" fill="#2b3440" opacity=".35" stroke={S.charcoal} /></>
+        : <path d={HULL} fill={S.deck} stroke={on('topsides') ? accent : S.charcoal} strokeWidth={on('topsides') ? 7 : 3} />}
       <defs><clipPath id={cid}><path d={HULL} /></clipPath></defs>
       <g clipPath={`url(#${cid})`}>
       <Zone id="bow" on={on('bow')}><path d="M180,70 C210,100 228,125 238,150 L122,150 C132,125 150,100 180,70 Z" fill={accent} opacity=".35" /></Zone>
@@ -157,7 +161,8 @@ export function DeckPlan({
       {/* cockpit well & snake pit */}
       <rect x="100" y="520" width="160" height="220" rx="16" fill="#E6E0D2" stroke={S.slate300} />
       {O && <rect x="138" y="372" width="84" height="80" rx="10" fill="#E6E0D2" stroke={on('snakepit') ? accent : S.slate300} strokeWidth={on('snakepit') ? 4 : 1} />}
-      {!O && <rect x={K ? 150 : 148} y="250" width={K ? 60 : 64} height={K ? 182 : 272} rx="8" fill="#EDE7DB" stroke={S.slate300} />}
+      {!O && !D && <rect x={CAT ? 122 : K ? 150 : 148} y={CAT ? 310 : 250} width={CAT ? 116 : K ? 60 : 64} height={CAT ? 246 : K ? 182 : 272} rx="8" fill="#EDE7DB" stroke={S.slate300} />}
+      {kind === 'ketch' && <circle cx="180" cy="660" r="8" style={fl('mizzen', S.navy)} stroke={S.charcoal} strokeWidth="2" />}
 
       {/* hatches */}
       <rect x="160" y="252" width="40" height="32" rx="4" style={{ ...fl('mainhatch', '#CFD6DE') }} stroke={S.slate500} />
@@ -187,7 +192,7 @@ export function DeckPlan({
       {O && [160, 168, 176, 184, 192, 200].map((x) => <rect key={x} x={x - 3} y="360" width="6" height="10" rx="1" style={fl('halyardwinch', S.charcoal)} />)}
 
       {/* primaries & grinders */}
-      {[96, 264].map((x) => <g key={x}><circle cx={x} cy="585" r="13" style={fl('primary', S.slate500)} stroke={S.charcoal} strokeWidth="2" /><circle cx={x} cy="585" r="4" fill={S.charcoal} /></g>)}
+      {hasP('primary') && [96, 264].map((x) => <g key={x}><circle cx={x} cy="585" r="13" style={fl('primary', S.slate500)} stroke={S.charcoal} strokeWidth="2" /><circle cx={x} cy="585" r="4" fill={S.charcoal} /></g>)}
       {O && [560, 612].map((y) => <g key={y}><circle cx="180" cy={y} r="10" style={fl('grinder', '#9AA5B1')} stroke={S.charcoal} /><line x1="164" x2="196" y1={y} y2={y} stroke={S.charcoal} strokeWidth="3" /></g>)}
 
       {/* traveller */}
@@ -196,8 +201,9 @@ export function DeckPlan({
 
       {/* helms, life raft, EPIRB, lifebuoy, danbuoy */}
       {O && [128, 232].map((x) => <g key={x}><ellipse cx={x} cy="745" rx="22" ry="6" fill="none" stroke={S.charcoal} strokeWidth="3" /><circle cx={x} cy="745" r="4" fill={S.charcoal} /></g>)}
-      {kind === 'cruiser' && <g><ellipse cx="180" cy="712" rx="30" ry="7" fill="none" style={st('helm', S.charcoal, 3)} /><circle cx="180" cy="712" r="4" fill={S.charcoal} /></g>}
-      {K && <line x1="180" y1="800" x2="180" y2="640" strokeLinecap="round" style={st('tiller', '#8A5A2B', 6)} />}
+      {(kind === 'cruiser' || kind === 'ketch') && <g><ellipse cx="180" cy={kind === 'ketch' ? 604 : 712} rx="30" ry="7" fill="none" style={st('helm', S.charcoal, 3)} /><circle cx="180" cy={kind === 'ketch' ? 604 : 712} r="4" fill={S.charcoal} /></g>}
+      {CAT && <rect x="224" y="566" width="18" height="10" rx="2" style={fl('helm', S.charcoal)} />}
+      {hasP('tiller') && <line x1="180" y1="800" x2="180" y2="640" strokeLinecap="round" style={st('tiller', '#8A5A2B', 6)} />}
       {hasP('liferaft') && <rect x={O ? 160 : 112} y="757" width={O ? 40 : 28} height="18" rx="7" style={fl('liferaft', '#E2E8F0')} stroke={S.charcoal} />}
       {hasP('epirb') && <rect x="92" y={O ? 760 : 724} width="12" height="18" rx="4" style={fl('epirb', '#FACC15')} stroke={S.charcoal} />}
       <path d="M214,790 a11,11 0 1 0 22,0" fill="none" style={st('lifebuoy', '#EA580C', 6)} />

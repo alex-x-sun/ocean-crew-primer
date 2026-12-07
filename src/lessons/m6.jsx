@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { SearchPattern } from '../shared/diagrams/Misc.jsx'
 import { Bullets, Callout, MCQ, QuizSet, Sequence, Sorter, Matcher, Cards, Chip, cx } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
-import { getBoat, has } from '../boats.js'
+import { bt, getBoat, has, is } from '../boats.js'
 
 // On deck after a man overboard, worded for the chosen boat.
 const mobDeck = () => (getBoat() === 'ocean' ? MOB_DECK : MOB_DECK.map((t, i) => (
   i === 1 && !has('danbuoy') ? 'Throw the lifebuoy (and a throwing line if you have one)'
-    : i === 3 ? (getBoat() === 'cruiser' ? 'Once hove to: roll away the genoa, then reef or drop the main' : 'Once hove to: let the jib sheet fly or drop the jib')
-      : i === 4 && getBoat() === 'keelboat' ? 'Get a boarding line or ladder ready on the PORT side' : t)))
+    : i === 3 ? (is('furl') ? `Once hove to: roll away the ${bt('headsail')}, then reef or drop the main` : 'Once hove to: let the jib sheet fly or drop the jib')
+      : i === 4 && is('small') ? (getBoat() === 'dinghy' ? 'Sail back to the casualty and come alongside them on the windward side, stopped' : 'Get a boarding line or ladder ready on the PORT side')
+        : i === 4 && getBoat() === 'catamaran' ? 'Get the boarding ladder on the stern steps ready' : t)))
 export const MOB_DECK = ['At least one spotter pointing at the casualty at all times', 'Throw the danbuoy & horseshoe lifebuoy', 'Helm heaves to; crew check no lines in the water', 'Once hove to: ease Yankee/staysail halyards — drop headsails to the deck', 'Rescue swimmer in harness gets ready; rig the scramble net on the PORT side', 'Helm positions the yacht: casualty on the port side, midships']
 export const MOB_BELOW = ['Make ALL crew aware', 'Press the MOB button on the GPS plotter', 'Pass up lifting hook, strop & scramble net', 'Start the engine — gear lever in NEUTRAL, no lines in the water', 'MAYDAY by VHF (confirm with Skipper) or sat comms', 'Call out range & bearing to the casualty for the helm', 'Log all comms and actions', 'Prepare a bunk to treat injury, drowning, hypothermia']
 

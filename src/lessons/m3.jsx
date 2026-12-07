@@ -3,7 +3,7 @@ import { TopBoat, WindArrow } from '../shared/diagrams/Boats.jsx'
 import { Bullets, Callout, MCQ, QuizSet, Sequence, Stepper, CommandDrill, Chip, Done, cx, LevelBadge, Btn } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
-import { bt, Bt, getBoat } from '../boats.js'
+import { bt, Bt, getBoat, is } from '../boats.js'
 
 // ---------- Command tables (shared with the print guide) ----------
 export const TACK_CALLS = [
@@ -29,10 +29,25 @@ export const TACK_CALLS = [
     } },
 ]
 // The same calls on a boat without running backstays: no runner in the first call, and no runner role.
-const tackCalls = () => (getBoat() === 'ocean' ? TACK_CALLS : TACK_CALLS.map((c, i) => ({ ...c, call: i === 0 ? 'Ready to tack' : c.call, actions: { 'Working Winch': c.actions['Working Winch'] } })))
-const gybeCalls = () => (getBoat() === 'ocean' ? GYBE_CALLS : GYBE_CALLS.map((c) => ({
+// Dinghy: the same four calls, but the crew holds the jib sheet in a hand and a cam cleat, with no winch.
+const DINGHY_TACK = [
+  { options: ['Uncleat the working jib sheet and hold it; check the new sheet is free', 'Let the jib sheet go now', 'Stand up to get ready'], answer: 0, why: 'Prepare only: the jib stays trimmed until the bow is through the wind.' },
+  { options: ['Shout “YES!” (if ready)', 'Stay silent', 'Start easing the sheet'], answer: 0, why: 'It’s a question: answer it loudly.' },
+  { options: ['Keep holding the sheet; stay low, ready to move', 'Let the sheet go completely', 'Cleat the sheet'], answer: 0, why: 'The helm is only starting the turn. Let go when the jib starts to back, at “Lee ho”.' },
+  { options: ['Let go of the old sheet, cross low under the boom, and trim the new sheet on the new high side', 'Keep holding the old sheet', 'Stand up and step over the boom'], answer: 0, why: 'Low and quick: the boom swings across at head height.' },
+]
+export const jibRole = () => (getBoat() === 'dinghy' ? 'Jib Sheet' : 'Working Winch')
+const tackCalls = () => (getBoat() === 'ocean' ? TACK_CALLS : TACK_CALLS.map((c, i) => ({ ...c, call: i === 0 ? 'Ready to tack' : c.call, actions: getBoat() === 'dinghy' ? { 'Jib Sheet': DINGHY_TACK[i] } : { 'Working Winch': c.actions['Working Winch'] } })))
+const DINGHY_GYBE = [
+  { options: ['Uncleat the jib sheet and hold it, and get low', 'Let the jib sheet go', 'Stand up to watch the boom'], answer: 0, why: 'Prepare, and get your head down: the boom is about to cross.' },
+  { options: ['“Yes!” — or “No!” with an arm in the air', 'Nod', 'Say nothing'], answer: 0, why: 'If you’re not ready, call “No” and raise your arm.' },
+  { options: ['Stay low in the middle of the boat and keep holding the jib sheet', 'Release the jib sheet now', 'Lean out on the old side'], answer: 0, why: 'The boom is coming across: keep low and your weight central, or she rolls.' },
+  { options: ['Let the old sheet go, trim the new one, and move to the new high side', 'Keep holding the old sheet', 'Cleat both sheets'], answer: 0, why: 'Now the jib sets on the new side.' },
+]
+const gybeRole = () => (getBoat() === 'dinghy' ? 'Jib Sheet' : 'Headsail Working Winch')
+const gybeCalls = () => (getBoat() === 'ocean' ? GYBE_CALLS : GYBE_CALLS.map((c, i) => ({
   ...c, meaning: c.meaning.replace(' Runners swap now.', ''),
-  actions: { 'Headsail Working Winch': { ...c.actions['Headsail Working Winch'], why: c.actions['Headsail Working Winch'].why.replace(' and the lazy runner brought back', '') } },
+  actions: getBoat() === 'dinghy' ? { 'Jib Sheet': DINGHY_GYBE[i] } : { 'Headsail Working Winch': { ...c.actions['Headsail Working Winch'], why: c.actions['Headsail Working Winch'].why.replace(' and the lazy runner brought back', '') } },
 })))
 export const GYBE_CALLS = [
   { call: 'Stand by to gybe', meaning: 'Prepare. Main is centred first.',
@@ -136,10 +151,10 @@ const m3 = {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 my-3">{tackCalls().map((c, i) => <div key={i} className="rounded-lg bg-navy text-white px-2 py-2 text-xs font-bold"><span className="text-l1">{i + 1}</span> “{c.call}”</div>)}</div>
           <Bullets items={b === 'ocean'
             ? ['Stations: helm · running backstays · headsail sheets (working + lazy) · mainsheet.', 'Low side becomes high side — be in a safe spot, ideally in the cockpit.', 'Snake-pit crew: watch for flogging Yankee sheets.']
-            : [`Stations: ${b === 'keelboat' ? 'tiller' : 'helm'} · ${bt('headsail')} sheets (working + lazy) · mainsheet.`, 'Low side becomes high side — be in a safe spot, ideally in the cockpit.', b === 'keelboat' ? 'Duck under the boom as you cross: on a small boat it swings at head height.' : `Watch for the flogging ${bt('headsail')} sheets as the sail crosses.`]} />
+            : [`Stations: ${is('small', b) ? 'tiller' : 'helm'} · ${bt('headsail')} sheets (working + lazy) · mainsheet.`, 'Low side becomes high side — be in a safe spot, ideally in the cockpit.', is('small', b) ? 'Duck under the boom as you cross: on a small boat it swings at head height.' : `Watch for the flogging ${bt('headsail')} sheets as the sail crosses.`]} />
         </> },
-        { kind: 'interact', title: (b) => (b === 'ocean' ? 'Role drill: Working Winch, then Running Backstays' : 'Role drill: Working Winch'), render: ({ done }) => <RoleSwitch calls={tackCalls()} roles={getBoat() === 'ocean' ? ['Working Winch', 'Running Backstays'] : ['Working Winch']} onDone={done} /> },
-        { kind: 'check', boats: ['cruiser', 'keelboat'], title: 'Scenario check', render: ({ done }) => <MCQ q={`“Helm’s a lee!” You’re on the WORKING ${bt('headsail')} sheet. What do you do?`} options={[
+        { kind: 'interact', title: (b) => (b === 'ocean' ? 'Role drill: Working Winch, then Running Backstays' : b === 'dinghy' ? 'Role drill: Jib Sheet' : 'Role drill: Working Winch'), render: ({ done }) => <RoleSwitch calls={tackCalls()} roles={getBoat() === 'ocean' ? ['Working Winch', 'Running Backstays'] : [jibRole()]} onDone={done} /> },
+        { kind: 'check', boats: ['cruiser', 'keelboat', 'catamaran', 'ketch'], title: 'Scenario check', render: ({ done }) => <MCQ q={`“Helm’s a lee!” You’re on the WORKING ${bt('headsail')} sheet. What do you do?`} options={[
           { t: 'Take the safety turn off — and keep the sheet in the self-tailer (or cleat) until “Lee ho”', ok: true, why: 'Ready to let go, but the sail stays trimmed until the bow is through the wind.' },
           { t: 'Let the sheet go straight away', ok: false, why: 'Too early: the sail flogs and the boat slows before it has turned.' },
           { t: 'Nothing yet, wait for “Lee ho”', ok: false, why: '“Helm’s a lee” is your cue to take the safety turn off, so you can let go cleanly on “Lee ho”.' },
@@ -147,6 +162,11 @@ const m3 = {
         { kind: 'check', boats: ['ocean'], title: 'Scenario check', render: ({ done }) => <MCQ q="“Helm’s a lee!” You’re on the WORKING runner. What do you do?" options={[
           { t: 'Nothing new — the working runner keeps its safety turn until “Lee ho”', ok: true, why: 'It’s still supporting the mast through the turn.' },
           { t: 'Remove its safety turn like the headsail sheets', ok: false, why: 'Different job: runners keep the safety turn on at “Helm’s a lee”.' },
+        ]} onDone={done} /> },
+        { kind: 'check', boats: ['dinghy'], title: 'Scenario check', render: ({ done }) => <MCQ q="“Lee ho!” The bow is through the wind and the boom is coming across. What do you do?" options={[
+          { t: 'Let go of the old jib sheet, duck under the boom and move to the new high side', ok: true, why: 'Low and quick, then trim the new sheet and sit out.' },
+          { t: 'Stand up so you can step over the boom', ok: false, why: 'Standing puts your head in the boom’s path and can tip the boat.' },
+          { t: 'Keep holding the old jib sheet until the boat is level', ok: false, why: 'The jib would stay backed and stop the boat. Let it go at “Lee ho”.' },
         ]} onDone={done} /> },
       ],
     },
@@ -156,10 +176,10 @@ const m3 = {
         { kind: 'intuition', title: 'The stern goes through the wind — and the main comes across with a bang', body: (b) => <>
           <Bullets items={b === 'ocean'
             ? ['“Stand by to gybe” → main is winched to the CENTRE first; lazy runner brought back.', '“Ready to gybe?” → “Yes”, or “No” + arm in the air.', '“Helm to weather” → slow turn; swap runners now; ease the main smoothly as soon as the boom crosses — don’t wait for “Gybe ho”.', '“Gybe ho” → only now release the headsail sheets.']
-            : [`“Stand by to gybe” → main is ${b === 'keelboat' ? 'pulled in' : 'winched'} to the CENTRE first.`, '“Ready to gybe?” → “Yes”, or “No” + arm in the air.', '“Helm to weather” → slow turn; ease the main smoothly as soon as the boom crosses — don’t wait for “Gybe ho”.', '“Gybe ho” → only now release the headsail sheets.']} />
+            : [`“Stand by to gybe” → main is ${is('small', b) ? 'pulled in' : 'winched'} to the CENTRE first.`, '“Ready to gybe?” → “Yes”, or “No” + arm in the air.', '“Helm to weather” → slow turn; ease the main smoothly as soon as the boom crosses — don’t wait for “Gybe ho”.', '“Gybe ho” → only now release the headsail sheets.']} />
           <Callout tone="red" title="Red line">Hold the headsail sheets until “Gybe ho!”</Callout>
         </> },
-        { kind: 'interact', title: 'Command timeline — don’t release early', render: ({ done }) => <RoleSwitch calls={gybeCalls()} roles={['Headsail Working Winch']} failure={<SailsForward />} onDone={done} /> },
+        { kind: 'interact', title: 'Command timeline — don’t release early', render: ({ done }) => <RoleSwitch calls={gybeCalls()} roles={[gybeRole()]} failure={getBoat() === 'dinghy' ? undefined : <SailsForward />} onDone={done} /> },
         { kind: 'check', title: 'Scenario check', render: ({ done }) => <MCQ q="On “Helm to weather” the boom has just crossed. You’re on the mainsheet. What now?" options={[
           { t: 'Ease the mainsheet out smoothly — don’t wait for “Gybe ho”', ok: true, why: 'The main has already swapped sides; a controlled ease stops the boat rounding up.' },
           { t: 'Wait for “Gybe ho” before touching it', ok: false, why: '“Gybe ho” only comes once both headsails are backed — too late for the main.' },
@@ -169,7 +189,8 @@ const m3 = {
     {
       id: '3.3', title: 'Slab Reefing & Shaking Out', levels: ['L1'], minutes: 4, guideRef: 'Spread 5 · page 10',
       steps: [
-        { kind: 'intuition', title: 'VMT down, TMV up', body: <>
+        { kind: 'intuition', title: 'VMT down, TMV up', body: (b) => <>
+          {b === 'dinghy' && <Callout tone="tip" title="On a dinghy">Most dinghies are reefed ashore, before you launch, by rolling the main round the mast or the boom. Slab reefing on the water, below, is what you’ll meet when you step up to a keelboat or a yacht.</Callout>}
           <p className="text-[0.9375rem] leading-relaxed">Reefing reduces sail area — quick and done time and again. Two memory hooks:</p>
           <div className="grid sm:grid-cols-2 gap-2 my-2">
             <div className="rounded-xl bg-navy text-white p-3"><div className="text-2xl font-black text-l1">V · M · T</div><div className="text-sm">Depower: <b>V</b>ang off → <b>M</b>ainsheet eased → <b>T</b>opping lift up (support the boom)</div></div>
@@ -196,10 +217,14 @@ const m3 = {
       ],
     },
     {
-      id: '3.4', get title() { return getBoat() === 'cruiser' ? 'Furling the Genoa & Asymmetric Spinnaker Basics' : 'Headsail Changes & Asymmetric Spinnaker Basics' }, levels: ['L2', 'L3'], minutes: 6, guideRef: 'Spread 5 · page 11',
+      id: '3.4', get title() { return is('furl') ? `Furling the ${Bt('headsail')} & Asymmetric Spinnaker Basics` : getBoat() === 'dinghy' ? 'Asymmetric Spinnaker Basics' : 'Headsail Changes & Asymmetric Spinnaker Basics' }, levels: ['L2', 'L3'], minutes: 6, guideRef: 'Spread 5 · page 11',
       steps: [
-        { kind: 'intuition', boats: ['cruiser'], title: 'Roll it in, roll it out', body: <>
-          <p className="text-[0.9375rem] leading-relaxed">A cruising genoa lives on a <b>roller furler</b>: you reef it by rolling a few turns in, and put it away by rolling it all the way. Nobody goes to the bow.</p>
+        { kind: 'intuition', boats: ['dinghy'], title: 'A small jib, and a kite for fun', body: <>
+          <p className="text-[0.9375rem] leading-relaxed">A dinghy’s jib is small: you hoist it before launching, and on many dinghies it rolls up round its own luff. Nobody changes headsails afloat.</p>
+          <Callout tone="tip">The skill here is the <b>asymmetric spinnaker</b> (“kite”): hoist it, trim it and drop it with two people, while the helm keeps the boat flat.</Callout>
+        </> },
+        { kind: 'intuition', boats: ['cruiser', 'catamaran', 'ketch'], title: 'Roll it in, roll it out', body: () => <>
+          <p className="text-[0.9375rem] leading-relaxed">A cruising {bt('headsail')} lives on a <b>roller furler</b>: you reef it by rolling a few turns in, and put it away by rolling it all the way. Nobody goes to the bow.</p>
           <Callout tone="tip">Always keep a hand on the line that is NOT doing the work: ease the sheet as the furling line comes in, and hold the furling line as the sheet lets the sail out.</Callout>
         </> },
         { kind: 'intuition', boats: ['ocean', 'keelboat'], title: 'Measure the time you’re bareheaded', body: <>
@@ -214,11 +239,11 @@ const m3 = {
           { title: '5 · Swap the halyard — never let go', body: <p className="text-sm">Bowman moves the halyard from old head to new head. <b>Never let go of the end</b>, even once it’s connected.</p> },
           { title: '6 · Hoist smartly, trim at once', body: <p className="text-sm">Hoist when bow, mast & cockpit are ready; final tension under the bowman’s control. Ease enough sheet that hoisters aren’t fighting a filled sail — then trim immediately. Old sail back on the windward side, flaked luff-forward.</p> },
         ]} /> },
-        { kind: 'interact', boats: ['cruiser'], title: 'Furling and unfurling the genoa', render: ({ done }) => <Stepper onDone={done} scenes={[
-          { title: '1 · Roll it in: ease the sheet a little', body: <p className="text-sm">Bear away a touch so the genoa is not flogging. Take the furling line round a winch; ease the working sheet just enough to <b>keep a little tension</b> on it.</p> },
+        { kind: 'interact', boats: ['cruiser', 'catamaran', 'ketch'], title: (b) => `Furling and unfurling the ${bt('headsail', b)}`, render: ({ done }) => <Stepper onDone={done} scenes={[
+          { title: '1 · Roll it in: ease the sheet a little', body: <p className="text-sm">Bear away a touch so the {bt('headsail')} is not flogging. Take the furling line round a winch; ease the working sheet just enough to <b>keep a little tension</b> on it.</p> },
           { title: '2 · Pull the furling line, steadily', body: <p className="text-sm">Haul the furling line in while the sheet is eased in step with it, so the sail rolls up <b>tight and smooth</b>. If it suddenly goes hard, stop and look forward: a sheet or a halyard may be wrapped.</p> },
-          { title: '3 · Reefed? Move the car forward', body: <p className="text-sm">Stopping with a few turns in makes a <b>reefed genoa</b>. Move the genoa car forward so the smaller sail still sets well.</p> },
-          { title: '4 · All the way: sheets wrapped twice, line made fast', body: <p className="text-sm">To put it away, roll until the sheets wrap twice round the sail, then <b>cleat the furling line</b>. A loose furling line lets the genoa unroll in a gust.</p> },
+          { title: '3 · Reefed? Move the car forward', body: <p className="text-sm">Stopping with a few turns in makes a <b>reefed {bt('headsail')}</b>. Move the {bt('headsail')} car forward so the smaller sail still sets well.</p> },
+          { title: '4 · All the way: sheets wrapped twice, line made fast', body: <p className="text-sm">To put it away, roll until the sheets wrap twice round the sail, then <b>cleat the furling line</b>. A loose furling line lets the {bt('headsail')} unroll in a gust.</p> },
           { title: '5 · Let it out: hold the furling line', body: <p className="text-sm">Pull on the working sheet and let the furling line out <b>under control</b>, with a turn on a winch or cleat, so it doesn’t run out and snarl on the drum.</p> },
         ]} /> },
         { kind: 'interact', title: `Asymmetric spinnaker ${B.stepL3}`, render: ({ done }) => <Stepper onDone={done} scenes={[
@@ -239,8 +264,9 @@ const m3 = {
             <Letterbox />
           </> },
         ]} /> },
-        { kind: 'check', boats: ['cruiser'], title: 'Scenario check', render: ({ done }) => <MCQ q="You’re rolling the genoa in and the furling line suddenly goes very hard. What do you do?" options={[{ t: 'Stop, ease a little, and look forward for a wrapped sheet or halyard', ok: true, why: 'Forcing it on a winch can break the furler or tear the sail. Find what is caught first.' }, { t: 'Put it on the winch and grind harder', ok: false, why: 'A winch has enough power to break the furler. Never force it.' }, { t: 'Let go of the furling line', ok: false, why: 'The genoa would unroll and flog. Keep control and find the cause.' }]} onDone={done} /> },
+        { kind: 'check', boats: ['cruiser', 'catamaran', 'ketch'], title: 'Scenario check', render: ({ done }) => <MCQ q={`You’re rolling the ${bt('headsail')} in and the furling line suddenly goes very hard. What do you do?`} options={[{ t: 'Stop, ease a little, and look forward for a wrapped sheet or halyard', ok: true, why: 'Forcing it on a winch can break the furler or tear the sail. Find what is caught first.' }, { t: 'Put it on the winch and grind harder', ok: false, why: 'A winch has enough power to break the furler. Never force it.' }, { t: 'Let go of the furling line', ok: false, why: `The ${bt('headsail')} would unroll and flog. Keep control and find the cause.` }]} onDone={done} /> },
         { kind: 'check', boats: ['ocean', 'keelboat'], title: 'Scenario check', render: ({ done }) => <MCQ q="Racing headsail change: which sheet is swapped to the new clew first?" options={[{ t: 'The working sheet', ok: true, why: 'Working sheet first, so the new sail can be trimmed the moment it’s up.' }, { t: 'The lazy sheet', ok: false, why: 'Working first.' }]} onDone={done} /> },
+        { kind: 'check', boats: ['dinghy'], title: 'Scenario check', render: ({ done }) => <MCQ q="The kite is up and a gust lays the dinghy over. What do you do first?" options={[{ t: 'Ease the spinnaker sheet and the mainsheet, and hike hard', ok: true, why: 'Easing spills the power at once; your weight brings her back up.' }, { t: 'Pull the spinnaker sheet in', ok: false, why: 'That adds power and heel: a capsize.' }, { t: 'Let go of everything and sit in the middle', ok: false, why: 'Ease, don’t dump: keep control of the sheets and keep hiking.' }]} onDone={done} /> },
       ],
     },
   ],

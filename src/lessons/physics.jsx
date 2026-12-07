@@ -282,9 +282,11 @@ const physics = {
     {
       id: 'ph.5', title: 'Heel and Balance', levels: ['L1', 'L2'], minutes: 3,
       steps: [
-        { kind: 'intuition', title: 'A seesaw on its side', visual: <Fig w="max-w-[420px]"><HeelBalance wind={16} /></Fig>, body: <>
+        { kind: 'intuition', title: 'A seesaw on its side', visual: <Fig w="max-w-[420px]"><HeelBalance wind={16} /></Fig>, body: (b) => <>
           <P>The sideways push acts <b>high up</b> in the sails; the heavy keel acts <b>low down</b>. The boat leans over (heels) until the two turning forces balance: the more it heels, the further the keel weight swings out to windward and the harder it pulls the boat upright.</P>
           <P>A little heel is normal. Too much and the boat slows down, and wants to turn into the wind: <b>weather helm</b>. The rudder has to fight it, which brakes the boat.</P>
+          {b === 'catamaran' && <Callout tone="tip" title="On a catamaran">She hardly heels: her two hulls, set wide apart, hold her up instead of a heavy keel. So heel won’t warn you of too much wind. Watch the wind speed, reef early by the numbers, and ease the mainsheet in a gust.</Callout>}
+          {b === 'dinghy' && <Callout tone="tip" title="On a dinghy">There is no heavy keel: <b>your body is the ballast</b>. Hike out, feet under the toe straps, and ease the mainsheet in a gust to keep her flat.</Callout>}
         </> },
         { kind: 'interact', title: 'Keep her in the groove', say: <p>Turn the wind up and keep the heel in the <b>green band</b>. Two tools: <b>ease the mainsheet</b> to spill power at once, or <b>reef</b> to make the sail smaller and lower. Reefing lowers the push, so its lever gets shorter too.</p>, render: ({ done }) => <HeelLab onDone={done} /> },
         { kind: 'check', title: 'Scenario check', render: ({ done }) => <QuizSet questions={[

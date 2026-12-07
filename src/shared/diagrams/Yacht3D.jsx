@@ -100,8 +100,8 @@ function geo(kind) {
     MH2: [204, 344, H * 0.95], MC: [238, 560, H * 0.48], BAT: [0.22, 0.44, 0.66, 0.86], REEF: [], HS: [[180, 90, 6], 0.86, 20],
   } : kind === 'catamaran' ? {
     FL: [180, 141, 4], FT: [180, 331, H * 0.86], frac: true, B0: [182, 340, 92], B1: [206, 690, 92], spr: [[0.4, 46], [0.72, 30]], sweep: 0.45,
-    CHAIN: [[96, 362, 0], [264, 362, 0]], CLEW: [212, 296, 22], CAR: [212, 305, 2], PRIM: null,
-    MH2: [222, 350, H * 0.95], MC: [262, 560, H * 0.5], BAT: [0.14, 0.28, 0.42, 0.56, 0.7, 0.84], REEF: [70, 135], HS: [[180, 146, 8], 0.9, 30],
+    CHAIN: [[96, 362, 0], [264, 362, 0]], CLEW: [226, 352, 52], CAR: [230, 392, 42], PRIM: [242, 588, 28],
+    MH2: [222, 350, H * 0.95], MC: [262, 560, H * 0.5], BAT: [0.14, 0.28, 0.42, 0.56, 0.7, 0.84], REEF: [70, 135], HS: [[180, 146, 8], 0.92, 40],
   } : kind === 'ketch' ? {
     FL: [180, 82, 12], FT: null, frac: false, B0: [182, 340, 86], B1: [212, 618, 86], spr: [[0.36, 50], [0.68, 32]], sweep: 0.15,
     CHAIN: [[92, 352, 0], [268, 352, 0]], CLEW: [258, 432, 18], CAR: [274, 466, 6], PRIM: [262, 512, 20],
@@ -130,7 +130,7 @@ function geo(kind) {
   const TURN = kind === 'ocean' ? [270, 560, 3] : null
   const PRIM = NEW ? NEW.PRIM : kind === 'ocean' ? [264, 585, 22] : kind === 'cruiser' ? [261, 592, 20] : [258, 520, 12]
   const SHEET = [CLEW, CAR, ...(TURN ? [TURN] : []), ...(PRIM ? [PRIM] : [])]
-  const LAZY = TWIN ? [] : [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : [360 - x, y, z]))]
+  const LAZY = [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : TWIN && i === 1 ? [118, 588, 6] : [360 - x, y, z]))]
   const S_CLEW = [214, 380, 22], S_CAR = [216, 402, 3]
 
   // Mainsail: luff up the mast, roach to suit the boat (big and square-topped on the racer).
@@ -187,10 +187,10 @@ function geo(kind) {
     ...(kind === 'catamaran' ? {
       bow: [260, 96, 2], stern: [260, 800, -10], topsides: [290, 600, -16], pulpit: [262, 100, 20], pushpit: [282, 784, 22],
       guardwire: [285, 420, 24], stanchions: [75, 620, 14], companionway: [180, 557, 16], mast: [180, 330, pr.foot + H * 0.12],
-      primary: [234, 586, 26], helm: [233, 572, 36], traveller: [180, 688, 64], mainsheet: [206, 690, 76], cars: [212, 305, 3],
+      primary: [242, 588, 28], helm: [233, 572, 36], traveller: [180, 688, 64], mainsheet: [206, 690, 76], cars: [230, 392, 44],
       trampoline: [180, 220, 1], bridle: [180, 70, -18], hardtop: [150, 640, 63], davits: [180, 820, 24], furler: [180, 142, 8],
       anchor: [180, 128, 0], liferaft: [139, 772, pr.SOLE + 8], epirb: [244, 604, 10], lifebuoy: [88, 794, 24], danbuoy: [272, 780, 40],
-      jackstays: [84, 520, 2], drings: [138, 600, 1], cockpit: [180, 690, pr.SOLE], sheet: [212, 300, 12],
+      jackstays: [84, 520, 2], drings: [138, 600, 1], cockpit: [180, 690, pr.SOLE],
     } : {}),
     ...(kind === 'ketch' ? {
       mainhatch: [180, 216, 5], halyardwinch: [166, 352, pr.foot + 6], helm: [180, 604, 32], sprayhood: [180, 456, pr.foot + 26], furler: [180, 82, 6],
@@ -850,8 +850,6 @@ export default function Yacht3D({
           {pt('bridle', <g>{path3([[104, 92, -8], [180, 62, -FB + 6], [256, 92, -8]], { stroke: col('bridle', '#475569'), strokeWidth: sw('bridle', lw(1.6, 1)) })}{line3([180, 62, -FB + 6], [180, 30, -FB], { stroke: col('bridle', '#475569'), strokeWidth: lw(2.2, 1.1) })}</g>)}
           {pt('anchor', poly3([[170, 126, -6], [190, 126, -6], [180, 132, 3]], { fill: col('anchor', '#64748b'), stroke: S.charcoal, strokeWidth: 1 }))}
           {pt('furler', cyl('furl', 180, 141, 6, 10, col('furler', '#9aa5b1'), 3))}
-          {/* self-tacking jib track across the deck in front of the saloon */}
-          {pt('cars', <g>{path3(seg((t) => quad([146, 308, 1], [180, 298, 1], [214, 308, 1], t), 8, false), { stroke: col('cars', S.slate500), strokeWidth: sw('cars', lw(3, 1.3)) })}{box('stcar', 207, 300, 217, 310, 1, 5, col('cars', '#334155'))}</g>)}
           {/* aft cockpit, saloon with windows and its sliding door, hardtop on posts */}
           {pt('cockpit', well('ckw', 126, 560, 234, 794, SOLE, on('cockpit') ? shade(accent, 0.45) : '#ddd4c2', 3))}
           {prism('saloon', rect(118, 308, 242, 560, 0), rect(124, 330, 236, 556, 40), '#f4f1ea')}
@@ -862,6 +860,9 @@ export default function Yacht3D({
           ]).map((q, i) => area(q.map(P)) < 0 && poly3(q, { key: 'win' + i, fill: '#2a3647', stroke: '#1f2937', strokeWidth: 0.8 }))}
           {pt('companionway', (() => { const q = [[160, 556.5, 1], [200, 556.5, 1], [200, 556.5, 34], [160, 556.5, 34]]; return area(q.map(P)) < 0 && poly3(q, { fill: on('companionway') ? accent : '#2a3647', stroke: S.charcoal, strokeWidth: 1 }) })())}
           {cyl('mcol', 180, 332, 8, 3, '#475569', 40)}
+          {/* jib tracks and cars on the saloon roof */}
+          {[130, 230].map((x, k) => line3([x, 360, 40.5], [x, 430, 40.5], { key: 'tr' + k, stroke: S.slate500, strokeWidth: lw(2.6, 1.2) }))}
+          {pt('cars', [130, 230].map((x, k) => box('car' + k, x - 4, 386, x + 4, 398, 40, 45, col('cars', '#334155'))))}
           {CHAIN.map(([x, y], k) => box('cp' + k, x - 3, y - 5, x + 3, y + 5, 0, 4, '#64748b'))}
           {/* raised helm station on the starboard aft corner of the saloon: wheel and winches */}
           {box('hst', 220, 558, 246, 596, 0, 22, '#e6e0d4')}
@@ -870,6 +871,7 @@ export default function Yacht3D({
             {path3([...vcircle3(233, 572, 36, 14, 24), vcircle3(233, 572, 36, 14, 24)[0]], { stroke: col('helm', S.charcoal), strokeWidth: sw('helm', lw(3, 1.4)) })}
           </g>)}
           {pt('primary', [[226, 588], [242, 588]].map(([x, y]) => winch('pw' + x, x, y, 6, col('primary', '#a3adb8'), 22, true)))}
+          {pt('primary', winch('pwp', 118, 588, 6, col('primary', '#a3adb8'), 0, true))}
           {pt('hardtop', <g>
             {[[124, 698], [236, 698]].map(([x, y]) => line3([x, y, SOLE], [x, y, 60], { key: 'post' + x, stroke: '#94a3b8', strokeWidth: lw(3, 1.3) }))}
             {box('ht', 120, 556, 240, 702, 60, 63, col('hardtop', '#eef0f2'), S.slate500)}
