@@ -3,6 +3,7 @@
 import { colors as S } from '../tokens.js'
 import { TopBoat, WindArrow } from './Boats.jsx'
 import { asButton } from '../a11y.js'
+import { useBoat } from '../../boats.js'
 
 // ---------- MOB search patterns ----------
 const EXP = [[90, 1], [0, 1], [270, 2], [180, 2], [90, 3], [0, 3], [270, 4], [180, 4]]
@@ -166,14 +167,28 @@ export function RowScenario({ sc, picked, onPick, reveal, size = 320 }) {
 
 // ---------- Blind spots overlay for DeckMap (sails to starboard → starboard is leeward) ----------
 export function BlindSpots() {
+  const boat = useBoat()
+  const f = (n) => ({ fontSize: `calc(${n}px * var(--tk, 1) * var(--fit, 1))` })
+  // Catamaran: the helm station sits to starboard behind the saloon, so the saloon roof as well as
+  // the jib hides the far (leeward) bow; with the wind from starboard, spray comes from that side.
+  if (boat === 'catamaran') return (
+    <g>
+      <path d="M233,575 L0,40 L150,40 L160,310 Z" fill={S.red} opacity=".22" />
+      <text style={f(13)} x="26" y="250" textAnchor="middle" fontWeight="800" fill={S.red} transform="rotate(67 26 250)">LEEWARD BOW · saloon &amp; jib</text>
+      <path d="M233,575 L360,200 L360,560 Z" fill={S.L2} opacity=".2" />
+      <text style={f(12)} x="354" y="470" textAnchor="middle" fontWeight="800" fill={S.L2} transform="rotate(80 354 470)">WINDWARD · spray &amp; rain</text>
+      <circle cx="233" cy="575" r="8" fill={S.navy} />
+      <text style={f(11)} x="233" y="600" textAnchor="middle" fontWeight="700" fill={S.navy}>you (helm station)</text>
+    </g>
+  )
   return (
     <g>
       <path d="M110,620 L360,40 L360,330 Z" fill={S.red} opacity=".22" />
-      <text style={{ fontSize: 'calc(13px * var(--tk, 1) * var(--fit, 1))' }} x="300" y="215" textAnchor="middle"  fontWeight="800" fill={S.red} transform="rotate(-62 300 215)">LEEWARD BOW · hidden by headsail</text>
+      <text style={f(13)} x="300" y="215" textAnchor="middle"  fontWeight="800" fill={S.red} transform="rotate(-62 300 215)">LEEWARD BOW · hidden by {boat === 'dinghy' ? 'the jib' : 'headsail'}</text>
       <path d="M110,620 L0,180 L0,560 Z" fill={S.L2} opacity=".2" />
-      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x="40" y="420" textAnchor="middle"  fontWeight="800" fill={S.L2} transform="rotate(-80 40 420)">WINDWARD · spray &amp; rain</text>
+      <text style={f(12)} x="40" y="420" textAnchor="middle"  fontWeight="800" fill={S.L2} transform="rotate(-80 40 420)">WINDWARD · spray &amp; rain</text>
       <circle cx="110" cy="620" r="8" fill={S.navy} />
-      <text style={{ fontSize: 'calc(11px * var(--tk, 1) * var(--fit, 1))' }} x="110" y="645" textAnchor="middle"  fontWeight="700" fill={S.navy}>you (windward cockpit)</text>
+      <text style={f(11)} x="110" y="645" textAnchor="middle"  fontWeight="700" fill={S.navy}>you ({boat === 'dinghy' ? 'windward side' : 'windward cockpit'})</text>
     </g>
   )
 }

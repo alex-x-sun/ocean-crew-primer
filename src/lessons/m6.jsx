@@ -13,6 +13,26 @@ const mobDeck = () => (getBoat() === 'ocean' ? MOB_DECK : MOB_DECK.map((t, i) =>
 export const MOB_DECK = ['At least one spotter pointing at the casualty at all times', 'Throw the danbuoy & horseshoe lifebuoy', 'Helm heaves to; crew check no lines in the water', 'Once hove to: ease Yankee/staysail halyards — drop headsails to the deck', 'Rescue swimmer in harness gets ready; rig the scramble net on the PORT side', 'Helm positions the yacht: casualty on the port side, midships']
 export const MOB_BELOW = ['Make ALL crew aware', 'Press the MOB button on the GPS plotter', 'Pass up lifting hook, strop & scramble net', 'Start the engine — gear lever in NEUTRAL, no lines in the water', 'MAYDAY by VHF (confirm with Skipper) or sat comms', 'Call out range & bearing to the casualty for the helm', 'Log all comms and actions', 'Prepare a bunk to treat injury, drowning, hypothermia']
 
+// Dinghy: the helm is alone once the crew is in the water, so the drill is about sailing back.
+const DINGHY_FIRST = [
+  { t: 'Shout “MAN OVERBOARD!” and keep looking at them', why: 'Raise the alarm first: other boats and the safety boat need to know.' },
+  { t: 'Let the sheets fly: slow the boat down', why: 'Then slow down, so the gap stops growing.' },
+  { t: 'Throw them anything that floats, if it’s close to hand', why: 'Then help them float and be seen, without losing sight of them.' },
+]
+const DINGHY_BACK = [
+  { t: 'Sail away on a beam reach, a few boat lengths', why: 'First get room to turn: reach away a few boat lengths.' },
+  { t: 'Tack round, and find them again', why: 'Then tack, and look for them straight away.' },
+  { t: 'Bear away to get downwind of them', why: 'Then get downwind of them, so you can come back slowly.' },
+  { t: 'Come back on a close reach, easing the sheets to slow down', why: 'Then come back on a close reach: you can stop by letting the sails flap.' },
+  { t: 'Stop with them by the windward shroud, sails flapping', why: 'Stop alongside them on the windward side, so the boat drifts towards them, not over them.' },
+  { t: 'Pull them in over the windward side by their buoyancy aid', why: 'Last, pull them in by the buoyancy aid, near the shroud, rolling them in.' },
+]
+const DINGHY_CASES = [
+  { title: 'Capsized? Stay with the boat', tone: 'red', body: ['The boat floats and is much easier to see than a head', 'Never swim for the shore: it is always further than it looks', 'Helm to the centreboard, crew holds on inside the boat'] },
+  { title: 'Trapped under the sail or the hull', body: ['Don’t panic: there is an air pocket under the hull', 'Push the sail up above you to make a gap, and follow a rope or the hull edge out', 'Your buoyancy aid pulls you up: let it'] },
+  { title: 'If YOU fall out', tone: 'red', body: ['Shout, so the helm knows', 'Keep still and float on your back in your buoyancy aid', 'Swim back only if the boat is very close', 'Watch the boat and be ready to grab the side when it stops by you'] },
+]
+
 function SearchDemo() {
   const [k, setK] = useState('expanding')
   const [n, setN] = useState(0)
@@ -35,24 +55,29 @@ const m6 = {
   goal: 'Lock in the first-10-second instincts and the fatal-mistake red lines for MOB, fire, flood and abandonment.',
   lessons: [
     {
-      id: '6.1', title: 'Man Overboard: First 10 Seconds & Deck vs Below', levels: ['L1'], minutes: 6, guideRef: 'Spread 7 · page 14',
+      id: '6.1', get title() { return getBoat() === 'dinghy' ? 'Man Overboard: First 10 Seconds & Sailing Back' : 'Man Overboard: First 10 Seconds & Deck vs Below' }, levels: ['L1'], minutes: 6, guideRef: 'Spread 7 · page 14',
       steps: [
-        { kind: 'intuition', title: 'Raise the alert · Stop the boat · Locate the casualty', body: <>
+        { kind: 'intuition', title: (b) => (b === 'dinghy' ? 'Shout · Slow down · Sail back' : 'Raise the alert · Stop the boat · Locate the casualty'), body: (b) => (b === 'dinghy' ? <>
+          <p className="text-[0.9375rem] leading-relaxed">If your crew falls out, every second you keep sailing the gap grows. There’s no engine and nobody below: the helm does everything. <b>Shout, keep looking at them, let the sheets fly</b> to slow down, then <b>sail back</b> on a set pattern and pick them up on the windward side.</p>
+        </> : <>
           <p className="text-[0.9375rem] leading-relaxed">Every second the yacht keeps sailing, the gap grows. The first actions are always the same — then the crew splits into <b>on deck</b> and <b>down below</b> jobs. Recovery is normally <b>under engine</b>.</p>
-        </> },
-        { kind: 'interact', title: 'The immediate 3 — in order', render: ({ done }) => <Sequence prompt="Someone just went over the side. Tap the first three actions in order." onDone={done} items={[
+        </>) },
+        { kind: 'interact', title: 'The immediate 3 — in order', render: ({ done }) => getBoat() === 'dinghy' ? <Sequence key="dinghy" prompt="Your crew just fell out. Tap the first three actions in order." onDone={done} items={DINGHY_FIRST} /> : <Sequence prompt="Someone just went over the side. Tap the first three actions in order." onDone={done} items={[
           { t: 'Shout “MAN OVERBOARD!” — everyone, loud (wake the Skipper)', why: 'Raise the alarm FIRST — everyone needs to know.' },
           { t: 'Stop the boat — crash stop / heave to', why: 'Then stop the boat, once the helm knows everyone on deck is safe.' },
           { t: 'Locate: ONE spotter points continuously and does NOTHING else', why: 'Then keep eyes and an arm on the casualty — constantly.' },
         ]} /> },
-        { kind: 'interact', title: 'Deck vs down below', render: ({ done }) => <Sorter prompt="Which team does each job?" onDone={done}
+        { kind: 'interact', title: (b) => (b === 'dinghy' ? 'Sailing back to them' : 'Deck vs down below'), render: ({ done }) => getBoat() === 'dinghy' ? <Sequence key="back" prompt="Tap the steps in order: from sailing away to getting them back aboard." onDone={done} items={DINGHY_BACK} /> : <Sorter prompt="Which team does each job?" onDone={done}
           buckets={[{ id: 'deck', label: 'On deck', color: S.L1 }, { id: 'below', label: 'Down below', color: S.L2 }]}
           items={[...mobDeck().map((t) => ({ t, b: 'deck' })), ...MOB_BELOW.map((t) => ({ t, b: 'below' }))]} /> },
-        { kind: 'check', title: 'Special cases', body: <Cards cards={[
+        { kind: 'check', title: (b) => (b === 'dinghy' ? 'Capsize & falling out' : 'Special cases'), body: (b) => b === 'dinghy' ? <Cards cards={DINGHY_CASES} /> : <Cards cards={[
           { title: 'Tethered MOB', tone: 'red', body: ['2+ crew pull the casualty’s HEAD out of the water', 'Clip a spare halyard to their tether — grind them up fast', 'Stop the boat at the same time', 'ABC check, then monitor 24 h (shock, secondary drowning, hypothermia)'] },
           { title: 'Hydrostatic squeeze', level: 'L3', body: 'Water pressure keeps blood in the core. Lift someone out vertically and their blood pressure can crash → heart failure. Recover HORIZONTALLY — or lie them flat immediately.' },
           { title: 'If YOU go overboard', tone: 'red', body: ['Make sure someone knows', 'Inflate LJ, spray hood on, light on, seal cuffs/ankles & hood', 'HELP position, waves to your back, minimal movement', 'Don’t swim after the boat (or to the danbuoy unless very close)', 'Whistle. DON’T PANIC.'] },
-        ]} />, render: ({ done }) => <MCQ q="You’re the spotter. The helm shouts for help with a sheet. What do you do?" options={[
+        ]} />, render: ({ done }) => getBoat() === 'dinghy' ? <MCQ q="Your crew falls out while you’re reaching. What’s your first move?" options={[
+          { t: 'Shout, keep looking at them, and let the sheets fly', ok: true, why: 'Raise the alarm, keep them in sight, and slow the boat before you do anything else.' },
+          { t: 'Tack straight back towards them', ok: false, why: 'Tack at once and you arrive too fast and out of control, on top of them. Slow down, reach away, then tack.' },
+        ]} onDone={done} /> : <MCQ q="You’re the spotter. The helm shouts for help with a sheet. What do you do?" options={[
           { t: 'Keep pointing at the casualty — I do nothing else', ok: true, why: 'Lose sight of a head in waves and you may never find it again.' },
           { t: 'Quickly help, then look again', ok: false, why: 'The spotter’s ONLY job is to watch and point.' },
         ]} onDone={done} /> },

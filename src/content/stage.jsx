@@ -10,7 +10,8 @@ import { WatchClock, SearchPattern, BlindSpots, RowScenario, ROW } from '../shar
 import { Bullets } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { BRAND as B } from '../brand.js'
-import { bt, Bt, getBoat, is } from '../boats.js'
+import { bt, Bt, getBoat, is, useBoat } from '../boats.js'
+import { life } from '../lessons/m4.jsx'
 
 // Walkthroughs for the static figures (step 1 of most lessons): one term at a time, on the figure.
 const T = (term, t, more) => ({ term, t, ...more })
@@ -98,15 +99,18 @@ const TOUR = {
     T('Bowsprit', 'The asymmetric spinnaker’s tack goes out here (Level 3).', { part: 'bowsprit' }),
   ],
   '4.1': [
-    T('Night watches', 'Four hours long at night, so nobody is on deck too long in the dark.', { pin: [192, 23], props: { hour: 2 } }),
-    T('Day watches', 'Six hours long in the day.', { pin: [240, 215], props: { hour: 11 } }),
-    T('A and B swap', 'Five watches a day means the pattern flips each day: nobody keeps the same graveyard shift.', { pin: [84, 48], props: { hour: 11, day: 2 } }),
-    T('Mother watch', 'On top of A and B, a pair cooks and cleans for the day.', { pin: [130, 172], props: { hour: undefined } }),
+    T('Night watches', 'Four hours long at night, so nobody is on deck too long in the dark.', { pin: [192, 23], props: { hour: 2 }, boats: ['ocean'] }),
+    T('Day watches', 'Six hours long in the day.', { pin: [240, 215], props: { hour: 11 }, boats: ['ocean'] }),
+    T('A and B swap', 'Five watches a day means the pattern flips each day: nobody keeps the same graveyard shift.', { pin: [84, 48], props: { hour: 11, day: 2 }, boats: ['ocean'] }),
+    T('Mother watch', 'On top of A and B, a pair cooks and cleans for the day.', { pin: [130, 172], props: { hour: undefined }, boats: ['ocean'] }),
   ],
   '5.1': [
-    T('You', 'Sitting on the windward side of the cockpit, like most of the watch.', { pin: [110, 600] }),
-    T('Leeward bow', 'Blind spot 1, hidden behind the headsail. Worst when the boat is well heeled.', { pin: [290, 180] }),
-    T('Windward', 'Blind spot 2 in strong winds: spray and rain sting your eyes and you want to look away.', { pin: [40, 340] }),
+    T('You', () => (getBoatIs('dinghy') ? 'Sitting out on the windward side, as you do most of the time in a dinghy.' : 'Sitting on the windward side of the cockpit, like most of the watch.'), { pin: [110, 600], boats: ['ocean', 'cruiser', 'keelboat', 'dinghy', 'ketch'] }),
+    T('You', 'At the helm station: to starboard, behind the saloon. With the wind from starboard, that’s the windward side.', { pin: [233, 548], boats: ['catamaran'] }),
+    T('Leeward bow', 'Blind spot 1, hidden behind the headsail. Worst when the boat is well heeled.', { pin: [290, 180], boats: ['ocean', 'cruiser', 'keelboat', 'dinghy', 'ketch'] }),
+    T('Leeward bow', 'Blind spot 1: the far bow, hidden behind the saloon roof and the jib. Walk across or step up to look.', { pin: [70, 150], boats: ['catamaran'] }),
+    T('Windward', 'Blind spot 2 in strong winds: spray and rain sting your eyes and you want to look away.', { pin: [40, 340], boats: ['ocean', 'cruiser', 'keelboat', 'dinghy', 'ketch'] }),
+    T('Windward', 'Blind spot 2 in strong winds: spray and rain sting your eyes and you want to look away.', { pin: [336, 330], boats: ['catamaran'] }),
     T('Behind you', 'Look behind as well as ahead: faster ships come up from astern.', { pin: [180, 820] }),
   ],
   '5.2': [
@@ -143,6 +147,32 @@ function Poster({ items, tone = 'navy' }) {
       ))}
     </div>
   )
+}
+
+// Module 4 figures follow the kind of sailing: ocean race, cruising passage or day sail.
+function LifeFig() {
+  const l = life(useBoat())
+  if (l === 'ocean') return <Fig w="max-w-[380px]"><WatchClock hour={4} day={1} /></Fig>
+  return l === 'passage'
+    ? <Poster items={[['3 on · 3 off', 'two watches through the night'], ['Everyone cooks', 'a turn each: no mother watch'], ['Sleep when you can', 'the first night is the hardest']]} />
+    : <Poster items={[['Before', 'forecast · a plan ashore · dress for the water'], ['During', 'drink · eat · stay warm · watch the sky'], ['After', 'rinse · stow · tell them you’re back']]} />
+}
+function MobFig() {
+  return useBoat() === 'dinghy'
+    ? <Poster tone="red" items={[['Shout', '“MAN OVERBOARD!”, and keep looking at them'], ['Slow down', 'let the sheets fly'], ['Sail back', 'reach away, tack, come back slowly']]} />
+    : <Poster tone="red" items={[['Raise the alert', '“MAN OVERBOARD!”, loud, by everyone'], ['Stop the boat', 'crash stop or heave to'], ['Locate', 'one spotter points and does nothing else']]} />
+}
+function ShoutFig() {
+  const day = life(useBoat()) === 'day'
+  return <Poster items={[['IF IN DOUBT,', ''], ['SHOUT!', day ? 'Say it early, and point.' : 'The Skipper is on call 24 hours a day.']]} />
+}
+function FuelFig() {
+  const l = life(useBoat())
+  return <Poster items={{
+    ocean: [['3,500–5,000 kcal', 'burned every day offshore'], ['Up to 22 people', 'in one confined space'], ['Fresh water', 'is precious: salt water for washing up']],
+    passage: [['Little and often', 'eat and drink through the night'], ['4–8 people', 'in one small space'], ['Fresh water', 'only what the tanks hold']],
+    day: [['A full bottle', 'each, every time'], ['A snack', 'cold + hungry = clumsy'], ['Sun', 'hat, sunscreen, sunglasses']],
+  }[l]} />
 }
 
 function FireTriangle() {
@@ -225,26 +255,34 @@ export const STAGE_BASE = {
     { say: <p>One question on the kite in a gust.</p> },
   ],
   '4.1': [
-    { visual: <Fig w="max-w-[380px]"><WatchClock hour={4} day={1} /></Fig> },
-    { say: <p>Slide through the 24 hours and switch between day 1 and day 2 to see who’s <b>on deck</b>, who’s on <b>mother watch</b> and who’s <b>asleep</b>.</p> },
-    { bodyIn: 'centre', say: <p>Four things that make the first days offshore easier, and one question about when the next watch should be woken.</p> },
+    { visual: <LifeFig /> },
+    { say: (b) => ({
+      ocean: <p>Slide through the 24 hours and switch between day 1 and day 2 to see who’s <b>on deck</b>, who’s on <b>mother watch</b> and who’s <b>asleep</b>.</p>,
+      passage: <p>Slide through the night to see which <b>watch</b> is on deck and which is <b>asleep</b>, from 20:00 to 08:00.</p>,
+      day: <p>Put the morning of a day sail <b>in order</b>, from the forecast to casting off.</p>,
+    }[life(b)]) },
+    { bodyIn: 'centre', say: (b) => ({
+      ocean: <p>Four things that make the first days offshore easier, and one question about when the next watch should be woken.</p>,
+      passage: <p>Four things that make the first night at sea easier, and one question about being called for your watch.</p>,
+      day: <p>Four things to get right before, during and after a day sail, and one question about your plan.</p>,
+    }[life(b)]) },
   ],
   '4.2': [
-    { visual: <Poster items={[['IF IN DOUBT,', ''], ['SHOUT!', 'The Skipper is on call 24 hours a day.']]} /> },
-    { say: <p>It’s night and you’re on watch. For each card, decide: <b>wake the Skipper</b> or <b>handle it on watch</b>? The answers come from typical standing orders.</p> },
+    { visual: <ShoutFig /> },
+    { say: (b) => (life(b) === 'day' ? <p>You’re crewing. For each card, decide: <b>tell the helm now</b>, or <b>sort it yourself</b>?</p> : <p>It’s night and you’re on watch. For each card, decide: <b>wake the Skipper</b> or <b>handle it on watch</b>? The answers come from typical standing orders.</p>) },
     { say: <p>One last check: what to do when you’re not sure.</p> },
   ],
   '4.3': [
-    { visual: <Poster items={[['3,500–5,000 kcal', 'burned every day offshore'], ['Up to 22 people', 'in one confined space'], ['Fresh water', 'is precious: salt water for washing up']]} /> },
-    { say: <p>Tap the colour you’d be happy to see. <b>Dehydration</b> creeps up offshore and makes seasickness and mistakes worse.</p> },
+    { visual: <FuelFig /> },
+    { say: (b) => <p>Tap the colour you’d be happy to see. <b>Dehydration</b> creeps up {life(b) === 'day' ? 'even on a short sail' : 'at sea'} and makes seasickness and mistakes worse.</p> },
     {},
   ],
   '5.1': [
     {
       visual: <Deck overlay={<BlindSpots />} />,
-      body: <>
+      body: () => <>
         <p>The most fundamental rule: keep a proper lookout <b>by sight and hearing</b> at all times. It’s everyone’s job. If you see or hear something, <b>report it immediately</b>, and never assume the Skipper or watch leader has seen it.</p>
-        <Bullets items={['Blind spot 1: the LEEWARD BOW, hidden behind the headsail. Worst when well heeled and you sit to windward.', 'Blind spot 2: WINDWARD in strong winds. Spray and rain sting your eyes and instinct says look away.', 'Look behind as well as ahead.']} />
+        <Bullets items={[getBoatIs('catamaran') ? 'Blind spot 1: the LEEWARD BOW, hidden behind the saloon roof and the jib. From the helm station you can’t see the far side well: walk across and look.' : 'Blind spot 1: the LEEWARD BOW, hidden behind the headsail. Worst when well heeled and you sit to windward.', 'Blind spot 2: WINDWARD in strong winds. Spray and rain sting your eyes and instinct says look away.', 'Look behind as well as ahead.']} />
       </>,
     },
     { say: <p>Watch the other vessel’s compass bearing as time passes. If the <b>bearing doesn’t change</b> and the <b>distance keeps closing</b>, there is a risk of collision.</p> },
@@ -256,10 +294,10 @@ export const STAGE_BASE = {
     { say: <p>What the stand-on vessel does when the other boat isn’t doing her job.</p> },
   ],
   '6.1': [
-    { visual: <Poster tone="red" items={[['Raise the alert', '“MAN OVERBOARD!”, loud, by everyone'], ['Stop the boat', 'crash stop or heave to'], ['Locate', 'one spotter points and does nothing else']]} /> },
+    { visual: <MobFig /> },
     { say: <p>Someone has just gone over the side. Tap the <b>first three actions</b> in order.</p> },
-    { say: <p>Sort each job: <b>on deck</b> or <b>down below</b>?</p> },
-    { bodyIn: 'centre', say: <p>Three special cases worth knowing, and a question for the spotter.</p> },
+    { say: (b) => (b === 'dinghy' ? <p>Now sail back to them. Tap the steps <b>in order</b>, from reaching away to pulling them aboard.</p> : <p>Sort each job: <b>on deck</b> or <b>down below</b>?</p>) },
+    { bodyIn: 'centre', say: (b) => (b === 'dinghy' ? <p>Capsize and falling out: three things worth knowing, and a question about your first move.</p> : <p>Three special cases worth knowing, and a question for the spotter.</p>) },
   ],
   '6.2': [
     { visual: <Fig w="max-w-[380px]"><SearchPattern kind="expanding" size={260} /></Fig> },
