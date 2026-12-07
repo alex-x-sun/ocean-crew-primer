@@ -54,13 +54,13 @@ const WORDS = [
 ]
 
 export const lang1 = {
-  id: 'lang.1', title: 'Directions and Wind Words', minutes: 4,
+  id: 'lang.1', title: 'Direction and Wind', minutes: 4,
   steps: [
     { kind: 'intuition', title: 'Left and right don’t work on a boat', visual: <Fig><Directions /></Fig>, body: <>
       <P>“Left” changes the moment someone turns round. On a boat everyone uses words that are fixed to the <b>boat</b> and to the <b>wind</b>, so a shouted call means the same thing to everybody.</P>
       <Bullets items={['Bow = front, stern = back.', 'Port = LEFT and starboard = RIGHT, always looking forward. (Port and left both have four letters.)', 'Windward is the side the wind hits; leeward (say “loo-ard”) is the side away from it.', 'Head up = turn towards the wind. Bear away = turn away from it.']} />
     </> },
-    { kind: 'interact', title: 'Match the words', say: <p>Tap a word, then what it means. These eight words come up in almost every sentence on deck, and in every lesson after this one.</p>,
+    { kind: 'interact', title: 'Match the words', say: <p>Tap a word, then what it means. These eight words come up in almost every sentence on deck, and in every lesson.</p>,
       render: ({ done }) => <Matcher pairs={WORDS} onDone={done} /> },
     { kind: 'check', title: 'Scenario check', say: <p>Three quick ones. Picture the boat in the figure if it helps.</p>, render: ({ done }) => <QuizSet questions={[
       { q: 'You’re facing the stern (the back of the boat). Which side is port?', options: [
@@ -91,7 +91,7 @@ const ROPES = () => [
 ]
 
 export const lang3 = {
-  id: 'lang.3', title: 'Sails and Ropes Have Names', minutes: 5,
+  id: 'lang.3', title: 'Sails and Ropes', minutes: 5,
   steps: [
     { kind: 'intuition', title: 'There are no “ropes” on a boat', visual: <Fig w="max-w-[320px]"><SailAnatomy placed={Object.fromEntries(Object.keys(SAIL_SLOTS).map((n) => [n, n]))} /></Fig>, body: () => <>
       <P>Every rope has a job and a name, and it’s called a <b>line</b>. Learn the three jobs and you can guess most names.</P>
@@ -127,7 +127,7 @@ const CALLS = [
 ]
 
 export const lang4 = {
-  id: 'lang.4', title: 'Calls You’ll Hear on Deck', minutes: 5,
+  id: 'lang.4', title: 'Calls on Board', minutes: 5,
   steps: [
     { kind: 'intuition', title: 'Short words, said the same way every time', bodyIn: 'centre', say: <p>Calls are short because the wind steals long sentences. Two habits matter more than knowing every call: <b>answer a question out loud</b>, and <b>say “wait” if you’re not ready</b>. Nobody minds waiting; everyone minds a line let go too early.</p>,
       body: <Cards cards={CALLS} /> },

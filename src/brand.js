@@ -7,7 +7,7 @@ export const BRAND = {
   name: { before: 'Ocean', mark: 'Crew', after: 'Primer' },
   boat: 'large ocean racer', // "a large ocean racer"
   boats: 'Large ocean racers',
-  yacht: 'Racing Yacht', // lesson 1.1 title: "Anatomy of a …"
+  yacht: 'Racing Yacht', // the boat's name in lesson texts
   fleet: 'other boats in the fleet',
 
   // Course levels

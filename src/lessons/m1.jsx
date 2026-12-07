@@ -222,7 +222,7 @@ const m1 = {
   goal: 'Stop freezing when someone names a part of the yacht, and internalise the non-negotiable personal safety habits.',
   lessons: [
     {
-      id: '1.1', get title() { return `Anatomy of a ${bt('yacht')}` }, minutes: 6,
+      id: '1.1', title: 'Anatomy of a Sailboat', minutes: 6,
       steps: [
         { kind: 'intuition', title: 'Same names, same orders, every boat', body: () => <>
           <p className="text-[0.9375rem] leading-relaxed">On deck, nobody says “that rope thingy over there”. {B.text.sameNames} <b>the same names, techniques and orders</b> — precisely so that a shouted call is understood instantly, by everyone, in the dark.</p>

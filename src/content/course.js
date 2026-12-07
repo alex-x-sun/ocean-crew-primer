@@ -21,7 +21,7 @@ const L = (id, extra) => {
 
 export const MODULES = [
   { id: 'lang', title: 'Speak the Language', goal: 'Understand what people say on deck: directions, parts of the boat, sails, lines and calls.',
-    lessons: [lang1, L('1.1'), lang3, lang4] },
+    lessons: [L('1.1'), lang1, lang3, lang4] },
   { id: 'physics', title: 'Why a Boat Sails', goal: physics.goal,
     lessons: [L('ph.1'), L('ph.3'), L('ph.2'), L('ph.4')] },
   { id: 'safety', title: 'Staying Safe on Deck', goal: 'The habits that keep you on the boat and your hands out of trouble, and the first seconds of a man overboard.',

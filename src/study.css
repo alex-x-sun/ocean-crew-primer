@@ -179,3 +179,38 @@ html:has(.study), body:has(.study) { background: var(--s-paper, #f1ece1); }
 /* One canvas: diagrams drop their own tinted backdrop panels and sit on the page's paper.
    (Water drawn as part of a figure, e.g. under a heeled hull, stays.) */
 .study .s-stage .panel-bg { fill: transparent; }
+
+/* ---- fixed corners: the controls keep the same size and place on every page ---- */
+.s-btn-back { width: 7.5rem; }
+.s-btn-next { width: 12.5rem; }
+.s-next-t { width: 20.5rem; max-width: none; }
+.study .s-head .boat-switch { width: 11.5rem; justify-content: space-between; }
+.study .s-head .boat-switch select { flex: 1; min-width: 0; }
+.s-count { width: 3.6rem; }
+@media (min-width: 1024px) {
+  .s-canvas { position: static; padding-bottom: 0; }
+  /* the foot keeps a fixed height inside the canvas; the strip and the buttons are pinned to the frame */
+  .s-foot { display: block; height: 6.4rem; flex: none; padding: 0; }
+  .s-strip-wrap { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; }
+  .s-ctl { position: absolute; right: 22px; bottom: 18px; z-index: 5; align-items: flex-end; }
+  .s-side { padding-bottom: 18px; }
+}
+@media (max-width: 1023.98px) {
+  .s-ctl .flex { width: 100%; }
+  .s-btn-back { width: 7.5rem; flex: none; }
+  .s-btn-next { width: auto; flex: 1; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .s-frame { grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); }
+  .s-btn-back { width: 6.5rem; }
+  .s-btn-next { width: 10.5rem; }
+  .s-next-t { width: 17.4rem; }
+  .s-strip { gap: .6rem; }
+  .s-tile { width: 3.6rem; height: 2.9rem; }
+  .s-tile-kind { font-size: .4375rem; }
+}
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  .s-strip { gap: .45rem; }
+  .s-tile { width: 3rem; height: 2.7rem; }
+  .s-tile-kind { display: none; }
+}

@@ -365,17 +365,16 @@ function Screen({ lessonId, step }) {
             </div>
           </div>
           <div className="s-foot">
-            <div className="s-foot-l hidden lg:block" />
             <div ref={railRef} className="s-strip-wrap"><StepStrip lesson={lesson} step={step} done={done} onStep={toStep} /></div>
             <nav aria-label="Step navigation" className="s-ctl">
-              {nextLabel && <div className="s-next-t lbl hidden lg:block" title={nextLabel}>{nextLabel}</div>}
+              <div className="s-next-t lbl hidden lg:block" title={nextLabel || undefined}>{nextLabel || '\u00a0'}</div>
               <div className="flex gap-2">
-                <button onClick={back} disabled={step === 0 && !prev} className="s-btn">← Back</button>
+                <button onClick={back} disabled={step === 0 && !prev} className="s-btn s-btn-back">← Back</button>
                 {nextLabel
-                  ? <button onClick={fwd} className="s-btn s-btn-on flex-1 lg:flex-none">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
-                  : <div className="s-btn s-btn-done flex-1">✓ That’s the whole primer</div>}
+                  ? <button onClick={fwd} className="s-btn s-btn-on s-btn-next">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
+                  : <div className="s-btn s-btn-done s-btn-next">✓ All done</div>}
               </div>
-              {nextLabel && <div className="s-next-m lg:hidden truncate">{nextLabel}</div>}
+              <div className="s-next-m lg:hidden truncate">{nextLabel || '\u00a0'}</div>
             </nav>
           </div>
         </section>
