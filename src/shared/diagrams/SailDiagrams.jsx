@@ -165,8 +165,8 @@ export function HeelView({ picked, onPick, windFrom = 'left' }) {
           </g>
         ))}
       </g>
-      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x="80" y="285"  fontWeight="700" fill={S.charcoal}>A = windward (high) side</text>
-      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x="250" y="285"  fontWeight="700" fill={S.charcoal}>B = leeward (low) side</text>
+      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x={windFrom === 'left' ? 388 : 12} y="268" textAnchor={windFrom === 'left' ? 'end' : 'start'} fontWeight="700" fill={S.charcoal}>A = windward (high) side</text>
+      <text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} x={windFrom === 'left' ? 388 : 12} y="288" textAnchor={windFrom === 'left' ? 'end' : 'start'} fontWeight="700" fill={S.charcoal}>B = leeward (low) side</text>
     </svg>
   )
 }

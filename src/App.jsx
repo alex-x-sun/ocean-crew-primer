@@ -321,7 +321,7 @@ function Screen({ lessonId, step }) {
           <main className="sheet flex flex-col min-w-0 lg:min-h-[calc(100vh-54px-1.75rem)] gap-3 rounded-[14px] border border-line bg-sheet px-3 lg:px-4 pb-3 lg:pb-4 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_1px_0_rgba(80,60,35,.05),0_18px_40px_-30px_rgba(80,60,35,.45)]">
             <div className="pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <div className="text-[0.7812rem] text-ink/80 leading-snug min-w-0 flex-1 basis-[15rem]">{mod.id === 'finish' ? mod.title : `${pad2(mod.num)}. ${mod.title}`}<span className="mx-2 text-muted">/</span>Lesson {mod.lessons.indexOf(lesson) + 1} of {mod.lessons.length}</div>
+                <div className="text-[0.7812rem] text-ink/80 leading-snug min-w-0 flex-1 basis-[15rem]">{mod.id === 'finish' ? mod.title : `${pad2(mod.num)}. ${mod.title}`}<span className="mx-2 text-muted">/</span><span className="whitespace-nowrap">Lesson {mod.lessons.indexOf(lesson) + 1} of {mod.lessons.length}</span></div>
                 <div className="flex flex-wrap gap-2">
                   <Pill bg="#fbe5bd">◷ {lesson.minutes} min</Pill>
                   {lesson.levels.map((x) => <LevelBadge key={x} level={x} />)}
@@ -440,6 +440,11 @@ function Home() {
               {B.pocketGuide?.booklet && <a href={B.pocketGuide.booklet} download className="text-[0.8125rem] font-semibold text-muted underline decoration-[#a99c7c] underline-offset-4 hover:text-ink self-center sm:self-auto">A4 booklet</a>}
               {B.pocketGuide === 'soon' && <span title="Coming soon" className="soft h-12 rounded-[10px] px-5 text-[0.9375rem] font-bold inline-flex items-center justify-center gap-2.5 opacity-60 cursor-not-allowed"><DownloadIcon />Pocket guide<span className="font-semibold text-muted text-[0.8125rem]">coming soon</span></span>}
             </div>
+            {B.highlights?.length > 0 && (
+              <ul className="hero-highlights mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem] font-semibold text-ink-2" aria-label="About this primer">
+                {B.highlights.map((h) => <li key={h} className="inline-flex items-center gap-1.5"><svg viewBox="0 0 12 12" className="w-3 h-3 shrink-0" aria-hidden="true"><path d="M2 6.3l2.6 2.6L10 3.4" fill="none" stroke="#2a9d8f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>{h}</li>)}
+              </ul>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-3 text-center max-lg:order-last">
             {[[MODULES.length, 'modules'], [list.length, 'lessons'], [`~${Math.round(mins / 5) * 5}`, 'minutes']].map(([v, k]) => (

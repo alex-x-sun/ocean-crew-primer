@@ -59,6 +59,8 @@ export const BRAND = {
     { label: 'COLREGS 8/8 Challenge', to: 'l/5.2/2' },
     { label: '3D Yacht Anatomy', to: 'l/1.1/1' },
   ],
+  // Short facts under the hero buttons on the home page
+  highlights: ['Free & open source', 'Works offline', 'No sign-up', 'Any device'],
   shareScores: true, // "Copy score & challenge your crew" buttons
   pocketGuide: { a5: 'pocket-guide-a5.pdf', booklet: 'pocket-guide-booklet-a4.pdf' },
 

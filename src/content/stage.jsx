@@ -27,7 +27,7 @@ const TOUR = {
     T('Primary winch', 'One of 11 winches on board. These two trim the headsail sheets.', { part: 'primary' }),
   ],
   '1.2': [
-    T('Wind', 'The wind pushes the sails and heels the whole boat over, away from it.', { pin: [60, 40] }),
+    T('Wind', 'The wind pushes the sails and heels the whole boat over, away from it.', { pin: [60, 112] }),
     T('High side (A)', 'The windward side rises. Always move along the HIGH side.', { pin: [144, 110], props: { picked: 'high' } }),
     T('Low side (B)', 'The leeward side dips toward the water. Waves wash over it, so it’s the side to stay off.', { pin: [281, 154], props: { picked: 'low' } }),
     T('One hand for the boat', 'Keep one hand on a shroud, guard wire or handhold at all times. The boat will lurch.', { pin: [240, 104] }),
