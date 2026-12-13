@@ -2,12 +2,10 @@
 // of the sails and ropes, and the calls you hear on deck. The deck-anatomy lesson (1.1) lives in m1.jsx.
 import { SailAnatomy, SAIL_SLOTS } from '../shared/diagrams/SailDiagrams.jsx'
 import { TopBoat, WindArrow } from '../shared/diagrams/Boats.jsx'
-import { KnotDiagram } from '../shared/diagrams/Knots.jsx'
 import { Bullets, Callout, MCQ, QuizSet, Matcher, Sorter, Cards } from '../components/ui.jsx'
 import { colors as S } from '../shared/tokens.js'
 import { bt, Bt } from '../boats.js'
 import { SailLabeler } from './m2.jsx'
-import { KnotMatch, knots as knotList } from './capstone.jsx'
 
 const P = ({ children }) => <p className="text-[0.9375rem] leading-relaxed mb-2">{children}</p>
 const Fig = ({ children, w = 'max-w-[460px]' }) => <div className={`w-full ${w} mx-auto`}>{children}</div>
@@ -164,18 +162,5 @@ export const lang4 = {
       { t: 'It’s just tradition', ok: false, why: 'It has a job: a tack with one person unready means a flogging sail or a trapped hand.' },
       { t: 'To warn other boats', ok: false, why: 'It’s for your own crew. Other boats can’t hear you.' },
     ]} onDone={done} /> },
-  ],
-}
-
-// ---------- Going further: knots ----------
-export const knots = {
-  id: 'knots', get title() { return `${['Seven', 'Eight', 'Nine'][knotList().length - 7] || knotList().length} Knots and What They’re For` }, minutes: 8,
-  steps: [
-    { kind: 'intuition', title: 'A knot is chosen for its job', visual: <Fig w="max-w-[220px]"><KnotDiagram id="bowline" /></Fig>, body: () => <>
-      <P>You don’t need many knots, but each one is picked for a reason: holds a loop, stops a line running out, or comes undone easily after a heavy load.</P>
-      <Bullets items={['The bowline (above) makes a loop that never slips and still unties after a big load.', 'Learn what each knot is FOR first. Tying them is hands-on: practise with a shoelace or a bit of rope until your hands know them.']} />
-      <Callout tone="tip" title="Tip">Each card on the next step opens into a step-by-step drawing.</Callout>
-    </> },
-    { kind: 'interact', title: () => `Match the ${knotList().length} knots to their job`, say: <p>This is about <i>what each knot is for</i>. Then open any card below to see how to tie it.</p>, render: ({ done }) => <KnotMatch onDone={done} /> },
   ],
 }

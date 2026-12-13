@@ -59,11 +59,11 @@ function stepView(lesson, i) {
   return { ...s, right: bodyCentre ? s.say : (s.body || s.say), centreBody: bodyCentre ? s.body : null }
 }
 
-const MOD_COLOR = { lang: '#e8834d', physics: '#d4a017', safety: '#c0392b', moves: '#7c63d0', finish: '#8c9a3c', further: '#2f86ce' }
+const MOD_COLOR = { lang: '#e8834d', physics: '#d4a017', safety: '#c0392b', moves: '#7c63d0', finish: '#8c9a3c', knots: '#b8602f', further: '#2f86ce' }
 const NAUT = import.meta.env.VITE_THEME === 'nautical'
 // International code flags (nautical theme only), chosen so none looks like a national flag.
 // O "Oscar" = man overboard; P "Blue Peter" = about to sail.
-const MOD_FLAG = { lang: 'A', physics: 'K', safety: 'O', moves: 'L', finish: 'P', further: 'F' }
+const MOD_FLAG = { lang: 'A', physics: 'K', safety: 'O', moves: 'L', finish: 'P', knots: 'W', further: 'F' }
 const KIND_FLAG = { intuition: 'I', interact: 'G', check: 'Z' }
 function Flag({ code }) {
   const Y = '#f2c230', B = '#1f4e8c', R = '#c8102e', W = '#fbf8f0', K = '#0f2236'
@@ -99,7 +99,7 @@ function Outline({ current, onPick, onClose }) {
   const done = core.filter((l) => isDone(p, l)).length
   const open2 = furtherOpen(p)
   const curMod = findLesson(current)?.module.id
-  const [open, setOpen] = useState({ [curMod]: true })
+  const [open, setOpen] = useState({ [curMod]: true, knots: true })
   useEffect(() => { setOpen((o) => ({ ...o, [curMod]: true })) }, [curMod])
   const [sure, setSure] = useState(false)
   return (
@@ -126,7 +126,7 @@ function Outline({ current, onPick, onClose }) {
               <button onClick={() => setOpen((o) => ({ ...o, [m.id]: !isOpen }))} className="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-white/60">
                 <span className={cx('text-[0.625rem] text-muted transition-transform w-3', isOpen && 'rotate-90')}>▶</span>
                 {NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color={MOD_COLOR[m.id]} />}
-                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{modLabel(m)}</span>
+                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{modLabel(m)}{m.always && <span className="ml-1.5 align-middle rounded-full border border-ink/40 px-1.5 py-[1px] text-[0.5625rem] font-extrabold uppercase tracking-wider text-ink/70">open anytime</span>}</span>
                 <span className="text-[0.6875rem] text-muted">{fin}/{ls.length}</span>
               </button>
               {isOpen && (
@@ -139,7 +139,7 @@ function Outline({ current, onPick, onClose }) {
                         className={cx('w-full text-left flex items-start gap-2 rounded-lg px-2 py-1.5 my-0.5 text-[0.7812rem] leading-snug',
                           on ? 'pop bg-pop font-bold' : 'border-[1.5px] border-transparent hover:bg-white/60 text-ink/80')}>
                         <span className="mt-[2px]"><FileIcon on={on} /></span>
-                        <span className="flex-1">{l.title}</span>
+                        <span className="flex-1">{l.title}{l.star && <span className="ml-1 text-[#c2571f]" title="Must know" aria-label="must know">★</span>}</span>
                         {ok && !on && <span className="text-ok text-[0.75rem] font-bold">✓</span>}
                       </button>
                     )

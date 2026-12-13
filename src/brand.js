@@ -22,7 +22,6 @@ export const BRAND = {
   stepL3: '(Racing & Spinnaker)',
 
   text: {
-    bowlineUse: 'Headsail (jib, genoa or yankee) sheets to the clew — secure loop, undoes easily after heavy load.',
     bowlineQ: 'Which knot secures the headsail (jib / genoa / yankee) sheets to the clew?',
     boatSpecs: 'A typical 70 ft ocean racer: 95 ft mast, 11 winches, twin coffee grinders, twin helms, 24 bunks, watertight bulkheads.',
     zoneQ: 'The area around the mainsheet & traveller is a danger zone. How do you cross it?',
@@ -33,12 +32,7 @@ export const BRAND = {
     commandsGoal: 'Recognise the standard deck commands, know your action at each call — and when NOT to jump the gun.',
     spinnakerIntro: 'Racing & spinnaker preview',
     spinnakerSkip: 'Skip it if you’re starting with the fundamentals.',
-    admiraltyUse: 'A preferred stopper on heavy sheets — stops the end running through a sheave.',
-    fig8Use: 'Basic small-boat stopper knot (the Admiralty is preferred on heavy sheets).',
-    tugmanUse: 'Make off a loaded line on a winch or bollard — easy to release under load. Use 2 on a winch.',
     litterQ: 'A sandwich wrapper blows overboard. What’s the seamanlike way to treat it?',
-    stopperQ: 'Which stopper knot is preferred on heavy sheets?',
-    winchQ: 'How is a loaded line made off on a winch?',
     mooringQ: 'Minimum mooring lines on a large yacht?',
     quizSource: 'drawn from typical offshore crew assessment topics',
     assessedAboard: 'Still to learn and practise aboard, with your skipper or instructor:',

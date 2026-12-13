@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { KNOTS, KnotDiagram, KnotStep } from '../shared/diagrams/Knots.jsx'
 import { Matcher, MCQ, Btn, Callout, cx, ShareScore } from '../components/ui.jsx'
 import { useProgress } from '../progress.js'
 import { BRAND as B } from '../brand.js'
@@ -27,52 +26,6 @@ const quiz = (b = getBoat()) => {
   const out = [...QUIZ]
   Object.entries(SWAP[b] || {}).forEach(([i, q]) => { out[i] = q })
   return out
-}
-
-// A boat without winches has no use for the tugman’s hitch (it makes a line fast on a winch).
-export const knots = () => KNOTS.filter((k) => k.id !== 'tugman' || is('winch'))
-
-// Reference cards under the matcher, each with a collapsible step-by-step drawer.
-function KnotCards() {
-  const KNOTS = knots()
-  return (
-    <div className="mt-5">
-      <div className="font-extrabold text-[0.9375rem] mb-2">How to tie them</div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-        {KNOTS.map((k) => (
-          <div key={k.id} className="rounded-xl border border-slate-200 bg-white p-3 flex flex-col gap-2 has-[details[open]]:col-span-full">
-            <div className="flex items-center gap-3">
-              <span className="w-20 shrink-0"><KnotDiagram id={k.id} /></span>
-              <div className="min-w-0 font-bold text-sm">{k.name}</div>
-            </div>
-            <details className="knot-steps group">
-              <summary className="cursor-pointer select-none text-sm font-bold text-navy list-none flex items-center gap-1.5"><span className="inline-block transition group-open:rotate-90">▸</span> How to tie · {k.steps.length} steps</summary>
-              <ol className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3">
-                {k.steps.map((st, i) => (
-                  <li key={i} className="flex flex-col gap-1.5">
-                    <span className="rounded-md bg-slate-50 border border-slate-200"><KnotStep id={k.id} i={i} n={k.steps.length} /></span>
-                    <span className="text-xs leading-snug"><b className="mr-1">{i + 1}.</b>{st}</span>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function KnotMatch({ onDone }) {
-  const pairs = knots().map((k) => ({ left: k.name, right: k.id === 'bowline' && getBoat() !== 'ocean' ? `${Bt('headsail')} sheets to the clew — secure loop, undoes easily after heavy load.` : k.use, id: k.id }))
-  return (
-    <>
-    <Matcher pairs={pairs} onDone={onDone} renderLeft={(p) => (
-      <span className="flex items-center gap-2"><span className="w-14 shrink-0 bg-white rounded"><KnotDiagram id={p.id} /></span><span>{p.left}</span></span>
-    )} />
-    <KnotCards />
-    </>
-  )
 }
 
 function Quiz({ onFinish }) {
@@ -133,7 +86,7 @@ const capstone = {
   steps: [
     { kind: 'check', title: '6-question check', say: <p>Six questions on what you just learned: the words, the physics and staying safe on deck. Your score is saved on this device.</p>, render: ({ done }) => <QuizStep onDone={done} /> },
     { kind: 'check', title: 'Your readiness card', free: true, render: () => <ReadinessCard />, body: () => <>
-      <p>That’s the core course done. <b>Going further</b> is now open in the course outline: trim, sail handling, rules of the road, knots and emergencies, picked for your boat. Take them in any order.</p>
+      <p>That’s the core course done. <b>Going further</b> is now open in the course outline: trim, sail handling, rules of the road and emergencies, picked for your boat. The <b>Knots</b> section is open any time. Take them in any order.</p>
       <p className="mt-2">{B.text.assessedAboard}</p>
       <ul className="list-disc pl-4 space-y-1 mt-2">
         <li>Tie a bowline, a figure of eight and a clove hitch without looking</li>
