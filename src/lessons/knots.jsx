@@ -198,12 +198,21 @@ function KnotPlayer({ id, onDone }) {
   useEffect(() => { if (i === n - 1) onDone && onDone() }, [i])
   useEffect(() => {
     if (!play) return
-    const t = setTimeout(() => (i < n - 1 ? setI(i + 1) : setPlay(false)), i === 0 ? 1800 : 2600)
+    const t = setTimeout(() => setI(i < n - 1 ? i + 1 : 0), i === 0 ? 1800 : i === n - 1 ? 3600 : 2600)
     return () => clearTimeout(t)
   }, [play, i])
   return (
-    <div className="knot-player grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-center">
-      <div className="knot-fig"><KnotArt id={id} progress={p} from={i ? A.steps[i - 1] : 0} className="w-full max-h-[44vh] lg:max-h-[var(--stage-h,60vh)]" label={`${k.name}, step ${i + 1} of ${n}: ${k.steps[i]}`} /></div>
+    <div className="knot-player grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-center">
+      <div className="grid grid-cols-2 gap-3 items-stretch">
+        <figure className="flex flex-col rounded-2xl border-[1.5px] border-ink/25 bg-white/50 p-2">
+          <figcaption className="lbl text-[0.625rem] font-extrabold tracking-widest text-muted">Finished</figcaption>
+          <div className="flex-1 grid place-items-center"><KnotArt id={id} className="w-full max-h-[34vh] lg:max-h-[calc(var(--stage-h,60vh)-3rem)]" /></div>
+        </figure>
+        <figure className="knot-fig flex flex-col rounded-2xl border-[1.5px] border-ink/80 bg-white/70 p-2">
+          <figcaption className="lbl text-[0.625rem] font-extrabold tracking-widest flex justify-between"><span>Move {i + 1} of {n}</span><span className="text-muted hidden sm:inline">{play ? '▶ playing' : '❚❚ paused'}</span></figcaption>
+          <div className="flex-1 grid place-items-center"><KnotArt id={id} progress={p} from={i ? A.steps[i - 1] : 0} className="w-full max-h-[34vh] lg:max-h-[calc(var(--stage-h,60vh)-3rem)]" label={`${k.name}, step ${i + 1} of ${n}: ${k.steps[i]}`} /></div>
+        </figure>
+      </div>
       <div>
         <ol className="grid gap-1.5">
           {k.steps.map((s, j) => (
@@ -219,7 +228,7 @@ function KnotPlayer({ id, onDone }) {
         </ol>
         <div className="flex flex-wrap gap-2 mt-3">
           <Btn small kind="ghost" disabled={i === 0} onClick={() => { setPlay(false); setI(i - 1) }}>← Move</Btn>
-          <Btn small onClick={() => { if (i === n - 1) { setI(0); setPlay(true) } else setPlay(!play) }}>{play ? '❚❚ Pause' : i === n - 1 ? '↺ Play again' : '▶ Play'}</Btn>
+          <Btn small onClick={() => setPlay(!play)}>{play ? '❚❚ Pause' : '▶ Play'}</Btn>
           <Btn small kind="ghost" disabled={i === n - 1} onClick={() => { setPlay(false); setI(i + 1) }}>Move →</Btn>
         </div>
         {k.rhyme && <Callout tone="tip" title="Say it as you tie it">{k.rhyme}</Callout>}
@@ -361,21 +370,20 @@ function RopeDrill({ id, onDone }) {
 }
 
 // ---------- One lesson per knot ----------
-const Fig = ({ children, w = 'max-w-[480px]' }) => <div className={`w-full ${w} mx-auto`}>{children}</div>
 
 function knotLesson(k) {
   return {
     id: lessonId(k.id), title: k.name, minutes: k.tier === 1 ? 5 : 3, star: k.tier === 1,
     steps: [
-      { kind: 'intuition', title: k.job, visual: <Fig w={ART[k.id].ropes.length > 1 || ART[k.id].object ? 'max-w-[520px]' : 'max-w-[380px]'}><KnotArt id={k.id} className="w-full max-h-[44vh] lg:max-h-[var(--stage-h,60vh)]" /></Fig>, body: () => <>
+      { kind: 'interact', title: k.job, body: () => <>
         <div className="mb-2"><Tier k={k} /></div>
         <P>{k.why}</P>
         <div className="font-bold text-[0.8125rem] mt-2">Where you’ll use it</div>
         <Bullets items={k.use()} />
         <div className="font-bold text-[0.8125rem] mt-2">Check it’s right</div>
         <Bullets items={k.check} />
-      </> },
-      { kind: 'interact', title: 'Watch it tied, move by move', say: <p>It plays by itself. Tap any move to see it again, or pause and step through. The <b>orange</b> part is the move being made.</p>,
+        <p className="text-[0.8125rem] text-ink-2 mt-2">The moves play by themselves. Tap a move, or use the buttons, and it stops on that move.</p>
+      </>,
         render: ({ done }) => <KnotPlayer id={k.id} onDone={done} /> },
       { kind: 'interact', title: 'Tie it on screen', say: <p>Your turn. Drag the end of the rope along the dotted path, one move at a time.{k.ask ? ' Before some moves you’ll be asked which way it goes: think about it before you drag.' : ''}</p>,
         render: ({ done }) => <TraceDrill id={k.id} onDone={done} /> },
