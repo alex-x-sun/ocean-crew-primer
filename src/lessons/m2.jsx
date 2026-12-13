@@ -157,7 +157,7 @@ const m2 = {
       steps: [
         { kind: 'intuition', title: 'Change gear like a car', body: <>
           <p className="text-[0.9375rem] leading-relaxed">Sail shape is like gear selection. Rough water or just after a tack you want <b>power and forgiveness</b> (1st gear: deep, twisted, draft forward, wide groove). Flat water you want <b>pointing and speed</b> (3rd gear: flat, little twist, draft aft, narrow groove).</p>
-          <Callout tone="tip">Every 0.1 knot matters: 0.1 kt slower over the whole race ≈ <b>six extra days</b> at sea.</Callout>
+          <Callout tone="tip">Small changes add up: on a long passage, good trim saves <b>hours</b> and makes a more comfortable boat.</Callout>
         </> },
         { kind: 'interact', title: '3-gear selector', render: ({ done }) => <GearSelector onDone={done} /> },
         { kind: 'interact', title: 'CE vs CLR balance seesaw', render: ({ done }) => <BalanceToggle onDone={done} /> },

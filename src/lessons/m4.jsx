@@ -4,7 +4,7 @@ import { Bullets, Callout, MCQ, QuizSet, YesNoDrill, Sequence, Cards, Done, cx }
 import { BRAND as B } from '../brand.js'
 import { getBoat, is } from '../boats.js'
 
-// Three kinds of day: the ocean racer races round the clock; the cruising boats (cruiser, catamaran,
+// Three kinds of day: the ocean yacht sails round the clock; the cruising boats (cruiser, catamaran,
 // ketch) keep two watches on an overnight passage; the dinghy and the small keelboat come home the same day.
 export const life = (b = getBoat()) => (b === 'ocean' ? 'ocean' : is('small', b) ? 'day' : 'passage')
 const cat = (b) => b === 'catamaran'
@@ -75,7 +75,7 @@ function UrineScale({ onDone }) {
   )
 }
 
-// Night-watch cards for the ocean racer (as in the guide), for a cruising passage and for a day sail.
+// Night-watch cards for the ocean yacht (as in the guide), for a cruising passage and for a day sail.
 const CARDS = {
   ocean: [
     { title: 'Watch changeover', body: ['Wake the next watch 20 min before (40 min if they need to eat).', 'Oilskins + lifejacket on below; clip on BEFORE leaving the companionway.', 'Whole new watch on deck 10 min early for the brief.', 'At night call out your name as you come up.'] },
@@ -104,10 +104,10 @@ const SKIPPER_CARDS = (b) => [
   { t: 'Fog rolls in and visibility drops suddenly.', a: true, why: 'Whenever visibility is reduced.' },
   { t: b === 'ocean' ? 'A crew member is incapacitated by seasickness — and a jammer has cracked.' : 'A crew member is badly seasick — and a sheet block has cracked.', a: true, why: 'Any injury/illness or damage to the yacht or systems.' },
   { t: 'The wind shifts 5°, within the range the Skipper briefed.', a: false, why: 'Within the Skipper’s briefed limits the watch leader handles it — log it.' },
-  { t: 'The VHF picks up a PAN PAN call.', a: true, why: b === 'ocean' ? 'Any MAYDAY or PAN PAN, or urgent comms from the Race Office or ' + B.fleet + '.' : 'Any MAYDAY or PAN PAN, or the coastguard calling you.' },
+  { t: 'The VHF picks up a PAN PAN call.', a: true, why: b === 'ocean' ? 'Any MAYDAY or PAN PAN, or urgent comms from the shore team or ' + B.fleet + '.' : 'Any MAYDAY or PAN PAN, or the coastguard calling you.' },
 ]
 const HELM_CARDS = (b) => [
-  { t: 'A dark patch is racing across the water towards you from upwind.', a: true, why: 'A gust is coming: the helm needs a few seconds to get ready for it.' },
+  { t: 'A dark patch is moving fast across the water towards you from upwind.', a: true, why: 'A gust is coming: the helm needs a few seconds to get ready for it.' },
   { t: 'A motorboat is heading your way and isn’t turning.', a: true, why: 'Anything on a collision course: say it, and point at it.' },
   { t: 'You’re shivering and can’t stop.', a: true, why: 'Cold makes everyone slow and clumsy. Say so early, so the helm can head home.' },
   { t: 'The end of the jib sheet is trailing in the water.', a: false, why: 'Pull it in and coil it, then mention it.' },
@@ -129,9 +129,9 @@ const m4 = {
     {
       id: '4.1', get title() { return { ocean: 'Watches, Mother Watch & Hot Bunking', passage: 'Night Watches, Cooking & Sleeping Aboard', day: 'Before You Go & After You Land' }[life()] }, minutes: 4,
       steps: [
-        { kind: 'intuition', title: (b) => ({ ocean: 'Racing 24 hours a day', passage: 'Sailing through the night', day: 'A day in three parts' }[life(b)]), body: (b) => ({
+        { kind: 'intuition', title: (b) => ({ ocean: 'Sailing 24 hours a day', passage: 'Sailing through the night', day: 'A day in three parts' }[life(b)]), body: (b) => ({
           ocean: <>
-            <p className="text-[0.9375rem] leading-relaxed">To race round the clock the crew works in <b>watches</b>: the on-watch runs the deck, the <b>mother watch</b> cooks and cleans, the off-watch rests. It usually takes <b>24–36 hours</b> to settle in — the first days feel hard and you won’t sleep well. That’s normal.</p>
+            <p className="text-[0.9375rem] leading-relaxed">To sail round the clock the crew works in <b>watches</b>: the on-watch runs the deck, the <b>mother watch</b> cooks and cleans, the off-watch rests. It usually takes <b>24–36 hours</b> to settle in — the first days feel hard and you won’t sleep well. That’s normal.</p>
           </>,
           passage: <>
             <p className="text-[0.9375rem] leading-relaxed">On an overnight passage a crew of four to eight splits into <b>two watches</b>. A common pattern is <b>3 hours on, 3 off</b> through the night; by day people rest when they can. There’s no mother watch: everyone takes a turn at cooking and washing up. The first night is the tiring one. That’s normal.</p>

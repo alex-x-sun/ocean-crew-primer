@@ -7,7 +7,7 @@
 
 A free, interactive primer for new offshore sailing crew. In about two hours of hands-on labs you learn
 the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, the rules of the road
-(COLREGS and the Racing Rules of Sailing) and the man-overboard drill, so day one on deck already feels familiar.
+(COLREGS) and the man-overboard drill, so day one on deck already feels familiar.
 
 **Try it:** https://ocean-crew-primer.vercel.app opens straight on the first lesson, or jump into a lab:
 [Sail Like a Wing](https://ocean-crew-primer.vercel.app/#/l/ph.1/2) ·
@@ -30,9 +30,9 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 2. Optional: add it to your home screen (iPhone: Share → Add to Home Screen; Android/Chrome: ⋮ → Install app).
 3. That's it. With no signal it opens as normal and shows “Offline · everything still works”. Progress stays on the device.
 
-## Customize for your sailing club or regatta in 5 minutes
+## Customize for your sailing club or school in 5 minutes
 
-1. **Branding and wording: `src/brand.js`.** The app name, the boat (“a large ocean racer”), every organisation-specific sentence, and the links in the header
+1. **Branding and wording: `src/brand.js`.** The app name, the boat (“a large ocean yacht”), every organisation-specific sentence, and the links in the header
    and footer all live in this one file.
 2. **Page title and share preview: `index.html`.** Title, description, Open Graph and Twitter Card tags.
    Regenerate the share image with `npm run og` after changing the brand.
@@ -73,7 +73,7 @@ Bug reports, translations, new lessons and boat types are welcome too. See [CONT
 
 New: **Why a Boat Sails**, a 15-minute module on the physics of sailing for complete beginners: the sail as a wing (lift and drag, with live airflow), apparent wind, points of sail and the no-go zone, the keel as an underwater wing, and heel and balance. Each idea comes with one guided interaction.
 
-New: **pick your boat**. Choose an ocean racer, a 40-foot cruising yacht or a 22-foot keelboat when the first lesson opens (or switch any time from the top bar). The 3D boat, the deck plan, the part names and the drills follow your choice, and the app never asks you to find a part your boat does not have. Profiles live in `src/boats.js`.
+New: **pick your boat**. Choose an ocean yacht, a 40-foot cruising yacht or a 22-foot keelboat when the first lesson opens (or switch any time from the top bar). The 3D boat, the deck plan, the part names and the drills follow your choice, and the app never asks you to find a part your boat does not have. Profiles live in `src/boats.js`.
 
 ## Licence
 

@@ -19,5 +19,5 @@ export const colors = {
 export const levels = {
   L1: { color: colors.L1, name: 'L1', title: 'Crewing Basics & Safety', tag: 'Core' },
   L2: { color: colors.L2, name: 'L2', title: 'Offshore Life, Trim & COLREGS', tag: 'Core' },
-  L3: { color: colors.L3, name: 'L3', title: 'Asymmetric Spinnaker, Racing Trim & RRS', tag: 'Advanced / L3 Preview' },
+  L3: { color: colors.L3, name: 'L3', title: 'Asymmetric Spinnaker & Advanced Trim', tag: 'Advanced / L3 Preview' },
 }

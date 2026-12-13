@@ -228,10 +228,10 @@ const m3 = {
           <Callout tone="tip">Always keep a hand on the line that is NOT doing the work: ease the sheet as the furling line comes in, and hold the furling line as the sheet lets the sail out.</Callout>
         </> },
         { kind: 'intuition', boats: ['ocean', 'keelboat'], title: 'Measure the time you’re bareheaded', body: <>
-          <p className="text-[0.9375rem] leading-relaxed">A headsail change is judged by how long the yacht has <b>no trimmed headsail</b> (“bareheaded”) — not the total time. So we do a <b>racing change</b>.</p>
+          <p className="text-[0.9375rem] leading-relaxed">A headsail change is judged by how long the yacht has <b>no trimmed headsail</b> (“bareheaded”) — not the total time. So the new sail is hanked on below the old one before it comes down: a <b>fast change</b>.</p>
           <Callout tone="tip">Communication is the secret: bow team, snake pit and cockpit work in unison — keep your head up and watch the other end of the boat.</Callout>
         </> },
-        { kind: 'interact', boats: ['ocean', 'keelboat'], title: `Racing headsail change ${B.stepL2}`, render: ({ done }) => <Stepper onDone={done} scenes={[
+        { kind: 'interact', boats: ['ocean', 'keelboat'], title: `Fast headsail change ${B.stepL2}`, render: ({ done }) => <Stepper onDone={done} scenes={[
           { title: '1 · New sail up — tack first, windward side', body: <p className="text-sm">Bring the new sail up from below <b>tack first</b> and along the <b>windward</b> side to the bow. Tack it on and hank it to the bottom of the forestay (undo the lowest 1–2 hanks of the old sail if needed).</p> },
           { title: '2 · Prepare the halyard', body: <p className="text-sm">Halyard on its winch, jammer released, halyard <b>flaked</b> for a smooth drop. Foredeck crew line up along the foot.</p> },
           { title: '3 · Drop at the bowman’s speed', body: <p className="text-sm">On the bowman’s signal ease the halyard smoothly — <b>match the drop speed to how fast the bowman can un-hank</b>. Tie the old sail down with pre-positioned sail ties.</p> },
@@ -265,7 +265,7 @@ const m3 = {
           </> },
         ]} /> },
         { kind: 'check', boats: ['cruiser', 'catamaran', 'ketch'], title: 'Scenario check', render: ({ done }) => <MCQ q={`You’re rolling the ${bt('headsail')} in and the furling line suddenly goes very hard. What do you do?`} options={[{ t: 'Stop, ease a little, and look forward for a wrapped sheet or halyard', ok: true, why: 'Forcing it on a winch can break the furler or tear the sail. Find what is caught first.' }, { t: 'Put it on the winch and grind harder', ok: false, why: 'A winch has enough power to break the furler. Never force it.' }, { t: 'Let go of the furling line', ok: false, why: `The ${bt('headsail')} would unroll and flog. Keep control and find the cause.` }]} onDone={done} /> },
-        { kind: 'check', boats: ['ocean', 'keelboat'], title: 'Scenario check', render: ({ done }) => <MCQ q="Racing headsail change: which sheet is swapped to the new clew first?" options={[{ t: 'The working sheet', ok: true, why: 'Working sheet first, so the new sail can be trimmed the moment it’s up.' }, { t: 'The lazy sheet', ok: false, why: 'Working first.' }]} onDone={done} /> },
+        { kind: 'check', boats: ['ocean', 'keelboat'], title: 'Scenario check', render: ({ done }) => <MCQ q="Fast headsail change: which sheet is swapped to the new clew first?" options={[{ t: 'The working sheet', ok: true, why: 'Working sheet first, so the new sail can be trimmed the moment it’s up.' }, { t: 'The lazy sheet', ok: false, why: 'Working first.' }]} onDone={done} /> },
         { kind: 'check', boats: ['dinghy'], title: 'Scenario check', render: ({ done }) => <MCQ q="The kite is up and a gust lays the dinghy over. What do you do first?" options={[{ t: 'Ease the spinnaker sheet and the mainsheet, and hike hard', ok: true, why: 'Easing spills the power at once; your weight brings her back up.' }, { t: 'Pull the spinnaker sheet in', ok: false, why: 'That adds power and heel: a capsize.' }, { t: 'Let go of everything and sit in the middle', ok: false, why: 'Ease, don’t dump: keep control of the sheets and keep hiking.' }]} onDone={done} /> },
       ],
     },

@@ -4,7 +4,7 @@ import { Bullets, Callout, MCQ, QuizSet, Sequence, Sorter, Matcher, Cards, Chip,
 import { colors as S } from '../shared/tokens.js'
 import { bt, getBoat, has, is } from '../boats.js'
 
-// Lesson 6.3 comes in three kinds: the ocean racer (as in the guide), the cruising boats, and the day
+// Lesson 6.3 comes in three kinds: the ocean yacht (as in the guide), the cruising boats, and the day
 // boats (dinghy and small keelboat: no galley or liferaft, day-boat emergencies instead).
 export const emKind = (b = getBoat()) => (b === 'ocean' ? 'ocean' : b === 'dinghy' ? 'dinghy' : b === 'keelboat' ? 'keelboat' : 'passage')
 const BIG = ['ocean', 'cruiser', 'catamaran', 'ketch']
@@ -91,7 +91,7 @@ const m6 = {
     {
       id: '6.2', title: 'MOB Under Spinnaker & Search Patterns', minutes: 4,
       steps: [
-        { kind: 'intuition', title: 'Under kite you’re racing AWAY from the casualty', body: <>
+        { kind: 'intuition', title: 'Under kite you’re sailing fast AWAY from the casualty', body: <>
           <Bullets items={['Preferred: blow the tack line (the kite flies like a flag, the boat slows) and do a swift, controlled letterbox drop. Note your heading for the reciprocal.', 'Extreme conditions: the Skipper may order the kite DITCHED — lines dumped or cut in a strict order.', 'Extra lines in use: be doubly sure none are in the water before starting the engine; release the foreguy.']} />
         </> },
         { kind: 'interact', title: 'Ditching drill — strict order', render: ({ done }) => <Sequence prompt="The order is given to ditch the spinnaker. Tap the lines in the order they’re dumped/cut." onDone={done}

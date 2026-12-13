@@ -1,6 +1,6 @@
 // Boat choice: a card per boat type (with a small 3D preview of each boat), and a compact
 // switcher for the top bar (in the course outline on phones). The choice is saved in the browser; nobody has to choose before starting
-// (the ocean racer is the default).
+// (the ocean yacht is the default).
 import { BOATS, BOAT_IDS, boatChosen, setBoat, useBoat } from '../boats.js'
 import Yacht3D from '../shared/diagrams/Yacht3D.jsx'
 import { cx } from './ui.jsx'

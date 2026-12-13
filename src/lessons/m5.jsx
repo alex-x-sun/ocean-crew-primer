@@ -54,38 +54,7 @@ function BearingSim({ onDone }) {
 }
 
 // ---------- 5.2 Who gives way arena ----------
-const EXTRA = [
-  { id: 'transitive', level: 'L3', title: 'Three boats: A–B–C overlap', kind: 'mcq' },
-  { id: 'markroom', level: 'L3', title: B.text.markTitle, kind: 'mcq' },
-  { id: 'night', level: 'L3', title: 'Day vs night rule switch', kind: 'mcq' },
-]
-function TransitiveSvg() {
-  return (
-    <svg viewBox="0 0 300 200" className="w-full max-w-sm">
-      <rect className="panel-bg" width="300" height="200" fill={S.sea} rx="10" />
-      <WindArrow x={30} y={40} len={40} />
-      <TopBoat x={150} y={70} heading={90} windFrom={0} L={70} label="A" />
-      <TopBoat x={100} y={115} heading={90} windFrom={0} L={70} label="B" />
-      <TopBoat x={50} y={160} heading={90} windFrom={0} L={70} label="C" />
-      <line x1="115" y1="20" x2="115" y2="195" stroke={S.slate500} strokeDasharray="3 4" />
-      <text style={{ fontSize: 'calc(9px * var(--tk, 1) * var(--fit, 1))' }} x="118" y="196"  fill={S.slate500}>line abeam of A’s stern</text>
-    </svg>
-  )
-}
-function MarkSvg() {
-  return (
-    <svg viewBox="0 0 300 200" className="w-full max-w-sm">
-      <rect className="panel-bg" width="300" height="200" fill={S.sea} rx="10" />
-      <circle cx="200" cy="100" r="90" fill={S.L3} opacity=".12" stroke={S.L3} strokeDasharray="6 4" />
-      <circle cx="200" cy="100" r="54" fill="none" stroke={S.slate500} strokeDasharray="3 4" />
-      <circle cx="200" cy="100" r="7" fill="#FACC15" stroke={S.charcoal} />
-      <text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x="200" y="20" textAnchor="middle"  fontWeight="700" fill={S.L3}>{B.text.markSvg}</text>
-      <text style={{ fontSize: 'calc(9px * var(--tk, 1) * var(--fit, 1))' }} x="200" y="62" textAnchor="middle"  fill={S.slate500}>standard RRS zone</text>
-      <TopBoat x={70} y={80} heading={90} windFrom={330} L={36} label="Out" />
-      <TopBoat x={78} y={122} heading={90} windFrom={330} L={36} label="In" />
-    </svg>
-  )
-}
+const EXTRA = []
 function Arena({ onDone, showL3 = true }) {
   const list = [...ROW.map((r) => ({ ...r, kind: 'tap' })), ...EXTRA]
   const [i, setI] = useState(0)
@@ -108,23 +77,14 @@ function Arena({ onDone, showL3 = true }) {
         <div className="max-w-md"><RowScenario sc={s} picked={pick} onPick={(id) => setPick(id)} /></div>
         {pick && <div className={cx('fade-in text-sm rounded-lg px-3 py-2', ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900')}>{ok ? '✓ ' : '✗ Not quite. '}{ok ? s.why : 'Look at which side the wind is coming over each boat (the boom is on the opposite side).'} {ok && <span className="block text-xs mt-1 opacity-80">{s.rule} · Give-way: early & substantial action (Rule 16). Stand-on: hold course & speed, act only if collision becomes imminent (Rule 17).</span>}</div>}
       </>}
-      {s.id === 'transitive' && <><TransitiveSvg /><MCQ key={s.id} q="A is clear ahead of C. B overlaps both. Are A and C overlapped?" options={[
-        { t: 'Yes — a boat between them overlaps both, so they overlap', ok: true, why: 'RRS definition: boats also overlap when a boat between them overlaps both. And a leeward boat overlapping within 2 boat lengths may luff a windward boat.' },
-        { t: 'No — C is behind A’s stern', ok: false, why: 'Normally yes, but B in between overlaps both — so A and C overlap too.' },
-      ]} onDone={mark} onMiss={miss} /></>}
-      {s.id === 'markroom' && <><MarkSvg /><MCQ key={s.id} q={B.markroom.q} options={B.markroom.options} onDone={mark} onMiss={miss} /></>}
-      {s.id === 'night' && <MCQ key={s.id} q={B.text.nightQ} options={[
-        { t: 'IRPCS / COLREGS — RRS only apply dawn to dusk', ok: true, why: 'IRPCS apply AT ALL TIMES; the RRS only from sunrise to sunset.' },
-        { t: 'Racing Rules of Sailing — we’re racing', ok: false, why: 'Not at night: sunset to sunrise = IRPCS.' },
-      ]} onDone={mark} onMiss={miss} />}
       {ok && i < list.length - 1 && <Btn small className="mt-3" onClick={() => { setI(i + 1); setPick(null) }}>Next scenario →</Btn>}
-      {all && <><Done>{B.shareScores ? `All ${list.length} right-of-way scenarios solved — ${list.length - Object.keys(missed).length} right first time.` : 'All 8 right-of-way scenarios solved.'}</Done><ShareScore label="COLREGS Arena" link="l/5.2/2" score={list.length - Object.keys(missed).length} total={list.length} /></>}
+      {all && <><Done>{B.shareScores ? `All ${list.length} right-of-way scenarios solved — ${list.length - Object.keys(missed).length} right first time.` : `All ${list.length} right-of-way scenarios solved.`}</Done><ShareScore label="COLREGS Arena" link="l/5.2/2" score={list.length - Object.keys(missed).length} total={list.length} /></>}
     </div>
   )
 }
 
 const m5 = {
-  id: 'm5', num: 5, title: 'Rules of the Road — COLREGS & RRS', minutes: 15,
+  id: 'm5', num: 5, title: 'Rules of the Road — COLREGS', minutes: 15,
   goal: 'Apply the core right-of-way and collision rules visually, without getting lost in legal text.',
   lessons: [
     {
@@ -156,9 +116,9 @@ const m5 = {
             <div className="rounded-xl bg-red-50 p-3 text-sm"><b className="text-alert">GIVE-WAY (Rule 16)</b><br />Take <b>early and substantial</b> action to keep well clear.</div>
             <div className="rounded-xl bg-emerald-50 p-3 text-sm"><b className="text-ok">STAND-ON (Rule 17)</b><br /><b>Hold course and speed</b> — act alone only once it’s clear the other boat isn’t doing her job.</div>
           </div>
-          <Bullets items={['Opposite tacks → PORT keeps clear of starboard.', 'Same tack → WINDWARD keeps clear of leeward.', 'Windward side = the side opposite the mainsail.', B.text.rulesBullet]} />
+          <Bullets items={['Opposite tacks → PORT keeps clear of starboard.', 'Same tack → WINDWARD keeps clear of leeward.', 'Windward side = the side opposite the mainsail.', 'Overtaking → the boat coming up from astern keeps clear (Rule 13), sail or power.']} />
         </> },
-        { kind: 'interact', title: '8 scenarios — tap the give-way vessel', render: ({ done }) => <Arena onDone={done} /> },
+        { kind: 'interact', title: 'Tap the give-way vessel', render: ({ done }) => <Arena onDone={done} /> },
         { kind: 'check', title: 'Scenario check', render: ({ done }) => <MCQ q="You’re the stand-on vessel and the give-way boat is clearly not altering course. What do you do?" options={[
           { t: 'Take action to avoid collision by your own manoeuvre', ok: true, why: 'Rule 17(a)(ii). Stand-on doesn’t mean stand into danger.' },
           { t: 'Hold course and speed no matter what — it’s their job', ok: false, why: 'Once it’s apparent they aren’t acting, you may (and must) avoid collision.' },

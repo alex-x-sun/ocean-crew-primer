@@ -1,9 +1,9 @@
 // Boat types: the learner picks the kind of boat they will sail, and the 3D boat, the part names and
 // the drills follow that choice. This file extends brand.js: the edition's own wording (BRAND) is
-// used for the ocean racer, which stays the default for everyone who has not picked a boat.
+// used for the ocean yacht, which stays the default for everyone who has not picked a boat.
 //
 // Each profile lists the deck parts it has (`parts`, by DeckMap id; anything else is simply not drawn
-// and never asked for), the names that differ from the ocean racer (`label` / `def`) and the words used
+// and never asked for), the names that differ from the ocean yacht (`label` / `def`) and the words used
 // in lessons (`t`). Lesson code reads them with `bt('key')` for the boat chosen right now.
 import { useSyncExternalStore } from 'react'
 import { BRAND as B } from './brand.js'
@@ -15,9 +15,9 @@ const ALL = ['bow', 'pulpit', 'foredeck', 'cockpit', 'pushpit', 'stern', 'port',
 export const BOATS = {
   ocean: {
     id: 'ocean',
-    name: 'Ocean racer', short: 'Racer',
+    name: 'Ocean yacht', short: 'Ocean',
     size: '~70 ft',
-    who: 'Crew joining a big offshore racing yacht or an ocean race.',
+    who: 'Crew joining a big offshore yacht for an ocean passage.',
     desc: 'Cutter rig: Yankee and staysail, running backstays, twin wheels and coffee grinders.',
     winch: true,
     parts: [...ALL, 'innerforestay', 'runner', 'bowsprit', 'staysail', 'grinder', 'snakepit'],
@@ -100,7 +100,7 @@ export const BOATS = {
     id: 'keelboat',
     name: 'Small keelboat', short: 'Keelboat',
     size: '~22 ft',
-    who: 'Learn-to-sail courses, club racing and day sailing.',
+    who: 'Learn-to-sail courses, club sailing and day sailing.',
     desc: 'Fractional sloop: jib and main, a tiller, an open cockpit and a small cuddy. No lifelines.',
     small: true, winch: true,
     parts: ['bow', 'foredeck', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'companionway', 'mast', 'boom', 'spreaders', 'shrouds',

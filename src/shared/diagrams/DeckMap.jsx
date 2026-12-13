@@ -1,4 +1,4 @@
-// Top-down deck plan of a 70 ft ocean racer. Shared by the web app (interactive) and the print guide (numbered).
+// Top-down deck plan of a 70 ft ocean yacht. Shared by the web app (interactive) and the print guide (numbered).
 // Bow at top, so PORT is on the left and STARBOARD on the right.
 import { useId } from 'react'
 import { colors } from '../tokens.js'
@@ -123,7 +123,7 @@ export function DeckPlan({
   showDrings = false, className = '', style, title = `Top-down deck plan of a ${B.boat}`,
 }) {
   const cid = 'hull' + useId().replace(/:/g, '')
-  // The flat plan follows the boat type too (the printed guide always shows the ocean racer it was written for).
+  // The flat plan follows the boat type too (the printed guide always shows the ocean yacht it was written for).
   const chosen = useBoat()
   const kind = deckPrint.plan ? 'ocean' : chosen
   const O = kind === 'ocean', K = !!boatOf(kind).small, CAT = kind === 'catamaran', D = kind === 'dinghy'

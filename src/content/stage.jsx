@@ -144,7 +144,7 @@ function Poster({ items, tone = 'navy' }) {
   )
 }
 
-// Module 4 figures follow the kind of sailing: ocean race, cruising passage or day sail.
+// Module 4 figures follow the kind of sailing: ocean passage, cruising passage or day sail.
 function LifeFig() {
   const l = life(useBoat())
   if (l === 'ocean') return <Fig w="max-w-[380px]"><WatchClock hour={4} day={1} /></Fig>
@@ -244,7 +244,7 @@ export const STAGE_BASE = {
     { visual: <Deck highlight={['forestay', 'yankee', 'mainsail']} /> }, // dinghy intro (the other boats skip it)
     { visual: <Deck highlight={['forestay', 'furler', 'yankee', 'staysail', 'bowsprit']} />, tourToo: true }, // furling intro
     { visual: <Deck highlight={['forestay', 'yankee', 'staysail', 'bowsprit']} />, tourToo: true },
-    { say: <p>Step through a racing headsail change, scene by scene. The aim is to keep the time with <b>no trimmed headsail</b> as short as possible.</p> },
+    { say: <p>Step through a fast headsail change, scene by scene. The aim is to keep the time with <b>no trimmed headsail</b> as short as possible.</p> },
     { say: () => <p>A furling {bt('headsail')} is reefed and put away by <b>rolling it up</b>, not by changing it. Step through rolling it in and letting it out under control.</p> },
     { say: <p><b>{B.text.spinnakerIntro}</b> of the asymmetric spinnaker: hoist, trim, broach, gybe and drop. {B.text.spinnakerSkip}</p> },
     { say: (b) => <p>One question on {is('furl', b) ? `furling the ${bt('headsail', b)}` : 'the headsail change'}.</p> },

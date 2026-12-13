@@ -1,4 +1,4 @@
-// 3D view of a 70 ft ocean racer, drawn as SVG from simple 3D geometry (no WebGL library), so it stays
+// 3D view of a 70 ft ocean yacht, drawn as SVG from simple 3D geometry (no WebGL library), so it stays
 // light, works offline in the single file and on phones. Same props as the plan-view DeckMap
 // (highlight, accent, onTap, tappable, targets, feedback, showDrings) so every tap drill keeps working.
 // Drag (or use the buttons) to turn the boat; "Top" eases into the bird's-eye plan view.
@@ -53,7 +53,7 @@ const centroid = (pts) => pts.reduce((a, p) => a.map((v, i) => v + p[i] / pts.le
 // frame and the camera work alike; the proportions come from the profile: beam (sx, applied when
 // projecting), stern taper, freeboard, mast height, and where the rig and the gear sit.
 const PROFILE = {
-  // ocean racer: plumb stem, near-vertical topsides and transom, navy hull
+  // ocean yacht: plumb stem, near-vertical topsides and transom, navy hull
   ocean: { H: 620, FB: 44, SOLE: -14, sx: 1, taper: 0, foot: 0, hull: '#2b3a5c', sheer: '#8ea0c0', boot: S.red },
   // cruiser: beamier, more freeboard, cream hull with a navy cove stripe; mast stepped on the coachroof
   cruiser: { H: 560, FB: 50, SOLE: -16, sx: 1.1, taper: 0, foot: 18, hull: '#ece5d6', sheer: '#1f3b63', boot: '#1f3b63' },
@@ -116,7 +116,7 @@ function geo(kind) {
   const onStay = (lo, hi, t) => lerp(lo, hi, t)
   const BOOM0 = NEW ? NEW.B0 : kind === 'ocean' ? [182, 340, 64] : kind === 'cruiser' ? [182, 340, 86] : [182, 340, 42]
   const BOOM1 = NEW ? NEW.B1 : kind === 'ocean' ? [226, 640, 64] : kind === 'cruiser' ? [222, 652, 86] : [204, 668, 42]
-  // Spreaders: three swept sets on the racer, two on the cruiser, one well swept on the keelboat.
+  // Spreaders: three swept sets on the ocean yacht, two on the cruiser, one well swept on the keelboat.
   const sprSets = NEW ? NEW.spr : kind === 'ocean' ? [[0.25, 64], [0.5, 50], [0.73, 34]] : kind === 'cruiser' ? [[0.36, 52], [0.68, 34]] : [[0.5, 44]]
   const sweep = NEW ? NEW.sweep : kind === 'ocean' ? 0.36 : kind === 'cruiser' ? 0.2 : 0.5
   const SPR = sprSets.map(([f, s]) => [[180 - s, 330 + s * sweep, H * f], [180 + s, 330 + s * sweep, H * f]])
@@ -133,7 +133,7 @@ function geo(kind) {
   const LAZY = [CLEW, ...SHEET.slice(1).map(([x, y, z], i) => (kind === 'ocean' ? [[88, 425, 6], [90, 560, 3], [96, 585, 22]][i] : TWIN && i === 1 ? [118, 588, 6] : [360 - x, y, z]))]
   const S_CLEW = [214, 380, 22], S_CAR = [216, 402, 3]
 
-  // Mainsail: luff up the mast, roach to suit the boat (big and square-topped on the racer).
+  // Mainsail: luff up the mast, roach to suit the boat (big and square-topped on the ocean yacht).
   const M_HEAD = [181, 331, H * 0.965]
   const M_HEAD2 = NEW ? NEW.MH2 : kind === 'ocean' ? [204, 345, H * 0.95] : kind === 'cruiser' ? [190, 337, H * 0.95] : [200, 342, H * 0.95]
   const M_CTRL = NEW ? NEW.MC : kind === 'ocean' ? [246, 560, H * 0.48] : kind === 'cruiser' ? [228, 520, H * 0.5] : [234, 540, H * 0.48]

@@ -132,10 +132,9 @@ export function DayShape({ kind }) {
 // ---------- Right-of-way scenarios ----------
 // windFrom = 0 (wind from top). Boats: heading in degrees (clockwise from up).
 export const ROW = [
-  { id: 'opp', level: 'L2', title: 'Opposite tacks', boats: [{ id: 'A', x: 90, y: 150, heading: 50 }, { id: 'B', x: 230, y: 150, heading: 310 }], giveWay: 'A', rule: 'COLREGS 12(a)(i) · RRS 10', why: 'A has the wind on her PORT side (port tack). Port keeps clear of starboard.' },
-  { id: 'sameov', level: 'L2', title: 'Same tack, overlapped', boats: [{ id: 'A', x: 150, y: 105, heading: 300 }, { id: 'B', x: 170, y: 160, heading: 300 }], giveWay: 'A', rule: 'COLREGS 12(a)(ii) · RRS 11', why: 'Both on starboard tack and overlapped. A is to windward — windward keeps clear of leeward.' },
-  { id: 'astern', level: 'L3', title: 'Same tack, not overlapped', boats: [{ id: 'A', x: 120, y: 110, heading: 300 }, { id: 'B', x: 215, y: 165, heading: 300 }], giveWay: 'B', rule: 'RRS 12', why: 'B is clear astern of A on the same tack. Clear astern keeps clear of clear ahead.' },
-  { id: 'tacking', level: 'L3', title: 'One boat mid-tack', boats: [{ id: 'A', x: 110, y: 150, heading: 8, tacking: true }, { id: 'B', x: 225, y: 140, heading: 315 }], giveWay: 'A', rule: 'RRS 13', why: 'A has passed head to wind and is not yet close-hauled — a tacking boat keeps clear of all others.' },
+  { id: 'opp', level: 'L2', title: 'Opposite tacks', boats: [{ id: 'A', x: 90, y: 150, heading: 50 }, { id: 'B', x: 230, y: 150, heading: 310 }], giveWay: 'A', rule: 'COLREGS 12(a)(i)', why: 'A has the wind on her PORT side (port tack). Port keeps clear of starboard.' },
+  { id: 'sameov', level: 'L2', title: 'Same tack, overlapped', boats: [{ id: 'A', x: 150, y: 105, heading: 300 }, { id: 'B', x: 170, y: 160, heading: 300 }], giveWay: 'A', rule: 'COLREGS 12(a)(ii)', why: 'Both on starboard tack and overlapped. A is to windward — windward keeps clear of leeward.' },
+  { id: 'astern', level: 'L2', title: 'Same tack, one boat coming up from astern', boats: [{ id: 'A', x: 120, y: 110, heading: 300 }, { id: 'B', x: 215, y: 165, heading: 300 }], giveWay: 'B', rule: 'COLREGS 13', why: 'B is coming up from astern and catching A. An overtaking boat keeps clear, sail or power.' },
   { id: 'unsure', level: 'L2', title: 'Port tack, unsure about the boat to windward (night)', boats: [{ id: 'A', x: 170, y: 190, heading: 60 }, { id: 'B', x: 160, y: 70, heading: 120, unknown: true }], giveWay: 'A', rule: 'COLREGS 12(a)(iii)', why: 'A is on port tack and can’t tell which tack B (to windward) is on — A must keep clear.' },
 ]
 export function RowScenario({ sc, picked, onPick, reveal, size = 320 }) {
