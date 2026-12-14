@@ -21,7 +21,7 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 - **Pure client-side static app.** Vite + React + Tailwind, every diagram drawn as SVG (the 3D yacht too, no WebGL). Host it anywhere that serves files.
 - **Works fully offline.** On the first visit a service worker saves the whole app (every lesson, diagram and font, about 1 MB), so it opens and runs at sea with no signal. Add it to your home screen to use it like an app. `npm run build:single` also makes one self-contained HTML file you can email or put on a USB stick.
 - **A short guided course, then lessons to go further.** The course runs in order: speak the language (directions, the parts of your boat, sails and lines, the calls you hear on deck), why a boat sails (the physics), staying safe on deck, and your first tack and gybe, then a 6-question readiness check. After that, **Going further** opens: sail trim, reefing and headsails, rules of the road, emergencies and life offshore, filtered for the boat you picked. Each lesson runs idea → one focused interaction → scenario check.
-- **Knots, open any time.** Seven knots, with the four must-knows first (bowline, figure of eight, clove hitch, round turn & two half hitches). For each one: watch it tied move by move, tie it on screen by dragging the end of the rope (predicting each over / under before you make it), then practise with a real rope against the clock. A last lesson matches knots to jobs on deck.
+- **Knots, open any time.** Seven knots, with the four must-knows first (bowline, figure of eight, clove hitch, round turn & two half hitches). For each one: watch it tied step by step with the handbook drawings, put the moves in order on screen (predicting each over / under before you pick it), then practise with a real rope against the clock. A last lesson matches knots to jobs on deck.
 - **Made to share:** “Copy score & challenge your crew” after the COLREGS arena and the readiness check.
 
 ## Use it offline
@@ -60,7 +60,7 @@ Then `npm run build` and deploy the `dist/` folder.
 ## Layout
 
 - `src/brand.js` — names, wording and links for this edition
-- `src/shared/` — colour tokens and reusable SVG diagrams (deck plan, 3D yacht, sails, knots, rules of the road…)
+- `src/shared/` — colour tokens and reusable SVG diagrams (deck plan, 3D yacht, sails, rules of the road…)
 - `src/components/ui.jsx` — generic widgets (multiple choice, sequence, sorter, matcher, command drill, stepper…)
 - `src/lessons/` — lesson content; `src/content/stage.jsx` — the figure and walkthrough for each step
 - `src/App.jsx` + `src/study.css` — the lesson screen: big title, the figure in the centre with its notes on it, step thumbnails, Back / Next
@@ -74,6 +74,10 @@ Bug reports, translations, new lessons and boat types are welcome too. See [CONT
 New: **Why a Boat Sails**, a 15-minute module on the physics of sailing for complete beginners: the sail as a wing (lift and drag, with live airflow), apparent wind, points of sail and the no-go zone, the keel as an underwater wing, and heel and balance. Each idea comes with one guided interaction.
 
 New: **pick your boat**. Choose an ocean yacht, a 40-foot cruising yacht or a 22-foot keelboat when the first lesson opens (or switch any time from the top bar). The 3D boat, the deck plan, the part names and the drills follow your choice, and the app never asks you to find a part your boat does not have. Profiles live in `src/boats.js`.
+
+## Credits
+
+The knot step drawings are adapted from *Knots, Bends & Hitches for Emergency Service Personnel* (Version 02), State Government of NSW: NSW Fire Brigades & NSW Rural Fire Service, by Senior Rescue Instructor Mick Holton ([PDF](https://www.pe.ska.life.tsukuba.ac.jp/~toque/to9ue/sites/default/files/knots_bends_and_hitches.pdf)). The steps were checked against the IGKT [Sea Cadet knots](https://igkt.net/knotting-basics/38-sea-cadet-knots).
 
 ## Licence
 
