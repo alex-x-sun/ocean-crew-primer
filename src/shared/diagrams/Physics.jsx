@@ -65,10 +65,10 @@ function arcY(x) { // sail surface in the sail frame (chord −2…2 on the x ax
   const h = 2 * CAMBER, Rr = (4 + h * h) / (2 * h)
   return Math.sqrt(Math.max(0, Rr * Rr - x * x)) - (Rr - h)
 }
-function field(alphaDeg) {
+function field(alphaDeg, gScale = 1) {
   const a = rad(alphaDeg), ea = [Math.cos(a), Math.sin(a)], eam = [Math.cos(a), -Math.sin(a)]
   const mu = [0, CAMBER], R = Math.hypot(1, CAMBER), beta = Math.atan(CAMBER)
-  const G = 4 * Math.PI * R * Math.sin(a + beta)
+  const G = 4 * Math.PI * R * Math.sin(a + beta) * gScale
   const R2 = [R * R, 0]
   // velocity in screen-maths axes (x right, y up), free stream = (1, 0)
   return (X, Y) => {
@@ -93,8 +93,8 @@ function nearSail(X, Y, alphaDeg) {
   if (Math.abs(x) <= 2) return Math.abs(y - arcY(x))
   return Math.hypot(Math.abs(x) - 2, y)
 }
-function traceAttached(alphaDeg, y0) {
-  const v = field(alphaDeg)
+function traceAttached(alphaDeg, y0, gScale = 1) {
+  const v = field(alphaDeg, gScale)
   const pts = [], ts = []
   let X = XL, Y = y0, t = 0
   for (let i = 0; i < 3000 && X <= XR; i++) {
@@ -125,24 +125,48 @@ function computeFlow(alphaDeg, regime) {
     })
     return { lines }
   }
-  const lines = SEEDS.map((y0) => traceAttached(alphaDeg, y0))
+  // Past the stall the circulation follows the falling lift (it equals the attached value at 24°)
+  const gs = regime === 'stall' ? (sailCoeffs(alphaDeg).CL / 1.45) * Math.sin(rad(24) + Math.atan(CAMBER)) / Math.sin(rad(alphaDeg) + Math.atan(CAMBER)) : 1
+  const lines = SEEDS.map((y0) => traceAttached(alphaDeg, y0, gs))
   if (regime !== 'stall') return { lines }
-  // separated flow: push the leeward streamlines away from the sail's leeward surface
+  // Separated flow. The leeward air leaves the sail at the luff and carries straight on downwind,
+  // over a pocket of slow, swirling "dead air" (the wake). Each leeward streamline blends from its
+  // ideal-flow path into a level path that clears the wake top. Both families are ordered top to
+  // bottom and every line uses the same blend weight, so streamlines never cross.
   const surf = Array.from({ length: 41 }, (_, i) => { const x = -2 + i / 10; return sailToScreen(x, arcY(x), alphaDeg) })
   const [xle, yle] = surf[0], [xte, yte] = surf[40]
-  const Hmax = 1.0 + clamp((alphaDeg - 24) / 21, 0, 1) * 1.3
-  const H = (X) => X <= xle ? 0 : X <= xte ? Hmax * ((X - xle) / (xte - xle)) ** 0.6 : Hmax * (1 + 0.1 * (X - xte))
+  const deep = clamp((alphaDeg - 24) / 21, 0, 1)
+  const top = (X) => yle + 0.1 + (0.15 + 0.25 * deep) * clamp((X - xle) / 1.5, 0, 1)
   const base = (X) => {
     if (X <= xle) return yle
     if (X >= xte) return yte
     for (let i = 1; i < surf.length; i++) if (surf[i][0] >= X) { const [x0, y0] = surf[i - 1], [x1, y1] = surf[i]; return y0 + ((y1 - y0) * (X - x0)) / ((x1 - x0) || 1) }
     return yte
   }
+  const m = 0.3 + 0.7 * clamp(deep / 0.5, 0, 1) // just past the stall the flow only half lets go
+  const H = (X) => X <= xle ? 0 : m * Math.max(0, top(X) - base(X))
   const midY = surf[20][1]
-  for (const l of lines) {
+  const lee = lines.map((l, k) => [l, SEEDS[k]]).filter(([l]) => {
     const mid = l.pts.reduce((b, p) => (Math.abs(p[0] - surf[20][0]) < Math.abs(b[0] - surf[20][0]) ? p : b), [99, 0])
-    if (mid[1] <= midY) continue
-    l.pts = l.pts.map(([X, Y]) => [X, Y + H(X) * Math.exp(-Math.max(0, Y - base(X)) / 1.7)])
+    return mid[1] > midY
+  })
+  if (lee.length) {
+    const y0in = Math.min(...lee.map(([, y]) => y))
+    const w = (X) => { const t = clamp((X - (xle - 2.6)) / 3.0, 0, 1); return m * t * t * (3 - 2 * t) }
+    const y0out = Math.max(...lee.map(([, y]) => y)), floor = top(XR) + 0.25
+    const c = y0out > y0in ? clamp((y0out + 0.5 - floor) / (y0out - y0in), 0.4, 0.9) : 1 // stacked above the wake, in the same order
+    for (const [l, y0] of lee) {
+      const d = y0 - y0in, tgt = (X) => top(X) + 0.25 + d * c
+      const old = l.pts, ots = l.ts
+      l.pts = old.map(([X, Y]) => [X, Y + w(X) * (tgt(X) - Y)])
+      // re-time the dots: blended lines move at a blend of their ideal-flow speed and a steady 1.1
+      l.ts = [0]
+      for (let i = 1; i < old.length; i++) {
+        const s0 = Math.hypot(old[i][0] - old[i - 1][0], old[i][1] - old[i - 1][1]) / ((ots[i] - ots[i - 1]) || 1e-6)
+        const kw = w(old[i][0]), sp = (1 - kw) * s0 + kw * 1.1
+        l.ts.push(l.ts[i - 1] + Math.hypot(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][1] - l.pts[i - 1][1]) / Math.max(0.15, sp))
+      }
+    }
   }
   return { lines, bubble: { xle, yle, xte, yte, H, base } }
 }
