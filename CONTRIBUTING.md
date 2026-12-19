@@ -8,7 +8,7 @@ Thanks for helping new crew arrive better prepared. Sailors, instructors, transl
 - **Teach with it.** Use it with your club, school or crew and tell us what confused people. Issues titled "My crew got stuck on…" are gold.
 - **Fix a bug or a layout glitch.** Screenshots with the screen size help a lot.
 - **Add a boat type, a lesson or a translation.** Open an issue first so we can agree on the shape before you spend an evening on it.
-- **Make your own edition** for a club or regatta. That is a fork, not a contribution, and it is exactly what the MIT licence is for. See "Customize for your sailing club" in the README.
+- **Make your own edition** for a club or regatta. That is a fork, not a contribution, and it is exactly what the licence is for. See "Customize for your sailing club" in the README.
 
 ## Ground rules for sailing content
 
@@ -54,4 +54,4 @@ Conventions:
 3. Describe what changed and why, with before/after screenshots for anything visual.
 4. For sailing content, say what source or practice backs it.
 
-By contributing you agree that your work is released under the project's [MIT licence](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+By contributing you agree that your work is released under the project's [MITNC-1.0 licence](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -1,6 +1,6 @@
 # Ocean Crew Primer
 
-[![MIT License](https://img.shields.io/badge/license-MIT-14213D.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-14213D.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/live-ocean--crew--primer.vercel.app-F2C230.svg)](https://ocean-crew-primer.vercel.app)
 
 ![Ocean Crew Primer: turning the 3D yacht, trimming the headsail by its tell tales, and the COLREGS arena](assets/demo.gif)
@@ -81,6 +81,6 @@ The knot step drawings are adapted from *Knots, Bends & Hitches for Emergency Se
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE). Built by [alex-x-sun](https://github.com/alex-x-sun). Free to fork for your sailing club or crew.
+[MIT + No Claude licence (MITNC-1.0)](https://github.com/the-shop/mitnc), see [`LICENSE`](LICENSE). Built by [alex-x-sun](https://github.com/alex-x-sun). Free to fork for your sailing club or crew.
 
 This primer helps you arrive prepared; it is not a substitute for training aboard with a qualified skipper.

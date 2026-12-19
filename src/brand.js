@@ -43,7 +43,7 @@ export const BRAND = {
   // Sharing and open-source extras
   siteUrl: 'https://ocean-crew-primer.vercel.app',
   github: 'https://github.com/alex-x-sun/ocean-crew-primer',
-  footer: { license: 'MIT License', author: 'alex-x-sun', authorUrl: 'https://github.com/alex-x-sun', note: 'Free to fork for your sailing club or crew' },
+  footer: { license: 'MITNC-1.0 License', author: 'alex-x-sun', authorUrl: 'https://github.com/alex-x-sun', note: 'Free to fork for your sailing club or crew' },
   shareScores: true, // "Copy score & challenge your crew" buttons
 
 }
