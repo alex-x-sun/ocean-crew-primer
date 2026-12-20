@@ -15,6 +15,16 @@ export function shuffle(arr, seed = 1) {
   return a
 }
 
+// Answer order for choice questions: written with the right answer first, shown in a fixed shuffled order
+// (the same every visit for the same question), so the position never gives the answer away.
+const textOf = (x) => (typeof x === 'string' ? x : x && typeof x === 'object' && 't' in x ? textOf(x.t) : x && x.props ? textOf(x.props.children) : Array.isArray(x) ? x.map(textOf).join('') : String(x ?? ''))
+export function seedOf(...parts) {
+  let h = 2166136261
+  for (const ch of parts.map(textOf).join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) }
+  return (h >>> 0) % 9973 + 1
+}
+export const answerOrder = (n, seed) => shuffle([...Array(n).keys()], seed)
+
 export function LevelBadge({ level, long }) {
   const L = levels[level]
   if (!L) return null
@@ -126,11 +136,12 @@ export function ShareScore({ label, score, total, link }) {
 export function MCQ({ q, options, onDone, onMiss, hint }) {
   const [pick, setPick] = useState(null)
   const correct = pick != null && options[pick].ok
+  const order = answerOrder(options.length, seedOf(q, ...options))
   return (
     <div>
       <div className="font-bold text-[0.9375rem] mb-2">{q}</div>
       <div className="grid gap-2">
-        {options.map((o, i) => (
+        {order.map((i) => [options[i], i]).map(([o, i]) => (
           <Chip key={i} state={pick === i ? (o.ok ? 'ok' : 'bad') : correct && o.ok ? 'ok' : null} disabled={correct}
             onClick={() => { setPick(i); if (o.ok) onDone && onDone(); else onMiss && onMiss() }}>{o.t}</Chip>
         ))}
@@ -341,7 +352,7 @@ export function CommandDrill({ calls, role, onDone, failure }) {
       </div>
       <div className="font-bold text-sm mt-3 mb-2">You’re on <span className="text-l1">{role}</span>. What do you do?</div>
       <div className="grid gap-2">
-        {a.options.map((o, k) => (
+        {answerOrder(a.options.length, seedOf(c.call, role, ...a.options)).map((k) => [a.options[k], k]).map(([o, k]) => (
           <Chip key={k} disabled={ok} state={pick === k ? (k === a.answer ? 'ok' : 'bad') : null}
             onClick={() => { setPick(k); if (failure && a.fail === k) setFail(failure) }}>{o}</Chip>
         ))}

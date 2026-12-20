@@ -18,6 +18,8 @@ function DeckLightUp({ onDone }) {
   const allSeen = parts.every((p) => seen[p.id])
   const earlier = DECK_PARTS.filter((p) => p.pass < pass).map((p) => p.id)
   const tap = (id) => { setActive(id); setSeen((s) => ({ ...s, [id]: true })) }
+  const defRef = useRef()
+  useEffect(() => { if (active) defRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [active])
   useEffect(() => { if (pass === 4 && allSeen) onDone() }, [pass, allSeen])
   return (
     <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
@@ -29,10 +31,13 @@ function DeckLightUp({ onDone }) {
         <div className="flex gap-1 mb-2" role="tablist" aria-label="Passes">{[1, 2, 3, 4].map((n) => <button key={n} role="tab" aria-selected={n === pass} disabled={n > maxPass} onClick={() => { setPass(n); setActive(null) }} className={cx('flex-1 text-center rounded-md py-1 text-[0.6875rem] font-bold disabled:cursor-not-allowed', n === pass ? 'bg-navy text-white' : n <= maxPass ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500')}>Pass {n}</button>)}</div>
         <div className="font-extrabold text-navy">Pass {pass}: {PASS_NAMES[pass]}</div>
         <div className="text-xs text-slate-500 mb-2">{Object.keys(seen).filter((k) => parts.some((p) => p.id === k)).length} / {parts.length} explored</div>
+        {/* The meaning sits above the names, so it is in view the moment a name is tapped (below them it fell behind the step bar). */}
+        <div ref={defRef} aria-live="polite" className="mb-2 min-h-[3.25rem] rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
+          {active ? <div className="fade-in" key={active}><b>{PART[active].label}:</b> {PART[active].def}</div> : <span className="text-slate-500">Tap a name to light it up and read what it does.</span>}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {parts.map((p) => <Chip key={p.id} state={active === p.id ? 'sel' : seen[p.id] ? 'ok' : null} onClick={() => tap(p.id)}>{p.label}</Chip>)}
         </div>
-        {active && <div className="fade-in mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm" key={active}><b>{PART[active].label}:</b> {PART[active].def}</div>}
         {allSeen && pass < 4 && <Btn small className="mt-3" onClick={() => { setPass(pass + 1); setMaxPass((m) => Math.max(m, pass + 1)); setActive(null) }}>Light up pass {pass + 1}: {PASS_NAMES[pass + 1]} →</Btn>}
         {allSeen && pass === 4 && <Done>All four passes lit up — {DECK_PARTS.length} parts.</Done>}
         {earlier.length > 0 && <div className="text-[0.6875rem] text-slate-400 mt-3">Earlier passes stay tappable in the drill — keep them in your head!</div>}

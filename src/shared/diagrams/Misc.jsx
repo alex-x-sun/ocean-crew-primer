@@ -137,12 +137,40 @@ export const ROW = [
   { id: 'sameov', level: 'L2', title: 'Same tack, overlapped', boats: [{ id: 'A', x: 150, y: 105, heading: 300 }, { id: 'B', x: 170, y: 160, heading: 300 }], giveWay: 'A', rule: 'COLREGS 12(a)(ii)', why: 'Both on starboard tack and overlapped. A is to windward — windward keeps clear of leeward.' },
   { id: 'astern', level: 'L2', title: 'Same tack, one boat coming up from astern', boats: [{ id: 'A', x: 120, y: 110, heading: 300 }, { id: 'B', x: 215, y: 165, heading: 300 }], giveWay: 'B', rule: 'COLREGS 13', why: 'B is coming up from astern and catching A. An overtaking boat keeps clear, sail or power.' },
   { id: 'unsure', level: 'L2', title: 'Port tack, unsure about the boat to windward (night)', boats: [{ id: 'A', x: 170, y: 190, heading: 60 }, { id: 'B', x: 160, y: 70, heading: 120, unknown: true }], giveWay: 'A', rule: 'COLREGS 12(a)(iii)', why: 'A is on port tack and can’t tell which tack B (to windward) is on — A must keep clear.' },
+  // Rules 3, 9(b), 13, 15 and 18(a), checked against the International Rules text in the US Coast Guard / NOAA
+  // "Navigation Rules: International – Inland" (https://nauticalcharts.noaa.gov/publications/coast-pilot/docs/NavigationRulesStandardSize.pdf).
+  { id: 'power', level: 'L2', title: 'A motor boat crossing a sailing yacht', boats: [{ id: 'A', x: 85, y: 150, heading: 80, power: true }, { id: 'B', x: 225, y: 165, heading: 300 }], giveWay: 'A', rule: 'COLREGS 18(a)(iv)', why: 'A is power-driven, B is under sail: power keeps clear of sail. Two exceptions follow: a sailing boat that is overtaking, and a big ship that can only use a narrow channel.', hint: 'Which boat has an engine pushing her, and which is under sail?' },
+  { id: 'motor', level: 'L2', title: 'Sails down, both motoring: crossing', boats: [{ id: 'A', x: 85, y: 95, heading: 120, power: true }, { id: 'B', x: 230, y: 105, heading: 240, power: true }], giveWay: 'B', rule: 'COLREGS 3 & 15', why: 'With the engine running, a yacht is a power-driven vessel, even with a sail up (Rule 3). Crossing power-driven vessels: the one with the other on her own STARBOARD side keeps clear. B sees A on her starboard bow.', hint: 'With engines on, tacks don’t count. Look for the boat on each one’s starboard (right-hand) side.' },
+  { id: 'overtake', level: 'L2', title: 'Your yacht, under sail, catching a motor boat', boats: [{ id: 'A', x: 125, y: 105, heading: 300, power: true }, { id: 'B', x: 225, y: 165, heading: 300 }], giveWay: 'B', rule: 'COLREGS 13', why: 'Overtaking beats everything else in the steering rules: the boat coming up from astern keeps clear, even a sailing boat catching a motor boat.', hint: 'Under sail usually wins over power. Is there a rule that comes first?' },
+  { id: 'channel', level: 'L2', title: 'A big ship in a narrow channel', channel: true, boats: [{ id: 'A', x: 150, y: 150, heading: 0, ship: true }, { id: 'B', x: 255, y: 95, heading: 270 }], giveWay: 'B', rule: 'COLREGS 9(b)', why: 'A sailing vessel, or any boat under 20 m, must not impede a vessel that can navigate safely only within a narrow channel. Stay out of her way: cross well ahead or astern, never close under her bow.', hint: 'The ship can’t leave the channel. Which boat can?' },
 ]
+// A motor boat seen from above: hull, wheelhouse and a short wake. heading as TopBoat.
+function PowerBoat({ x, y, heading = 0, L = 56, ship, label, ring, onClick, color = S.navy }) {
+  const B = L * (ship ? 0.2 : 0.36)
+  const hull = `M0,${-L / 2} C${B / 2},${-L / 3} ${B / 2},${L / 4} ${B / 2},${L / 2} L${-B / 2},${L / 2} C${-B / 2},${L / 4} ${-B / 2},${-L / 3} 0,${-L / 2} Z`
+  return (
+    <g transform={`translate(${x} ${y})`} onClick={onClick} {...asButton(onClick, label ? `${ship ? 'Ship' : 'Motor boat'} ${label}` : 'Motor boat')} className={onClick ? 'hit' : ''}>
+      {ring && <circle r={L * (ship ? 0.55 : 0.62)} fill="none" stroke={ring} strokeWidth="4" />}
+      <g transform={`rotate(${heading})`}>
+        <path d={`M${-B * 0.35},${L / 2 + 4} l-5,14 M${B * 0.35},${L / 2 + 4} l5,14`} stroke={color} strokeOpacity=".45" strokeWidth="2" strokeLinecap="round" />
+        <path d={hull} fill={ship ? S.charcoal : '#fff'} stroke={color} strokeWidth={Math.max(1.5, L / 30)} />
+        <rect x={-B * 0.32} y={ship ? L * 0.22 : -L * 0.05} width={B * 0.64} height={L * (ship ? 0.14 : 0.24)} rx="2" fill={ship ? '#fff' : color} />
+      </g>
+      {label && <text style={{ fontSize: `calc(${ship ? 14 : Math.max(11, L / 4.5)}px * var(--tk, 1) * var(--fit, 1))` }} x={ship ? L * 0.16 : 0} y={ship ? 4 : L * 0.62 + 12} textAnchor={ship ? 'start' : 'middle'} fontWeight="800" fill={color}>{label}</text>}
+    </g>
+  )
+}
 export function RowScenario({ sc, picked, onPick, reveal, size = 320 }) {
   return (
     <svg viewBox={`0 0 ${size} 240`} role="img" aria-label={sc.title}>
       <rect className="panel-bg" width={size} height="240" fill={S.sea} opacity=".45" rx="10" />
+      {sc.channel && <g aria-hidden="true">
+        <rect x="118" y="0" width="64" height="240" fill={S.sea} opacity=".7" />
+        <path d="M118,0V240M182,0V240" stroke={S.slate500} strokeWidth="1.5" strokeDasharray="6 5" />
+        <text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x="150" y="16" textAnchor="middle" fontWeight="700" fill={S.slate500}>narrow channel</text>
+      </g>}
       <WindArrow x={40} y={46} len={46} />
+      {sc.boats.some((b) => b.power) && <text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x={size - 10} y="16" textAnchor="end" fontWeight="700" fill={S.slate500}>▭ = engine on</text>}
       {sc.boats.map((b) => {
         const isGW = b.id === sc.giveWay
         const ring = picked === b.id ? (isGW ? S.ok : S.red) : reveal ? (isGW ? S.red : S.ok) : null
@@ -154,6 +182,8 @@ export function RowScenario({ sc, picked, onPick, reveal, size = 320 }) {
                 <circle r="6" fill="#FDE047" stroke={S.charcoal} /><text style={{ fontSize: 'calc(12px * var(--tk, 1) * var(--fit, 1))' }} y="4" x="12"  fontWeight="800" fill={S.navy}>? light only</text>
                 <text style={{ fontSize: 'calc(13px * var(--tk, 1) * var(--fit, 1))' }} x="0" y="50" textAnchor="middle"  fontWeight="800" fill={S.navy}>{b.id}</text>
               </g>
+            ) : b.power || b.ship ? (
+              <PowerBoat x={b.x} y={b.y} heading={b.heading} L={b.ship ? 130 : 56} ship={b.ship} label={b.id} ring={ring} onClick={onPick ? () => onPick(b.id) : undefined} />
             ) : (
               <TopBoat x={b.x} y={b.y} heading={b.heading} L={64} label={b.id} ring={ring} onClick={onPick ? () => onPick(b.id) : undefined} color={b.tacking ? S.L3 : S.navy} />
             )}

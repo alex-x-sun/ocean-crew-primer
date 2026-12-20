@@ -75,7 +75,7 @@ function Arena({ onDone, showL3 = true }) {
       {s.kind === 'tap' && <>
         <div className="text-sm mb-1">Tap the <b>give-way</b> vessel.</div>
         <div className="max-w-md"><RowScenario sc={s} picked={pick} onPick={(id) => setPick(id)} /></div>
-        {pick && <div className={cx('fade-in text-sm rounded-lg px-3 py-2', ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900')}>{ok ? '✓ ' : '✗ Not quite. '}{ok ? s.why : 'Look at which side the wind is coming over each boat (the boom is on the opposite side).'} {ok && <span className="block text-xs mt-1 opacity-80">{s.rule} · Give-way: early & substantial action (Rule 16). Stand-on: hold course & speed, act only if collision becomes imminent (Rule 17).</span>}</div>}
+        {pick && <div className={cx('fade-in text-sm rounded-lg px-3 py-2', ok ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900')}>{ok ? '✓ ' : '✗ Not quite. '}{ok ? s.why : (s.hint || 'Look at which side the wind is coming over each boat (the boom is on the opposite side).')} {ok && <span className="block text-xs mt-1 opacity-80">{s.rule} · Give-way: early & substantial action (Rule 16). Stand-on: hold course & speed, act only if collision becomes imminent (Rule 17).</span>}</div>}
       </>}
       {ok && i < list.length - 1 && <Btn small className="mt-3" onClick={() => { setI(i + 1); setPick(null) }}>Next scenario →</Btn>}
       {all && <><Done>{B.shareScores ? `All ${list.length} right-of-way scenarios solved — ${list.length - Object.keys(missed).length} right first time.` : `All ${list.length} right-of-way scenarios solved.`}</Done><ShareScore label="COLREGS Arena" link="l/5.2/2" score={list.length - Object.keys(missed).length} total={list.length} /></>}
@@ -116,7 +116,7 @@ const m5 = {
             <div className="rounded-xl bg-red-50 p-3 text-sm"><b className="text-alert">GIVE-WAY (Rule 16)</b><br />Take <b>early and substantial</b> action to keep well clear.</div>
             <div className="rounded-xl bg-emerald-50 p-3 text-sm"><b className="text-ok">STAND-ON (Rule 17)</b><br /><b>Hold course and speed</b> — act alone only once it’s clear the other boat isn’t doing her job.</div>
           </div>
-          <Bullets items={['Opposite tacks → PORT keeps clear of starboard.', 'Same tack → WINDWARD keeps clear of leeward.', 'Windward side = the side opposite the mainsail.', 'Overtaking → the boat coming up from astern keeps clear (Rule 13), sail or power.']} />
+          <Bullets items={['Opposite tacks → PORT keeps clear of starboard.', 'Same tack → WINDWARD keeps clear of leeward.', 'Windward side = the side opposite the mainsail.', 'Overtaking → the boat coming up from astern keeps clear (Rule 13), sail or power.', 'Power keeps clear of sail (Rule 18), but a sailing boat must not impede a big ship in a narrow channel (Rule 9).', 'Engine on = power-driven, even with a sail up (Rule 3). Crossing under power → the boat with the other on her STARBOARD side keeps clear (Rule 15).']} />
         </> },
         { kind: 'interact', title: 'Tap the give-way vessel', render: ({ done }) => <Arena onDone={done} /> },
         { kind: 'check', title: 'Scenario check', render: ({ done }) => <MCQ q="You’re the stand-on vessel and the give-way boat is clearly not altering course. What do you do?" options={[
