@@ -10,6 +10,7 @@ import { lang1, lang3, lang4 } from '../lessons/basics.jsx'
 import { knotsIntro, knotLessons, knotsQuiz } from '../lessons/knots.jsx'
 import { onBoat } from '../boats.js'
 import { mooring, anchoring, coiling, safetyBrief, glossary } from '../lessons/extra.jsx'
+import { lights, sound, helm, vhf } from '../lessons/seamanship.jsx'
 
 // The course is one guided path (four short modules and a check), then "Going further": optional
 // lessons that open once the check is done. Lessons keep their ids from earlier versions, so saved
@@ -41,7 +42,7 @@ const LONG_TRIPS = ['ocean', 'cruiser', 'catamaran', 'ketch']
 export const FURTHER = {
   id: 'further', title: 'Going further', further: true,
   goal: 'Optional lessons, in any order, for the boat you picked.',
-  lessons: [safetyBrief, L('2.2'), L('2.3'), L('3.3'), L('3.4'), L('5.1'), L('5.2'), mooring, anchoring, L('6.3'), L('6.2', { boats: ['ocean'] }),
+  lessons: [safetyBrief, helm, L('2.2'), L('2.3'), L('3.3'), L('3.4'), L('5.1'), L('5.2'), lights, sound, mooring, anchoring, L('6.3'), vhf, L('6.2', { boats: ['ocean'] }),
     L('4.1', { boats: LONG_TRIPS }), L('4.2', { boats: LONG_TRIPS }), L('4.3', { boats: LONG_TRIPS }), glossary],
 }
 export const SECTIONS = [...MODULES, FINISH, KNOTS_SECTION, FURTHER]
