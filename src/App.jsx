@@ -4,6 +4,7 @@ import { STAGE } from './content/stage.jsx'
 import { useProgress } from './progress.js'
 import { cx } from './components/ui.jsx'
 import Tour from './components/Tour.jsx'
+import { FigureOrPlate, platesFor } from './components/Plate.jsx'
 import { setTextScale } from './textScale.js'
 import { BRAND as B } from './brand.js'
 import { getBoat, has, onBoat, useBoat } from './boats.js'
@@ -356,7 +357,9 @@ function Screen({ lessonId, step }) {
           <div ref={centre} className="s-stage">
             <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
               {(() => {
-                const vis = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
+                const fig = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
+                const plates = platesFor(s.plate, getBoat())
+                const vis = plates.length ? <FigureOrPlate figure={fig} plates={plates} first={forBoat(s.plateFirst)} label={s.tour ? 'Walkthrough' : 'Diagram'} /> : fig
                 return vis && s.centreBody
                   ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
                   : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>

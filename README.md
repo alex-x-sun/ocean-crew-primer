@@ -77,6 +77,8 @@ New: **pick your boat**. Choose an ocean yacht, a 40-foot cruising yacht or a 22
 
 ## Credits
 
+The full-page drawings (the **Handbook drawing** switch on many lessons: the yacht named, below decks, clipping on, the life jacket, winches, clutches, points of sail, tell tales, tacking, gybing, look-out, give-way, man overboard and more) are the finished plates of the companion crew handbook, drawn for this project and released with it under the same licence. Sources are in `src/assets/plates/`; `src/components/Plate.jsx` lists them and how a lesson step shows them.
+
 The knot step drawings are adapted from *Knots, Bends & Hitches for Emergency Service Personnel* (Version 02), State Government of NSW: NSW Fire Brigades & NSW Rural Fire Service, by Senior Rescue Instructor Mick Holton ([PDF](https://www.pe.ska.life.tsukuba.ac.jp/~toque/to9ue/sites/default/files/knots_bends_and_hitches.pdf)). The steps were checked against the IGKT [Sea Cadet knots](https://igkt.net/knotting-basics/38-sea-cadet-knots).
 
 ## Licence

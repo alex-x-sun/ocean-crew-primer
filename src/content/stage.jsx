@@ -18,6 +18,10 @@ import { emKind } from '../lessons/m6.jsx'
 const T = (term, t, more) => ({ term, t, ...more })
 const getBoatIs = (id) => getBoat() === id
 const BIG = ['ocean', 'cruiser', 'catamaran', 'ketch']
+// Handbook drawings (src/components/Plate.jsx): the plates are drawn on a cruising yacht, so the
+// ones about yacht gear are left out for the boats that don't carry it.
+const YACHT = [...BIG, 'keelboat']
+const isBig = (b) => BIG.includes(b)
 const TOUR = {
   '1.1': [
     T('Bow', 'The front of the boat. Everything forward is "forward"; the bowman works up here.', { part: 'bow' }),
@@ -193,45 +197,49 @@ function FireTriangle() {
 }
 
 export const STAGE_BASE = {
+  'lang.1': [{ plate: ['named-plan'] }],
+  'lang.3': [{ plate: ['sail', 'controls'] }],
+  'ph.1': [{ plate: ['lift'] }],
+  'ph.3': [{ plate: ['pos'] }],
   '1.1': [
-    { visual: <Deck highlight={['bow', 'foredeck', 'mast', 'cockpit', 'stern']} /> },
+    { visual: <Deck highlight={['bow', 'foredeck', 'mast', 'cockpit', 'stern']} />, plate: [{ id: 'named', boats: YACHT }, { id: 'below', boats: BIG }] },
     { say: <p>Tap a name or a spot on the boat to light it up and read what it does. The deck comes in <b>four passes</b> (zones, rig & sails, hardware, safety gear), so you’re never handed 40 names at once.</p> },
     { say: <p>The Skipper calls a part, you tap it on the plan. <b>Eight calls, 60 seconds.</b> On deck there’s no time to look anything up, and that’s the point of this drill. Run it as often as you like.</p> },
   ],
   '1.2': [
-    { visual: <Fig><HeelView picked="high" /></Fig> },
+    { visual: <Fig><HeelView picked="high" /></Fig>, plate: [{ id: 'clip', boats: BIG }, 'lifejacket'], plateFirst: isBig },
     { say: (b) => b === 'catamaran' ? <p>A catamaran sails nearly flat, but she still has a <b>high side</b> and a <b>low side</b>. Pick the one you’d walk along, then decide how to get past the mainsheet and traveller.</p> : <p>A heeled boat has a <b>high side</b> and a <b>low side</b>. Pick the one you’d walk along, then decide how to get past the <b>Cockpit Cautionary Zone</b> around the mainsheet and traveller.</p> },
     { say: <p>Tap the places you’d <b>clip your tether</b> to. Tap the tempting ones too: each one tells you why it’s a trap.</p> },
     {},
   ],
   '1.3': [
-    { visual: <Deck highlight={['primary', 'grinder', 'halyardwinch', 'snakepit', 'camcleat']} /> },
+    { visual: <Deck highlight={['primary', 'grinder', 'halyardwinch', 'snakepit', 'camcleat']} />, plate: [{ id: 'winch', boats: YACHT }, { id: 'clutch', boats: YACHT }] },
     { say: <p>Loading a winch is always the same sequence, and <b>the order is what keeps your fingers safe</b>. Tap the steps in order. A wrong tap tells you why.</p> },
     { say: <p>A jammer holds a loaded line without a winch. Open it under load and <b>the line runs free</b>. What do you do first?</p> },
     { say: <p>A cam cleat holds a sheet without tying it off, and lets go the moment you lift the rope out. In a gust that has to be <b>instant</b>.</p> },
     { say: <p>The coffee grinder can drive either primary winch. A lever pointing <b>toward</b> a winch engages it. Set both levers so only the working winch is connected, then grind.</p> },
-    { bodyIn: 'centre', say: () => <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {bt('boat')} needs on a cleat, and it can always be released under load.</p> },
+    { bodyIn: 'centre', plate: ['cleat-oxo'], say: () => <p><b>O-X-O</b>: a full turn, a figure of eight, a full turn. That’s all a {bt('boat')} needs on a cleat, and it can always be released under load.</p> },
   ],
   '2.2': [
-    { visual: <Fig w="max-w-[400px]"><TellTaleSail ww={['stream', 'flutter', 'stream']} /></Fig> },
+    { visual: <Fig w="max-w-[400px]"><TellTaleSail ww={['stream', 'flutter', 'stream']} /></Fig>, plate: ['tell', 'car'] },
     { say: <p>Move the sheet and the car and watch the wool. Get <b>every tell tale streaming</b> on both sides to finish the three tasks.</p> },
     { say: <p>One trim scenario. Which tell tale breaks first tells you whether the sail has <b>too much twist or too little</b>.</p> },
   ],
   '2.3': [
-    { visual: <Fig><Balance mode="balanced" /></Fig> },
+    { visual: <Fig><Balance mode="balanced" /></Fig>, plate: ['sail-shape'] },
     { say: <p>Pick the conditions and see how the sail shape should change: <b>deep and twisted</b> for power, <b>flat</b> for pointing.</p> },
     { say: <p>The sails’ <b>centre of effort</b> against the keel’s <b>centre of lateral resistance</b> decides whether the boat wants to turn. Switch the trim and watch the seesaw.</p> },
     { say: <p>Choosing between two headsails near the crossover point.</p> },
   ],
   '3.1': [
-    { bodyIn: 'centre', visual: <Deck highlight={['helm', 'tiller', 'runner', 'primary', 'mainsheet']} />, say: <p>Tacking turns the <b>bow</b> through the wind, and every sail changes sides. Four standard calls run it, and each station (highlighted on the deck) has one job per call.</p> },
+    { bodyIn: 'centre', visual: <Deck highlight={['helm', 'tiller', 'runner', 'primary', 'mainsheet']} />, plate: ['tack'], say: <p>Tacking turns the <b>bow</b> through the wind, and every sail changes sides. Four standard calls run it, and each station (highlighted on the deck) has one job per call.</p> },
     { say: (b) => b === 'ocean' ? <p>Hear each call, then choose your action. First as the <b>working winch</b>, then on the <b>running backstays</b>. Same calls, different jobs.</p> : b === 'dinghy' ? <p>Hear each call, then choose your action on the <b>jib sheet</b>: when to hold it, when to let go and how to cross the boat.</p> : <p>Hear each call, then choose your action on the <b>working winch</b>: the {bt('headsail')} sheet you let go when the boat tacks.</p> },
     { say: (b) => <p>One question on the {b === 'ocean' ? 'running backstays' : 'working sheet'}.</p> },
     { say: (b) => <p>One question on the {b === 'ocean' ? 'running backstays' : 'working sheet'}.</p> },
     { say: <p>One question on crossing the boat as she tacks.</p> },
   ],
   '3.2': [
-    { visual: <Deck highlight={['boom', 'mainsheet', 'traveller', 'runner']} /> },
+    { visual: <Deck highlight={['boom', 'mainsheet', 'traveller', 'runner']} />, plate: ['gybe'] },
     { say: (b) => b === 'dinghy' ? <p>Run the gybe calls on the <b>jib sheet</b>. Stay low: the boom crosses at head height.</p> : <p>Run the gybe calls from the headsail working winch. Let the sheet go <b>too early</b> and you’ll see what happens to the sails.</p> },
     { say: <p>One question on the mainsheet during a gybe.</p> },
   ],
@@ -252,7 +260,7 @@ export const STAGE_BASE = {
     { say: <p>One question on the kite in a gust.</p> },
   ],
   '4.1': [
-    { visual: <LifeFig /> },
+    { visual: <LifeFig />, plate: [{ id: 'below', boats: BIG }] },
     { say: (b) => ({
       ocean: <p>Slide through the 24 hours and switch between day 1 and day 2 to see who’s <b>on deck</b>, who’s on <b>mother watch</b> and who’s <b>asleep</b>.</p>,
       passage: <p>Slide through the night to see which <b>watch</b> is on deck and which is <b>asleep</b>, from 20:00 to 08:00.</p>,
@@ -277,21 +285,22 @@ export const STAGE_BASE = {
   '5.1': [
     {
       visual: <Deck overlay={<BlindSpots />} />,
+      plate: ['lookout', 'collision'],
       body: () => <>
         <p>The most fundamental rule: keep a proper lookout <b>by sight and hearing</b> at all times. It’s everyone’s job. If you see or hear something, <b>report it immediately</b>, and never assume the Skipper or watch leader has seen it.</p>
         <Bullets items={[getBoatIs('catamaran') ? 'Blind spot 1: the LEEWARD BOW, hidden behind the saloon roof and the jib. From the helm station you can’t see the far side well: walk across and look.' : 'Blind spot 1: the LEEWARD BOW, hidden behind the headsail. Worst when well heeled and you sit to windward.', 'Blind spot 2: WINDWARD in strong winds. Spray and rain sting your eyes and instinct says look away.', 'Look behind as well as ahead.']} />
       </>,
     },
     { say: <p>Watch the other vessel’s compass bearing as time passes. If the <b>bearing doesn’t change</b> and the <b>distance keeps closing</b>, there is a risk of collision.</p> },
-    { bodyIn: 'centre', say: <p>Big ships show shapes by day. Two you must know: the <b>cylinder</b> and the <b>hourglass</b>.</p> },
+    { bodyIn: 'centre', plate: ['meet'], say: <p>Big ships show shapes by day. Two you must know: the <b>cylinder</b> and the <b>hourglass</b>.</p> },
   ],
   '5.2': [
-    { visual: <Fig><RowScenario sc={ROW[0]} reveal /></Fig> },
+    { visual: <Fig><RowScenario sc={ROW[0]} reveal /></Fig>, plate: ['giveway'], plateFirst: true },
     { say: <p>Eight encounters. Tap the boat that must keep clear. Check the <b>tack</b> first, then which boat is <b>to windward</b>.</p> },
     { say: <p>What the stand-on vessel does when the other boat isn’t doing her job.</p> },
   ],
   '6.1': [
-    { visual: <MobFig /> },
+    { visual: <MobFig />, plate: [{ id: 'mob', boats: BIG }, { id: 'mobsail', boats: YACHT }, 'help'], plateFirst: (b) => b !== 'dinghy' },
     { say: <p>Someone has just gone over the side. Tap the <b>first three actions</b> in order.</p> },
     { say: (b) => (b === 'dinghy' ? <p>Now sail back to them. Tap the steps <b>in order</b>, from reaching away to pulling them aboard.</p> : <p>Sort each job: <b>on deck</b> or <b>down below</b>?</p>) },
     { bodyIn: 'centre', say: (b) => (b === 'dinghy' ? <p>Capsize and falling out: three things worth knowing, and a question about your first move.</p> : <p>Three special cases worth knowing, and a question for the spotter.</p>) },
