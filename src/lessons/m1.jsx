@@ -24,7 +24,7 @@ function DeckLightUp({ onDone }) {
   return (
     <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
       <div className="xl:sticky xl:top-0">
-        <DeckMap highlight={active ? [active] : []} tappable={parts.map((p) => p.id)} onTap={tap} className="w-full max-w-[300px] mx-auto" />
+        <DeckMap highlight={active ? [active] : []} tappable={parts.map((p) => p.id)} onTap={tap} fit={pass === 2 ? undefined : 'deck'} className="w-full max-w-[300px] mx-auto" />
         <div className="text-[0.6875rem] text-slate-500 text-center mt-1">Tap a name, or tap the boat.</div>
       </div>
       <div>
@@ -118,7 +118,7 @@ function ClipOnDrill({ onDone }) {
   }
   return (
     <div className="grid xl:grid-cols-[1.5fr_1fr] gap-4 items-center">
-      <DeckMap targets={CLIP_TARGETS} onTap={tap} feedback={fb} showDrings highlight={msg ? [msg.id === 'drings' ? 'companionway' : msg.id === 'helm' && getBoat() === 'ocean' ? '' : msg.id === 'sheet' ? 'yankee' : msg.id] : []} accent={msg && !msg.ok ? S.red : S.ok} className="w-full max-w-[300px] mx-auto" />
+      <DeckMap targets={CLIP_TARGETS} onTap={tap} feedback={fb} showDrings fit="deck" highlight={msg ? [msg.id === 'drings' ? 'companionway' : msg.id === 'helm' && getBoat() === 'ocean' ? '' : msg.id === 'sheet' ? 'yankee' : msg.id] : []} accent={msg && !msg.ok ? S.red : S.ok} className="w-full max-w-[300px] mx-auto" />
       <div>
         <p className="text-sm">You’re heading forward in a building breeze. <b>Tap every place it is SAFE to clip your tether on.</b> Tap suspicious places too — find out why they’re traps.</p>
         <div className="text-xs text-slate-500 mt-1">{`Hint: ${bt('clipHint')}`}</div>
