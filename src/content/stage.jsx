@@ -201,6 +201,8 @@ export const STAGE_BASE = {
   'lang.3': [{ plate: ['sail', 'controls'] }],
   'ph.1': [{ plate: ['lift'] }],
   'ph.3': [{ plate: ['pos'] }],
+  moor: [{ plate: ['alongside'], plateFirst: true }, {}, { plate: ['med'] }],
+  brief: [{ plate: ['lifejacket', 'below'] }],
   '1.1': [
     { visual: <Deck highlight={['bow', 'foredeck', 'mast', 'cockpit', 'stern']} />, plate: [{ id: 'named', boats: YACHT }, { id: 'below', boats: BIG }] },
     { say: <p>Tap a name or a spot on the boat to light it up and read what it does. The deck comes in <b>four passes</b> (zones, rig & sails, hardware, safety gear), so you’re never handed 40 names at once.</p> },
