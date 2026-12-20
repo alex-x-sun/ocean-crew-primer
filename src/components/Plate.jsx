@@ -36,6 +36,7 @@ export const PLATES = {
   mobsail: { tab: 'Under sail', title: 'Man overboard under sail', alt: 'Man overboard recovery under sail in six numbered steps: shout and point, tack, sail across the wind under main alone, tack again, turn upwind on a close reach, ease the mainsheet and stop beside the person.' },
   help: { tab: 'You overboard: HELP', title: 'If you are overboard: HELP', alt: 'A person in the water in a life jacket, curled up in the Heat Escape Lessening Position: head above water, arms close to the body, knees up and legs together.' },
   alongside: { title: 'Mooring alongside', alt: 'A yacht moored alongside a pontoon with bow line, stern line, bow spring, stern spring and fenders.' },
+  coiling: { title: 'Coiling a rope', alt: 'Coiling a rope in five steps: 1 measure each coil with your arms spread wide; 2 coil clockwise into the left hand; 3 with about 2 m left, wrap the tail three times round the top of the coil; 4 pull a loop of the tail through the top of the coil; 5 push the end through the loop and pull it snug, ready to hang up.' },
   med: { title: 'Stern-to mooring', alt: 'Three yachts moored stern-to a quay: two stern lines each, fenders between the yachts, and a mooring line forward to a block on the seabed.' },
 }
 
