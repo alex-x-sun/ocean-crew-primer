@@ -179,14 +179,14 @@ const m6 = {
           if (k === 'ocean') return <Cards cards={[
           { title: 'P-L-W-F survival order', body: ['Protection (injuries, canopy)', 'Location (EPIRB, flares, strobe, whistle)', 'Water (≥2 L/day; 3–4 days without)', 'Food — don’t eat until water is solved'] },
           { title: 'Helicopter rescue', tone: 'red', body: ['Stow loose gear — huge downdraught', 'Hand-held or smoke flare ONLY — NEVER a rocket flare', 'Let the hi-line touch the water (earth the static) before grabbing', 'Flake it into a bucket; follow the aircrew'] },
-          { title: 'Abandonment golden rule', tone: 'red', body: ['Stay with the yacht unless sinking or uncontrollable fire', 'Fastnet 1979: 38 of 48 abandoned yachts were recovered', 'Launch leeward (windward if on fire), painter attached', 'Tie rafts together, cut the painter; seasick pills + urinate once in'] },
+          { title: 'Abandonment golden rule', tone: 'red', body: ['Stay with the yacht unless sinking or uncontrollable fire', 'Fastnet 1979: 19 of the 24 abandoned yachts were found still afloat', 'Launch leeward (windward if on fire), painter attached', 'Tie rafts together, cut the painter; seasick pills + urinate once in'] },
         ]} />
           if (k === 'passage') return <Cards cards={[
             { title: 'P-L-W-F survival order', body: ['Protection (injuries, canopy)', 'Location (EPIRB, flares, strobe, whistle)', 'Water (≥2 L/day; 3–4 days without)', 'Food — don’t eat until water is solved'] },
             { title: 'Helicopter rescue', tone: 'red', body: ['Stow loose gear — huge downdraught', 'Hand-held or smoke flare ONLY — NEVER a rocket flare', 'Let the hi-line touch the water (earth the static) before grabbing', 'Flake it into a bucket; follow the aircrew'] },
             b === 'catamaran'
               ? { title: 'Catamaran: stay with her', tone: 'red', body: ['Two hulls and foam buoyancy: a catamaran very rarely sinks', 'If she capsizes she can’t be righted, but she floats upside down', 'Get out through the escape hatch in the hull, or wait in the air pocket', 'Stay with her: she is your best liferaft, and easy to see'] }
-              : { title: 'Abandonment golden rule', tone: 'red', body: ['Stay with the yacht unless sinking or uncontrollable fire', 'Fastnet 1979: 38 of 48 abandoned yachts were recovered', 'Launch the raft to leeward (windward if on fire), painter attached', 'Grab bag in; seasick pills + urinate once in'] },
+              : { title: 'Abandonment golden rule', tone: 'red', body: ['Stay with the yacht unless sinking or uncontrollable fire', 'Fastnet 1979: 19 of the 24 abandoned yachts were found still afloat', 'Launch the raft to leeward (windward if on fire), painter attached', 'Grab bag in; seasick pills + urinate once in'] },
           ]} />
           return <Cards cards={[
             k === 'dinghy'

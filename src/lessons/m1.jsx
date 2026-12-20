@@ -247,6 +247,7 @@ const m1 = {
             <ul className="list-disc pl-4 space-y-0.5">
               <li>Lifejacket (150N, integral harness) on <b>at all times on deck</b>.</li>
               <li><b>Always</b> use the crotch strap. Waist belt: tight with your <b>fist</b> between strap and chest.</li>
+              <li>It inflates by itself in the water, or pull the <b>toggle</b>; top it up by blowing into the tube.</li>
               <li>Spray hood packed <b>concertinaed</b> with tabs accessible — <b>not rolled</b>.</li>
               <li>Clip on <b>before</b> leaving the companionway; don’t unclip until you’re back <b>inside</b>.</li>
               <li><b>Tug-test</b> your clip every time. Clip on as far to windward as possible.</li>
@@ -269,7 +270,7 @@ const m1 = {
             <Bullets items={['Every line has TWO ends: keep an eye on what the other end is doing.', 'Hold the sheet in your hand; use the cam cleat only to rest.', 'Never tie a sheet off or wrap it round your hand: you must be able to let go at once.', 'Coil the tails and keep them out of the water and out from under your feet.']} />
           </> : <>
           <p className="text-[0.9375rem] leading-relaxed">{getBoat() === 'ocean' ? <>On a {B.boat} we use winches for almost everything. They work under </> : `${bt('winchesFor')} They work under `}<b>enormous loads</b> and can injure you — or rip a sail — if you don’t respect them.</p>
-          <Bullets items={['Every line has TWO ends — keep an eye on what the other end is doing.', 'Load clockwise. Never work a winch with fewer than 3 turns.', 'Ease with the flat of your hand against the drum, both hands on the tail.', 'Winch handles are never left on deck.']} />
+          <Bullets items={['Every line has TWO ends — keep an eye on what the other end is doing.', 'Load clockwise. Never work a winch with fewer than 3 turns.', 'Ease with the flat of your hand against the drum, both hands on the tail.', 'To let go fast: ease the load, lift the line up and flick off every turn but the last.', 'Winch handles are never left on deck.']} />
           </>}
         </> },
         { kind: 'interact', boats: ['ocean', 'cruiser', 'keelboat', 'catamaran', 'ketch'], title: 'Load a winch — in the right order', render: ({ done }) => <Sequence prompt="Tap the steps in order to load and winch in a sheet."

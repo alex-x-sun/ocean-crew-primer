@@ -43,10 +43,11 @@ export function SearchPattern({ kind = 'expanding', animate = false, size = 220,
 
 // ---------- Mooring lines ----------
 export function MooringLines() {
+  const f = (px) => ({ fontSize: `calc(${px}px * var(--tk, 1) * var(--fit, 1))` })
   return (
-    <svg viewBox="0 0 320 180" role="img" aria-label="Standard mooring lines">
+    <svg viewBox="0 48 320 132" role="img" aria-label="Moored alongside: a bow line and a stern line, a bow spring leading aft and a stern spring leading forward, with fenders between the hull and the pontoon">
       <rect x="0" y="128" width="320" height="52" fill="#D6CFC0" />
-      <text style={{ fontSize: 'calc(11px * var(--tk, 1) * var(--fit, 1))' }} x="160" y="170" textAnchor="middle"  fontWeight="700" fill={S.charcoal}>PONTOON</text>
+      <text style={f(11)} x="160" y="174" textAnchor="middle" fontWeight="700" fill={S.charcoal}>PONTOON</text>
       {[30, 116, 204, 290].map((x) => <rect key={x} x={x - 5} y="122" width="10" height="8" fill={S.charcoal} />)}
       <path d="M50,70 L230,70 Q285,72 300,94 Q285,116 230,118 L50,118 Q40,116 40,94 Q40,72 50,70 Z" fill="#fff" stroke={S.navy} strokeWidth="2.5" />
       {[120, 170, 220].map((x) => <ellipse key={x} cx={x} cy="122" rx="9" ry="4" fill={S.L2} />)}
@@ -54,12 +55,12 @@ export function MooringLines() {
         <path d="M282,104 L290,124" /><path d="M48,104 L30,124" />
         <path d="M270,110 L118,124" /><path d="M60,110 L202,124" />
       </g>
-      <g style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }}  fontWeight="700" fill={S.red}>
-        <text x="300" y="66" textAnchor="end">Bow breast line</text><text x="20" y="66">Stern breast line</text>
+      <g style={f(10)} fontWeight="700" fill={S.red}>
+        <text x="300" y="64" textAnchor="end">Bow line</text><text x="20" y="64">Stern line</text>
+        <text x="14" y="150">Stern spring →</text><text x="306" y="150" textAnchor="end">← Bow spring</text>
         <text x="160" y="98" textAnchor="middle" fill={S.slate500}>BOW ▶</text>
       </g>
-      <text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x="160" y="16" textAnchor="middle"  fill={S.charcoal}><tspan fontWeight="700" fill={S.red}>Springs</tspan>: bow spring leads AFT, stern spring leads FORWARD</text>
-      <text style={{ fontSize: 'calc(10px * var(--tk, 1) * var(--fit, 1))' }} x="160" y="30" textAnchor="middle"  fill={S.charcoal}>Minimum: bow + stern breast lines and 2 springs · <tspan fill={S.L2} fontWeight="700">fenders</tspan> on stanchions</text>
+      <text style={f(10)} x="160" y="150" textAnchor="middle" fontWeight="700" fill={S.L2}>fenders</text>
     </svg>
   )
 }

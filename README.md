@@ -20,8 +20,8 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
 - **Zero login.** No account, no tracking, no backend. Progress is saved in the browser (`localStorage`).
 - **Pure client-side static app.** Vite + React + Tailwind, every diagram drawn as SVG (the 3D yacht too, no WebGL). Host it anywhere that serves files.
 - **Works fully offline.** On the first visit a service worker saves the whole app (every lesson, diagram and font, about 1 MB), so it opens and runs at sea with no signal. Add it to your home screen to use it like an app. `npm run build:single` also makes one self-contained HTML file you can email or put on a USB stick.
-- **A short guided course, then lessons to go further.** The course runs in order: speak the language (directions, the parts of your boat, sails and lines, the calls you hear on deck), why a boat sails (the physics), staying safe on deck, and your first tack and gybe, then a 6-question readiness check. After that, **Going further** opens: sail trim, reefing and headsails, rules of the road, emergencies and life offshore, filtered for the boat you picked. Each lesson runs idea → one focused interaction → scenario check.
-- **Knots, open any time.** Seven knots, with the four must-knows first (bowline, figure of eight, clove hitch, round turn & two half hitches). For each one: watch it tied step by step with the handbook drawings, put the moves in order on screen (predicting each over / under before you pick it), then practise with a real rope against the clock. A last lesson matches knots to jobs on deck.
+- **A short guided course, then lessons to go further.** The course runs in order: speak the language (directions, the parts of your boat, sails and lines, the calls you hear on deck), why a boat sails (the physics), staying safe on deck, and your first tack and gybe, then a 6-question readiness check. After that, **Going further** opens: what to expect at your safety brief, sail trim, reefing and headsails, rules of the road, mooring alongside and stern-to, anchoring, emergencies, life offshore and an A–Z of sailing words, filtered for the boat you picked. Each lesson runs idea → one focused interaction → scenario check.
+- **Knots, open any time.** Seven knots, with the four must-knows first (bowline, figure of eight, clove hitch, round turn & two half hitches). For each one: watch it tied step by step with the handbook drawings, put the moves in order on screen (predicting each over / under before you pick it), then practise with a real rope against the clock. A last lesson matches knots to jobs on deck, and another shows how to coil a rope and hang it up.
 - **Made to share:** “Copy score & challenge your crew” after the COLREGS arena and the readiness check.
 
 ## Use it offline
@@ -38,7 +38,7 @@ the parts of the yacht, sail trim by the tell tales, the tack and gybe calls, th
    Regenerate the share image with `npm run og` after changing the brand.
 3. **Syllabus: `src/content/course.js`.** The guided modules (`MODULES`) and the optional `FURTHER` lessons are listed
    there by lesson id: drop, move or reorder them freely. Give a lesson `boats: [...]` to show it only for those boat types.
-4. **Copy and questions: `src/lessons/basics.jsx`, `m1.jsx` … `m6.jsx`, `physics.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
+4. **Copy and questions: `src/lessons/basics.jsx`, `m1.jsx` … `m6.jsx`, `physics.jsx`, `extra.jsx`, `capstone.jsx`.** Plain text inside each lesson; the
    readiness-check questions are the `QUIZ` list at the top of `capstone.jsx`.
 5. **Colours: `src/shared/tokens.js` and `src/index.css`.**
 

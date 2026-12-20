@@ -9,6 +9,7 @@ import capstone from '../lessons/capstone.jsx'
 import { lang1, lang3, lang4 } from '../lessons/basics.jsx'
 import { knotsIntro, knotLessons, knotsQuiz } from '../lessons/knots.jsx'
 import { onBoat } from '../boats.js'
+import { mooring, anchoring, coiling, safetyBrief, glossary } from '../lessons/extra.jsx'
 
 // The course is one guided path (four short modules and a check), then "Going further": optional
 // lessons that open once the check is done. Lessons keep their ids from earlier versions, so saved
@@ -34,14 +35,14 @@ MODULES.forEach((m, i) => { m.num = i + 1 })
 export const FINISH = { id: 'finish', num: '✓', title: 'Before you board', lessons: [capstone] }
 // Knots: a section of their own, open at any time. Bowline and the other must-know knots come first.
 export const KNOTS_SECTION = { id: 'knots', title: 'Knots', always: true,
-  goal: 'The knots you’ll tie on board: watch each one tied, tie it on screen, then practise with a real rope.',
-  lessons: [knotsIntro, ...knotLessons, knotsQuiz] }
+  goal: 'The knots you’ll tie on board: watch each one tied, tie it on screen, then practise with a real rope. Then coil a rope and stow it.',
+  lessons: [knotsIntro, ...knotLessons, knotsQuiz, coiling] }
 const LONG_TRIPS = ['ocean', 'cruiser', 'catamaran', 'ketch']
 export const FURTHER = {
   id: 'further', title: 'Going further', further: true,
   goal: 'Optional lessons, in any order, for the boat you picked.',
-  lessons: [L('2.2'), L('2.3'), L('3.3'), L('3.4'), L('5.1'), L('5.2'), L('6.3'), L('6.2', { boats: ['ocean'] }),
-    L('4.1', { boats: LONG_TRIPS }), L('4.2', { boats: LONG_TRIPS }), L('4.3', { boats: LONG_TRIPS })],
+  lessons: [safetyBrief, L('2.2'), L('2.3'), L('3.3'), L('3.4'), L('5.1'), L('5.2'), mooring, anchoring, L('6.3'), L('6.2', { boats: ['ocean'] }),
+    L('4.1', { boats: LONG_TRIPS }), L('4.2', { boats: LONG_TRIPS }), L('4.3', { boats: LONG_TRIPS }), glossary],
 }
 export const SECTIONS = [...MODULES, FINISH, KNOTS_SECTION, FURTHER]
 export const allLessons = () => SECTIONS.flatMap((m) => m.lessons).filter((l) => onBoat(l))
