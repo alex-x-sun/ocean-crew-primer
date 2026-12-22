@@ -118,9 +118,6 @@ body { -webkit-tap-highlight-color: transparent; }
 :root { --spacing: 4px; --tk: 1.125; }
 .stage svg, .explain svg { overflow: visible; }
 
-/* Hitstop: everything animating holds still for a few frames when an answer lands (see src/hitstop.js) */
-html.hs-freeze *, html.hs-freeze *::before, html.hs-freeze *::after { animation-play-state: paused !important; }
-
 /* Reduced motion: loops, shakes and drawn-in strokes rest; state is still shown by colour and labels */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

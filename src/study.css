@@ -256,3 +256,345 @@ html:has(.study), body:has(.study) { background: var(--s-paper, #f1ece1); }
   .stage .plate-switch-wrap .tour-side svg:not(.y3d) { max-height: calc(var(--stage-h, 520px) - 4.75rem); }
   .stage .plate-switch-wrap .tour-side .y3d-box { height: calc(var(--stage-h, 520px) - 7rem); }
 }
+
+/* ---- The 3D stage: one canvas under the step's own controls ---- */
+.w3d { position: relative; width: 100%; height: 100%; min-height: 320px; user-select: none; -webkit-user-select: none;
+  --w3d-ink: var(--s-ink, #1d1b18); --w3d-card: var(--s-card, #f5ecdf); --w3d-mono: var(--s-mono, "JetBrains Mono", ui-monospace, monospace); }
+.w3d-fill { position: absolute; inset: 0; }
+.w3d-view { position: absolute; inset: 0; overflow: hidden; }
+/* the picture has no frame: its edges dissolve into the page */
+.w3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 90%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 90%, transparent);
+  mask-composite: intersect; }
+.w3d-canvas:active { cursor: grabbing; }
+.w3d-ui { position: absolute; inset: 0; pointer-events: none; }
+.w3d-ui > * { pointer-events: auto; }
+.w3d-spots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* two fingers on the picture zoom the camera, never the page (tags and pins lie over the canvas, so the rule sits on the whole view) */
+.w3d-view { touch-action: pan-x pan-y; }
+.w3d-spot, .w3d-pin-body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.w3d-nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; }
+.w3d-nogl .w3d-panel { position: static; max-width: 26rem; }
+.w3d-nogl p { margin: .4rem 0 .7rem; }
+
+/* cards, pinned to a corner of the stage */
+.w3d-panel { position: absolute; background: color-mix(in srgb, var(--w3d-card) 94%, transparent); border: 1px solid var(--w3d-ink); padding: .7rem .85rem; font-size: .8125rem; line-height: 1.45;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--w3d-ink) 85%, transparent); max-width: min(21rem, calc(100% - 1.5rem)); display: flex; flex-direction: column; gap: .6rem; backdrop-filter: blur(3px); }
+.w3d-panel-title { font-family: var(--s-serif, Georgia, serif); font-weight: 650; font-size: 1.05rem; line-height: 1.2; }
+.w3d-at-br { right: .75rem; bottom: .75rem; } .w3d-at-bl { left: .75rem; bottom: .75rem; }
+.w3d-at-tr { right: .75rem; top: .75rem; } .w3d-at-tl { left: .75rem; top: .75rem; }
+.w3d-at-bc { left: 50%; bottom: .75rem; transform: translateX(-50%); } .w3d-at-tc { left: 50%; top: .75rem; transform: translateX(-50%); }
+.w3d-lbl { font-family: var(--w3d-mono); text-transform: uppercase; letter-spacing: .14em; font-size: .625rem; color: var(--color-muted, #6f6961); }
+
+/* slider */
+.w3d-slider { display: flex; flex-direction: column; gap: .3rem; min-width: 12.5rem; }
+.w3d-slider-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.w3d-slider-val { font-family: var(--w3d-mono); font-weight: 700; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.w3d-slider-ends { display: flex; justify-content: space-between; font-family: var(--w3d-mono); font-size: .5625rem; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted, #6f6961); }
+.w3d-slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 2rem; background: transparent; margin: 0; cursor: pointer; touch-action: pan-y; }
+.w3d-slider input::-webkit-slider-runnable-track { height: 6px; border: 1px solid var(--w3d-ink); background: linear-gradient(to right, var(--w3d-ink) var(--pct), #fbf6ee var(--pct)); }
+.w3d-slider input::-moz-range-track { height: 6px; border: 1px solid var(--w3d-ink); background: linear-gradient(to right, var(--w3d-ink) var(--pct), #fbf6ee var(--pct)); }
+.w3d-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 1.6rem; height: 1.6rem; margin-top: calc(-.8rem + 2px); border-radius: 50%; background: var(--color-pop, #cfe3b2); border: 1.5px solid var(--w3d-ink); box-shadow: 1.5px 2px 0 var(--w3d-ink); }
+.w3d-slider input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-pop, #cfe3b2); border: 1.5px solid var(--w3d-ink); box-shadow: 1.5px 2px 0 var(--w3d-ink); }
+.w3d-slider input:focus-visible { outline: 2px solid var(--w3d-ink); outline-offset: 2px; }
+
+/* buttons */
+.w3d-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.4rem; padding: 0 .95rem; border: 1px solid var(--w3d-ink); background: var(--w3d-card);
+  font-family: var(--w3d-mono); font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--w3d-ink); box-shadow: 1.5px 2px 0 var(--w3d-ink); transition: transform .08s, box-shadow .08s; }
+.w3d-btn:active:not(:disabled) { transform: translate(1px, 1.5px); box-shadow: .5px .5px 0 var(--w3d-ink); }
+.w3d-btn.on { background: var(--w3d-ink); color: var(--w3d-card); }
+.w3d-btn-pop { background: var(--color-pop, #cfe3b2); }
+.w3d-btn-alarm { background: var(--color-alert, #c8102e); color: #fff; }
+.w3d-btn:disabled { opacity: .4; box-shadow: none; }
+@media (hover: hover) { .w3d-btn:hover:not(:disabled):not(.on) { background: #fff; } }
+.w3d-seg-wrap { display: flex; flex-direction: column; gap: .3rem; }
+.w3d-seg { display: flex; border: 1px solid var(--w3d-ink); background: var(--w3d-card); }
+.w3d-seg button { flex: 1; min-height: 2.2rem; padding: 0 .7rem; font-family: var(--w3d-mono); font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.w3d-seg button + button { border-left: 1px solid var(--w3d-ink); }
+.w3d-seg button.on { background: var(--w3d-ink); color: var(--w3d-card); }
+
+/* a shouted call */
+.w3d-call { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .55rem 1.1rem .65rem; background: var(--w3d-ink); color: var(--w3d-card); max-width: calc(100% - 1.5rem);
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--w3d-ink) 35%, transparent); animation: w3d-call .28s cubic-bezier(.2,1.4,.4,1) both; }
+.w3d-call::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--w3d-ink); border-bottom: 0; }
+.w3d-call-who { font-family: var(--w3d-mono); font-size: .5625rem; letter-spacing: .18em; text-transform: uppercase; opacity: .7; }
+.w3d-call-text { font-family: var(--s-serif, Georgia, serif); font-size: 1.35rem; font-weight: 600; line-height: 1.15; text-align: center; }
+.w3d-call-reply { background: var(--color-pop, #cfe3b2); color: var(--w3d-ink); border: 1px solid var(--w3d-ink); }
+.w3d-call-reply::after { border-top-color: var(--color-pop, #cfe3b2); }
+.w3d-call-alarm { background: var(--color-alert, #c8102e); color: #fff; }
+.w3d-call-alarm::after { border-top-color: var(--color-alert, #c8102e); }
+@keyframes w3d-call { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
+
+.w3d-readout { display: flex; flex-direction: column; gap: .05rem; min-width: 4.2rem; }
+.w3d-readout-v { font-family: var(--s-serif, Georgia, serif); font-size: 1.55rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.w3d-readout-v small { font-family: var(--w3d-mono); font-size: .625rem; font-weight: 500; margin-left: .25rem; letter-spacing: .08em; }
+.w3d-tone-good .w3d-readout-v { color: var(--color-ok, #3f8f4e); } .w3d-tone-bad .w3d-readout-v { color: var(--color-alert, #c8102e); }
+.w3d-hint { position: absolute; display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .7rem; border: 1px solid var(--w3d-ink); background: color-mix(in srgb, var(--w3d-card) 92%, transparent);
+  font-family: var(--w3d-mono); font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; max-width: calc(100% - 1.5rem); overflow: hidden; text-overflow: ellipsis; }
+.w3d-hint-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-rust, #d0683a); animation: w3d-blink 1.4s ease-in-out infinite; flex: none; }
+@keyframes w3d-blink { 50% { opacity: .25; } }
+
+/* hotspots: a dot on the 3D point, its name beside it */
+.w3d-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+/* the button is the 44 px touch target, centred on the 3D point */
+.w3d-spot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: auto; will-change: transform; cursor: pointer; }
+.w3d-spot:disabled { pointer-events: none; cursor: default; }
+.w3d-dot { position: absolute; inset: 0; display: grid; place-items: center; }
+.w3d-dot::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--w3d-card); border: 2px solid var(--w3d-ink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--w3d-card) 70%, transparent); transition: transform .12s, background .12s; }
+.w3d-dot::after { content: ""; position: absolute; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--color-rust, #d0683a); opacity: 0; }
+.w3d-spot-pulse .w3d-dot::before { background: var(--color-rust, #d0683a); }
+.w3d-spot-pulse .w3d-dot::after { animation: w3d-ring 1.6s ease-out infinite; }
+.w3d-spot-done .w3d-dot::before { background: var(--color-pop, #cfe3b2); }
+.w3d-spot-on .w3d-dot::before { background: var(--w3d-ink); transform: scale(1.25); }
+.w3d-spot-ghost { opacity: .45; }
+@keyframes w3d-ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+.w3d-tag { position: absolute; left: calc(50% + 13px); top: 50%; transform: translateY(-50%); pointer-events: auto; display: flex; flex-direction: column; padding: .16rem .5rem .2rem; background: var(--w3d-card); border: 1px solid var(--w3d-ink); white-space: nowrap; text-align: left;
+  box-shadow: 1.5px 2px 0 color-mix(in srgb, var(--w3d-ink) 80%, transparent); }
+.w3d-tag-t { font-family: var(--w3d-mono); font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--w3d-ink); }
+.w3d-tag-s { font-size: .6875rem; color: var(--color-muted, #6f6961); white-space: normal; max-width: 13rem; line-height: 1.3; }
+.w3d-spot-on .w3d-tag { background: var(--w3d-ink); } .w3d-spot-on .w3d-tag-t { color: var(--w3d-card); } .w3d-spot-on .w3d-tag-s { color: color-mix(in srgb, var(--w3d-card) 75%, transparent); }
+.w3d-spot-done .w3d-tag { background: var(--color-pop, #cfe3b2); }
+.w3d-flip .w3d-tag, .w3d-side-l .w3d-tag { left: auto; right: calc(50% + 13px); }
+.w3d-side-t .w3d-tag { left: 50%; right: auto; top: calc(50% - 13px); transform: translate(-50%, -100%); }
+.w3d-side-b .w3d-tag { left: 50%; right: auto; top: calc(50% + 13px); transform: translate(-50%, 0); }
+.w3d-nodot .w3d-tag { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); }
+.w3d-spot:focus-visible .w3d-dot::before, .w3d-spot:focus-visible .w3d-tag { outline: 2.5px solid var(--w3d-ink); outline-offset: 2px; }
+@media (hover: hover) { .w3d-spot:not(:disabled):hover .w3d-dot::before { transform: scale(1.3); } .w3d-spot:not(:disabled):hover .w3d-tag { background: #fff; } }
+@media (hover: hover) { .w3d-spot.w3d-spot-on:not(:disabled):hover .w3d-tag { background: var(--w3d-ink); } }
+.w3d-pin-body { position: absolute; left: 10px; top: 0; transform: translateY(-50%); padding: .1rem .4rem; background: color-mix(in srgb, var(--w3d-card) 88%, transparent); border: 1px solid var(--w3d-ink); font-family: var(--w3d-mono); font-size: .625rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.w3d-pin.w3d-flip .w3d-pin-body, .w3d-pin.w3d-side-l .w3d-pin-body { left: auto; right: 10px; }
+.w3d-pin.w3d-side-t .w3d-pin-body { left: 0; top: -6px; transform: translate(-50%, -100%); }
+.w3d-pin.w3d-fxlabel .w3d-pin-body { left: 0; transform: translate(-50%, -50%); border: 0; background: color-mix(in srgb, var(--w3d-card) 80%, transparent); }
+.w3d-pin.w3d-fxlabel.w3d-side-t .w3d-pin-body { transform: translate(-50%, -100%); }
+
+/* in the lesson screen the 3D stage takes the whole figure area, and on wide screens the picture runs on
+   under the title column, the step strip and the page margin */
+.s-stage.s-stage-3d { overflow: hidden; padding: 0; }
+@media (min-width: 1024px) {
+  .s-stage.s-stage-3d { overflow: visible; }
+  .s-stage-3d .w3d-view { inset: -.5rem -22px -6.4rem -7rem; }
+  .s-side { position: relative; z-index: 2; }
+}
+@media (max-width: 1023.98px) {
+  .s-stage.s-stage-3d { padding: 0; height: 56svh; min-height: 330px; max-height: 620px; }
+  .w3d-panel { padding: .5rem .6rem; gap: .4rem; font-size: .75rem; max-width: min(15.5rem, calc(100% - 1rem)); }
+  .w3d-at-br { right: .4rem; bottom: .4rem; } .w3d-at-bl { left: .4rem; bottom: .4rem; } .w3d-at-tr { right: .4rem; top: .4rem; } .w3d-at-tl { left: .4rem; top: .4rem; }
+  .w3d-slider { min-width: 10rem; } .w3d-call-text { font-size: 1.1rem; } .w3d-readout-v { font-size: 1.25rem; }
+  .w3d-canvas { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 92%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 92%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .w3d-spot-pulse .w3d-dot::after, .w3d-hint-dot, .w3d-call { animation: none; } }
+
+/* ---- Scene bits: the collection tray and the name card (voyage/scenes/_kit.jsx, aboard.jsx) ---- */
+.w3d-tray { display: flex; align-items: center; gap: .6rem; font-family: var(--w3d-mono); font-size: .6875rem; letter-spacing: .06em; text-transform: uppercase; color: var(--w3d-ink); }
+.w3d-tray-dots { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 11rem; }
+.w3d-tray-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--w3d-ink); background: transparent; transition: background .3s, transform .3s; }
+.w3d-tray-dots i.on { background: var(--color-rust, #d0683a); transform: scale(1.1); }
+.w3d-name { max-width: 17rem; }
+.w3d-name-t { font-family: var(--font-serif, Georgia, serif); font-size: 1.125rem; font-weight: 700; line-height: 1.15; color: var(--w3d-ink); }
+.w3d-name-s { margin-top: .2rem; font-size: .8125rem; line-height: 1.4; color: var(--color-ink-2, #34302b); }
+.w3d-fade { animation: w3d-fadein .35s ease-out both; }
+@keyframes w3d-fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .w3d-name { max-width: 12.5rem; } .w3d-name-t { font-size: .9375rem; } .w3d-name-s { font-size: .75rem; } .w3d-tray-dots { max-width: 7rem; } }
+
+/* the helm control of the under-sail scenes (scenes/_sailing.jsx) */
+.w3d-wheel { display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+.w3d-wheel .w3d-lbl small { opacity: .55; margin-left: .35rem; text-transform: none; letter-spacing: 0; }
+.w3d-wheel-box { position: relative; width: 6.2rem; height: 6.2rem; color: var(--w3d-ink, #1d1b18); }
+.w3d-wheel-box svg { width: 100%; height: 100%; display: block; transition: transform .06s linear; }
+.w3d-wheel-box input { position: absolute; inset: -.3rem -1.6rem; width: calc(100% + 3.2rem); height: calc(100% + .6rem); opacity: 0; cursor: ew-resize; touch-action: none; margin: 0; }
+.w3d-wheel-box:has(input:focus-visible) { outline: 2.5px solid var(--color-ink, #1d1b18); outline-offset: 4px; border-radius: 50%; }
+.w3d-wheel-ends { display: flex; justify-content: space-between; gap: 1rem; font-size: .625rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+.w3d-note { font-size: .8125rem; line-height: 1.35; max-width: 17rem; }
+.w3d-row { display: flex; gap: .6rem; align-items: flex-end; flex-wrap: wrap; }
+.w3d-dots { display: flex; gap: .3rem; align-items: center; }
+.w3d-dots i { width: .55rem; height: .55rem; border-radius: 50%; border: 1.5px solid var(--color-ink, #1d1b18); }
+.w3d-dots i.on { background: var(--color-pop, #cfe3b2); }
+.w3d-bigtag { font-weight: 800; letter-spacing: .08em; font-size: .75rem; text-transform: uppercase; background: var(--color-ink, #1d1b18); color: #fbf6ee; padding: .15rem .5rem; border-radius: 4px; white-space: nowrap; }
+.w3d-bigtag.alt { background: #fbf6ee; color: var(--color-ink, #1d1b18); border: 1.5px solid var(--color-ink, #1d1b18); }
+@media (max-width: 1023.98px) { .w3d-wheel-box { width: 4.6rem; height: 4.6rem; } .w3d-note { font-size: .72rem; max-width: 13rem; } }
+.w3d-side-tag { display: inline-flex; flex-direction: column; line-height: 1.15; padding: .05rem .1rem; border-left: 4px solid var(--c, var(--w3d-ink)); padding-left: .4rem; }
+.w3d-side-tag b { font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; color: var(--c, var(--w3d-ink)); }
+.w3d-side-tag i { font-style: normal; font-size: .5625rem; letter-spacing: .06em; text-transform: none; color: var(--color-muted, #6f6961); }
+.w3d-side-tag-wind b { color: #1f63a0; } .w3d-side-tag-wind { border-left-color: #1f63a0; }
+.w3d-tag-s { width: max-content; }
+
+/* ---- 3D stage: while the world and the boat arrive, a quiet line on the paper; then the picture fades in ---- */
+.w3d-wait .w3d-canvas { opacity: 0; }
+.w3d-ready .w3d-canvas { opacity: 1; transition: opacity .7s ease; }
+.w3d-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .6rem;
+  font-family: var(--font-sans); font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); white-space: nowrap; }
+.w3d-loading-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-ink); animation: w3d-wait 1.1s ease-in-out infinite; }
+@keyframes w3d-wait { 0%, 100% { opacity: .2; transform: scale(.8) } 50% { opacity: .9; transform: scale(1.15) } }
+@media (prefers-reduced-motion: reduce) { .w3d-ready .w3d-canvas { transition: none } .w3d-loading-dot { animation: none } }
+.w3d-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.w3d-chips:empty { display: none; }
+.w3d-chips span { font-family: var(--w3d-mono); font-size: .5625rem; letter-spacing: .06em; text-transform: uppercase; padding: .1rem .35rem; border: 1px solid var(--w3d-ink); }
+.w3d-chips .ok { background: var(--color-rust, #d0683a); color: #fff; border-color: var(--color-rust, #d0683a); }
+.w3d-chips .no { color: var(--color-muted, #6f6961); border-color: var(--color-muted, #6f6961); text-decoration: line-through; }
+/* a tag whose point is behind the boat steps back */
+.w3d-spot, .w3d-pin { transition: opacity .25s ease; }
+.w3d-occluded { opacity: .38; }
+.w3d-occluded:hover, .w3d-occluded:focus-visible { opacity: 1; }
+@media (max-width: 640px) { .w3d-hint { white-space: normal; line-height: 1.35; width: max-content; } }
+
+/* polish: phone fixes. The hint may run to two lines instead of being cut off; in short landscape the stage
+   takes most of the screen height so the boat is not a thin strip between the title and Back/Next. */
+@media (max-width: 640px) {
+  .w3d-hint { white-space: normal; text-overflow: clip; line-height: 1.35; font-size: .625rem; letter-spacing: .06em; align-items: flex-start; }
+  .w3d-hint .w3d-hint-dot { margin-top: .22rem; }
+  .w3d-hint.w3d-at-tc, .w3d-hint.w3d-at-bc { width: max-content; }
+}
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 520px) {
+  .s-stage.s-stage-3d { height: 86svh; min-height: 250px; }
+  .w3d-panel { max-width: min(14rem, 42%); }
+  .s-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .8rem; padding-top: .25rem; }
+  .s-title .s-kicker, .s-title .s-meta { display: none; }
+  .study .s-title h1.s-h1 { font-size: 1.3rem !important; margin: 0; }
+  .s-title .s-steptitle { font-size: 1rem; margin: 0; }
+}
+/* Explorer scenes seen from far off: the points are small and quiet until the learner comes closer */
+.w3d-far .w3d-spot-pulse .w3d-dot::before { width: 8px; height: 8px; border-width: 1.5px; }
+.w3d-far .w3d-spot-pulse .w3d-dot::after { animation: none; }
+.w3d-far .w3d-spot-done .w3d-dot::before { width: 8px; height: 8px; border-width: 1.5px; }
+
+/* ============================================================
+   3D steps on small screens (the "phone" layout system).
+   Portrait phones: the picture is a box of its own; the scene's panels leave it and stack underneath, full width;
+   the hint is one slim line on the picture's top edge; shouted calls stay over the picture.
+   Short landscape phones: picture on the left, panels in a column on the right.
+   Scenes need no changes: every <Panel> (and anything carrying a w3d-at-* class) is re-flowed here.
+   ============================================================ */
+@media (max-width: 699.98px) and (orientation: portrait), (max-width: 699.98px) and (min-height: 520.02px), (max-width: 1023.98px) and (orientation: landscape) and (max-height: 520px) {
+  .s-stage.s-stage-3d { height: auto; min-height: 0; max-height: none; overflow: visible; padding: 0; }
+  .s-stage-3d .w3d { height: auto; min-height: 0; display: flex; flex-direction: column; -webkit-touch-callout: none; }
+  .s-stage-3d .w3d-view { position: relative; inset: auto; flex: none; }
+  .s-stage-3d .w3d-ui { position: static; display: flex; flex-direction: column; gap: .4rem; padding: .35rem 10px 0; min-width: 0; }
+  .s-stage-3d .w3d-ui:not(:has(> .w3d-panel, > [class*="w3d-at-"]:not(.w3d-hint):not(.w3d-call))) { padding: 0; }
+  /* panels: out of the picture, into the page */
+  .s-stage-3d .w3d-ui > .w3d-panel, .s-stage-3d .w3d-ui > [class*="w3d-at-"]:not(.w3d-hint):not(.w3d-call) {
+    position: static !important; inset: auto !important; transform: none !important; translate: none; width: auto; max-width: none !important; margin: 0; }
+  .s-stage-3d .w3d-ui > .w3d-panel { padding: .5rem .65rem; gap: .4rem; font-size: .8125rem; line-height: 1.4; backdrop-filter: none; background: var(--w3d-card);
+    box-shadow: 1.5px 2px 0 color-mix(in srgb, var(--w3d-ink) 70%, transparent); }
+  .s-stage-3d .w3d-panel [style*="max-width"] { max-width: none !important; }
+  .s-stage-3d .w3d-panel [style*="min-height"] { min-height: 0 !important; }
+  .s-stage-3d .w3d-panel p { margin-top: .15rem !important; }
+  .s-stage-3d .w3d-note { font-size: .8125rem; line-height: 1.35; max-width: none; display: block; overflow: visible; -webkit-line-clamp: none; }
+  .s-stage-3d .w3d-name { max-width: none; }
+  .s-stage-3d .w3d-tray-dots { max-width: none; }
+  /* controls a thumb can use */
+  .s-stage-3d .w3d-slider { min-width: 0; width: 100%; gap: .1rem; }
+  .s-stage-3d .w3d-slider input { height: 2.75rem; touch-action: pan-y; }
+  .s-stage-3d .w3d-slider input::-webkit-slider-thumb { width: 1.9rem; height: 1.9rem; margin-top: calc(-.95rem + 2px); }
+  .s-stage-3d .w3d-slider input::-moz-range-thumb { width: 1.8rem; height: 1.8rem; }
+  .s-stage-3d .w3d-slider-ends { display: flex; margin-top: -.35rem; }
+  .s-stage-3d .w3d-btn { min-height: 2.75rem; padding: 0 .9rem; font-size: .6875rem; }
+  .s-stage-3d .w3d-seg { width: 100%; }
+  .s-stage-3d .w3d-seg button { min-height: 2.75rem; padding: 0 .35rem; font-size: .625rem; letter-spacing: .06em; white-space: normal; line-height: 1.15; }
+  .s-stage-3d .w3d-wheel-box { width: 5.4rem; height: 5.4rem; }
+  .s-stage-3d .w3d-wheel-ends { display: flex; }
+  .s-stage-3d .w3d-readout-v { font-size: 1.3rem; }
+  .s-stage-3d .w3d-readout { min-width: 3.6rem; }
+  .s-stage-3d .w3d-row { gap: .5rem .7rem; }
+  .s-stage-3d .w3d-sail svg.w3d-heelgauge { width: 4.2rem; height: auto; }
+  /* the hint: one slim line on the top edge of the picture */
+  .s-stage-3d .w3d-hint { position: absolute; top: .3rem !important; bottom: auto !important; left: .4rem !important; right: .4rem !important; transform: none !important; width: auto !important; max-width: none;
+    display: flex; white-space: normal; text-overflow: clip; overflow: visible; padding: .22rem .5rem; font-size: .5938rem; letter-spacing: .05em; line-height: 1.3; align-items: flex-start; z-index: 3;
+    background: color-mix(in srgb, var(--w3d-card) 86%, transparent); }
+  .s-stage-3d .w3d-hint .w3d-hint-dot { margin-top: .2rem; width: .4rem; height: .4rem; }
+  .s-stage-3d .w3d-call { top: 2.7rem !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; z-index: 3; padding: .4rem .8rem .5rem; width: max-content; max-width: calc(100% - 1.2rem); }
+  .s-stage-3d .w3d-call-text { font-size: 1.05rem; }
+  /* tags: smaller, narrower */
+  .s-stage-3d .w3d-tag { padding: .1rem .35rem .14rem; }
+  .s-stage-3d .w3d-tag-t { font-size: .5938rem; letter-spacing: .06em; }
+  .s-stage-3d .w3d-tag-s { font-size: .625rem; max-width: 9.5rem; }
+  .s-stage-3d .w3d-pin-body { font-size: .5938rem; }
+  .s-stage-3d .w3d-bigtag { font-size: .625rem; padding: .1rem .35rem; }
+  /* the page round it */
+  .s-frame:has(.s-stage-3d) { gap: .4rem; }
+  .s-frame:has(.s-stage-3d) .s-head { padding: 8px 10px 0; }
+  .s-frame:has(.s-stage-3d) .s-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding: .15rem 12px 0; }
+  .s-frame:has(.s-stage-3d) .s-kicker { width: 100%; font-size: .5625rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .study .s-frame:has(.s-stage-3d) h1.s-h1 { font-size: 1.3rem !important; line-height: 1.1; margin: .1rem 0 0; }
+  .s-frame:has(.s-stage-3d) .s-steptitle { font-size: .875rem; line-height: 1.2; margin: 0; color: var(--color-muted); }
+  .s-frame:has(.s-stage-3d) .s-meta { display: none; }
+  .s-frame:has(.s-stage-3d) .s-title > div:has(.boat-prompt) { width: 100%; margin-top: .3rem; }
+  .s-frame:has(.s-stage-3d) .s-foot { gap: .5rem; margin-top: .35rem; }
+  .s-frame:has(.s-stage-3d) .s-ctl { padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .s-frame:has(.s-stage-3d) .s-next-m { display: none; }
+  .study:has(.s-stage-3d) { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+}
+/* portrait: the picture is about half the screen, more when the scene has nothing to put under it */
+@media (max-width: 699.98px) and (orientation: portrait), (max-width: 699.98px) and (min-height: 520.02px) {
+  .s-stage-3d .w3d-view { height: clamp(300px, 43svh, 560px); }
+  .s-stage-3d .w3d:not(:has(.w3d-ui > .w3d-panel, .w3d-ui > [class*="w3d-at-"]:not(.w3d-hint):not(.w3d-call))) .w3d-view { height: clamp(300px, 58svh, 640px); }
+  .s-stage-3d .w3d-wait .w3d-view, .s-stage-3d .w3d.w3d-wait .w3d-view { height: clamp(300px, 46svh, 560px); }
+  .w3d-canvas { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 94%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 4%, #000 94%, transparent); }
+  /* the scene's own elements become rows of the stage: the hint above the picture, the panels below it */
+  .s-stage-3d .w3d-ui { display: contents; }
+  .s-stage-3d .w3d-view { order: 0; }
+  .s-stage-3d .w3d-ui > * { order: 1; }
+  .s-stage-3d .w3d-ui > .w3d-panel, .s-stage-3d .w3d-ui > [class*="w3d-at-"]:not(.w3d-hint):not(.w3d-call) { margin: .4rem 10px 0; }
+  .s-stage-3d .w3d-ui > .w3d-hint { order: -1; position: static !important; margin: 0 10px .1rem; border-width: 0 0 0 2px; border-color: var(--color-rust, #d0683a); background: none; padding: .1rem .5rem; min-height: 1.75rem; align-items: center; color: var(--w3d-ink); }
+  .s-stage-3d .w3d-ui > .w3d-hint .w3d-hint-dot { display: none; }
+  .s-stage-3d .w3d-call { top: 2.6rem !important; }
+}
+/* short landscape: picture left, panels right, everything in one screen */
+@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 520px) {
+  .s-stage-3d .w3d { flex-direction: row; align-items: stretch; height: calc(100svh - 8.6rem); min-height: 220px; }
+  .s-stage-3d .w3d-view { flex: 1 1 60%; height: auto; min-width: 0; }
+  .s-stage-3d .w3d-ui { flex: 0 0 40%; max-width: 21rem; overflow-y: auto; padding: 0 8px 0 6px; overscroll-behavior: contain; }
+  .s-stage-3d .w3d-ui:not(:has(> .w3d-panel, > [class*="w3d-at-"]:not(.w3d-hint):not(.w3d-call))) { flex: 0 0 0; }
+  .s-stage-3d .w3d-hint { right: auto !important; max-width: 56%; }
+  .s-stage-3d .w3d-call { left: 30% !important; }
+  .s-stage-3d .w3d-btn, .s-stage-3d .w3d-seg button { min-height: 2.4rem; }
+  .s-stage-3d .w3d-slider input { height: 2.3rem; }
+  .s-stage-3d .w3d-wheel-box { width: 4.4rem; height: 4.4rem; }
+  .s-frame:has(.s-stage-3d) .s-kicker { display: none; }
+  .s-frame:has(.s-stage-3d) .s-strip-wrap { display: none; }
+  .s-frame:has(.s-stage-3d) .s-foot { margin: 0; }
+  .s-frame:has(.s-stage-3d) .s-ctl { padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  .s-frame:has(.s-stage-3d) .s-ctl .s-btn { height: 2.3rem; }
+  .study:has(.s-stage-3d) { padding-bottom: 3.6rem; }
+}
+/* tablets in portrait keep the desktop idea (panels on the picture), with a taller picture */
+@media (min-width: 700px) and (max-width: 1023.98px) and (min-height: 520.02px) {
+  .s-stage.s-stage-3d { height: 62svh; max-height: 780px; }
+  .w3d-panel { max-width: min(19rem, 46%); font-size: .8125rem; }
+}
+/* tags kept clear of each other and of the picture's edge (spots.js sets --tx / --ty; a crowded-out tag folds to its dot) */
+.w3d-tag, .w3d-pin-body { translate: var(--tx, 0px) var(--ty, 0px); }
+.w3d-tag-fold .w3d-tag { opacity: 0; pointer-events: none; }
+.w3d-tag-fold:hover .w3d-tag, .w3d-tag-fold:focus-visible .w3d-tag { opacity: 1; z-index: 4; }
+.w3d-tag { transition: opacity .18s ease; }
+.w3d-spot-on { z-index: 3; }
+
+/* at night the picture is dark against the paper: its edges need a much longer dissolve than by day */
+.w3d-night .w3d-canvas { -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 76%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 20%, #000 82%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 76%, transparent); }
+@media (max-width: 699.98px) {
+  .w3d-night .w3d-canvas { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent); -webkit-mask-composite: source-over; mask-composite: add; }
+}
+
+/* A step's job is done: the Next button stirs once (nothing is scored, nothing is locked). */
+.s-btn-ready { animation: s-ready 1.1s ease-out 1; box-shadow: 0 0 0 0 rgba(47,138,67,0); }
+.s-btn-ready::after { content: ''; display: inline-block; width: .45em; height: .45em; margin-left: .6em; border-radius: 50%; background: #7fd08f; vertical-align: .08em; }
+@keyframes s-ready { 0% { box-shadow: 0 0 0 0 rgba(47,138,67,.55); transform: translateY(0); } 30% { transform: translateY(-3px); } 60% { transform: translateY(0); } 100% { box-shadow: 0 0 0 14px rgba(47,138,67,0); } }
+.s-thumb.done .s-tick { animation: s-tickin .35s ease-out 1; }
+@keyframes s-tickin { from { opacity: 0; transform: scale(2); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .s-btn-ready, .s-thumb.done .s-tick { animation: none; } }
+/* a step's own controls arrive softly over the picture (opacity only: their own transforms place them) */
+.w3d-ui > * { animation: w3d-uiin .45s ease-out .12s both; }
+@keyframes w3d-uiin { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .w3d-ui > * { animation: none; } }
+
+/* crossing into the next lesson: a slip of paper that says so, then goes */
+.s-crossed { position: absolute; left: 50%; top: 7.4rem; z-index: 40; transform: translateX(-50%); display: flex; align-items: baseline; gap: .6rem; white-space: nowrap; max-width: calc(100% - 1.5rem);
+  padding: .45rem .9rem; background: var(--s-card, #fbf8f0); border: 1px solid var(--s-ink, #1d1b18); box-shadow: 3px 4px 0 var(--s-ink, #1d1b18);
+  font-size: .8125rem; color: var(--s-ink, #1d1b18); pointer-events: none; animation: s-crossed 4.2s ease both; }
+.s-crossed-tick { color: var(--color-ok, #2f8a43); font-weight: 800; }
+.s-crossed-next { font-family: var(--w3d-mono, ui-monospace, monospace); font-size: .625rem; letter-spacing: .1em; text-transform: uppercase; opacity: .75; overflow: hidden; text-overflow: ellipsis; }
+@keyframes s-crossed { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+@media (max-width: 1023.98px) { .s-crossed { left: .75rem; right: .75rem; top: 2.6rem; max-width: none; transform: none; flex-wrap: wrap; gap: .1rem .5rem; white-space: normal; animation-name: s-crossed-m; } }
+@keyframes s-crossed-m { 0% { opacity: 0; transform: translateY(-8px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .s-crossed { animation: none; } }

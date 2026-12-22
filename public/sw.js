@@ -1,6 +1,7 @@
 // Offline support. At build time vite.config.js replaces the two placeholders below with the
-// list of every file in dist/ and a content hash, so the whole app (lessons, fonts, diagrams)
-// is saved on the first visit and opens later with no signal at all.
+// list of the app's files and a content hash, so the app (lessons, fonts, drawings, the 3D code)
+// is saved on the first visit and opens later with no signal at all. The 3D boat models
+// (models/*.glb) are not in that list: each is saved the first time it is shown (see `fetch`).
 const VERSION = '__SW_VERSION__'
 const PRECACHE = self.__PRECACHE__ || []
 const CACHE = `crew-primer-${VERSION}`
@@ -38,7 +39,8 @@ self.addEventListener('fetch', (e) => {
     })())
     return
   }
-  // Static files are content-hashed: cache first, then network (and keep a copy).
+  // Static files: cache first, then network, and keep a copy. This is also how a boat model is saved
+  // the first time it is used. A new build has a new cache name, so nothing stale survives an update.
   e.respondWith((async () => {
     const c = await caches.open(CACHE)
     const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true })

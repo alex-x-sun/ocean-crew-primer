@@ -1,0 +1,445 @@
+{
+ "id": "keelboat",
+ "loa": 6.86,
+ "hullLength": 6.86,
+ "lwl": 6.52,
+ "beam": 2.44,
+ "draft": 1.15,
+ "freeboard": 0.67,
+ "mastHeight": 9.3,
+ "I": 7.2,
+ "J": 2.35,
+ "P": 7.5,
+ "E": 2.7,
+ "deckY": 0.704,
+ "mastBaseY": 0.922,
+ "cockpitSoleY": 0.2,
+ "displacement": 0.8,
+ "triangles": 37401,
+ "compressed": true,
+ "parts": [
+  "backstay",
+  "boom",
+  "car_p",
+  "car_s",
+  "cleat_bow_p",
+  "cleat_bow_s",
+  "cleat_stern_p",
+  "cleat_stern_s",
+  "companionway",
+  "deck",
+  "forestay",
+  "hull",
+  "keel",
+  "lifebuoy",
+  "light_masthead",
+  "light_port",
+  "light_stbd",
+  "light_steaming",
+  "light_stern",
+  "mainsheet_block",
+  "mast",
+  "organisers",
+  "outboard",
+  "rudder",
+  "shrouds",
+  "spreaders",
+  "tiller",
+  "toerail",
+  "track_p",
+  "track_s",
+  "traveller",
+  "traveller_car",
+  "vang",
+  "winch_handle",
+  "winch_primary_p",
+  "winch_primary_s"
+ ],
+ "anchors": {
+  "a_cleat_bow_p": [
+   -0.136,
+   0.896,
+   -2.93
+  ],
+  "a_cleat_bow_s": [
+   0.136,
+   0.896,
+   -2.93
+  ],
+  "a_cleat_stern_p": [
+   -0.775,
+   0.698,
+   3.18
+  ],
+  "a_cleat_stern_s": [
+   0.775,
+   0.698,
+   3.18
+  ],
+  "a_winch_primary_p": [
+   -0.9,
+   0.79,
+   1.0
+  ],
+  "a_winch_primary_s": [
+   0.9,
+   0.79,
+   1.0
+  ],
+  "a_car_p": [
+   -0.85,
+   0.79,
+   -0.6
+  ],
+  "a_car_s": [
+   0.85,
+   0.79,
+   -0.6
+  ],
+  "a_mainsheet_deck": [
+   0.0,
+   0.723,
+   1.9
+  ],
+  "a_helm": [
+   0.5,
+   0.2,
+   2.4
+  ],
+  "a_eye_helm": [
+   0.5,
+   1.35,
+   2.4
+  ],
+  "a_throttle": [
+   0.0,
+   0.62,
+   3.63
+  ],
+  "a_lifebuoy": [
+   0.5,
+   0.75,
+   0.25
+  ],
+  "a_winch_handle": [
+   -0.74,
+   0.72,
+   0.55
+  ],
+  "a_light_port": [
+   -0.06,
+   0.93,
+   -3.31
+  ],
+  "a_light_stbd": [
+   0.06,
+   0.93,
+   -3.31
+  ],
+  "a_light_stern": [
+   0.2,
+   0.7,
+   3.38
+  ],
+  "a_light_steaming": [
+   0.0,
+   4.805,
+   -1.045
+  ],
+  "a_light_masthead": [
+   0.0,
+   9.38,
+   -0.95
+  ],
+  "a_masthead": [
+   0.0,
+   9.3,
+   -0.95
+  ],
+  "a_mast_base": [
+   0.0,
+   0.922,
+   -0.95
+  ],
+  "a_forestay_top": [
+   0.0,
+   7.9,
+   -1.005
+  ],
+  "a_forestay_bot": [
+   0.0,
+   0.931,
+   -3.3
+  ],
+  "a_jib_tack": [
+   0.0,
+   1.051,
+   -3.28
+  ],
+  "a_jib_head": [
+   0.0,
+   7.482,
+   -1.143
+  ],
+  "a_main_tack": [
+   0.0,
+   1.63,
+   -0.755
+  ],
+  "a_main_head": [
+   0.0,
+   9.1,
+   -0.835
+  ],
+  "a_boom_end": [
+   0.0,
+   1.55,
+   1.885
+  ],
+  "a_main_clew": [
+   0.0,
+   1.63,
+   1.735
+  ],
+  "a_mainsheet_boom": [
+   0.0,
+   1.48,
+   1.7
+  ],
+  "a_vang_boom": [
+   0.0,
+   1.5,
+   -0.015
+  ],
+  "a_vang_mast": [
+   0.0,
+   1.072,
+   -0.835
+  ],
+  "a_halyard_exit": [
+   0.0,
+   1.042,
+   -0.875
+  ],
+  "a_companionway": [
+   0.0,
+   0.2,
+   0.55
+  ],
+  "a_foredeck": [
+   0.0,
+   0.817,
+   -2.478
+  ],
+  "a_mastfoot_p": [
+   -0.55,
+   0.781,
+   -0.85
+  ],
+  "a_sidedeck_p": [
+   -0.828,
+   0.693,
+   -0.375
+  ],
+  "a_seat_p1": [
+   -0.573,
+   0.5,
+   0.95
+  ],
+  "a_seat_p2": [
+   -0.573,
+   0.5,
+   1.9
+  ],
+  "a_fender_p1": [
+   -1.136,
+   0.659,
+   1.415
+  ],
+  "a_fender_p2": [
+   -0.973,
+   0.737,
+   -1.015
+  ],
+  "a_spreader_p": [
+   -0.6,
+   4.64,
+   -0.77
+  ],
+  "a_shroud_p": [
+   -0.971,
+   0.748,
+   -0.7
+  ],
+  "a_mastfoot_s": [
+   0.55,
+   0.781,
+   -0.85
+  ],
+  "a_sidedeck_s": [
+   0.828,
+   0.693,
+   -0.375
+  ],
+  "a_seat_s1": [
+   0.573,
+   0.5,
+   0.95
+  ],
+  "a_seat_s2": [
+   0.573,
+   0.5,
+   1.9
+  ],
+  "a_fender_s1": [
+   1.136,
+   0.659,
+   1.415
+  ],
+  "a_fender_s2": [
+   0.973,
+   0.737,
+   -1.015
+  ],
+  "a_spreader_s": [
+   0.6,
+   4.64,
+   -0.77
+  ],
+  "a_shroud_s": [
+   0.971,
+   0.748,
+   -0.7
+  ],
+  "a_bow": [
+   0.0,
+   0.88,
+   -3.43
+  ],
+  "a_stern": [
+   0.0,
+   0.62,
+   3.43
+  ],
+  "a_backstay_bot": [
+   0.0,
+   0.669,
+   3.35
+  ],
+  "a_anchor": [
+   0.0,
+   0.85,
+   -3.73
+  ],
+  "a_chain_exit": [
+   0.0,
+   0.93,
+   -3.75
+  ],
+  "a_furler": [
+   0.0,
+   0.891,
+   -3.3
+  ],
+  "a_mob_button": [
+   0.25,
+   0.7,
+   0.22
+  ],
+  "a_snakepit": [
+   0.0,
+   0.2,
+   0.25
+  ],
+  "a_platform": [
+   0.0,
+   0.35,
+   3.48
+  ],
+  "a_liferaft": [
+   0.0,
+   0.62,
+   2.93
+  ],
+  "a_dring_1": [
+   -0.3,
+   0.23,
+   0.55
+  ],
+  "a_dring_2": [
+   0.3,
+   0.23,
+   0.55
+  ],
+  "a_winch_halyard_p": [
+   -0.25,
+   1.022,
+   -0.65
+  ],
+  "a_clutch_p": [
+   -0.25,
+   0.972,
+   -0.45
+  ],
+  "a_jackstay_p0": [
+   -0.828,
+   0.693,
+   0.55
+  ],
+  "a_jackstay_p1": [
+   -0.25,
+   0.817,
+   -2.478
+  ],
+  "a_fender_p3": [
+   -0.973,
+   0.737,
+   -1.015
+  ],
+  "a_fender_p4": [
+   -0.973,
+   0.737,
+   -1.015
+  ],
+  "a_cleat_mid_p": [
+   -1.093,
+   0.716,
+   -0.0
+  ],
+  "a_winch_halyard_s": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "a_clutch_s": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "a_jackstay_s0": [
+   0.828,
+   0.693,
+   0.55
+  ],
+  "a_jackstay_s1": [
+   0.25,
+   0.817,
+   -2.478
+  ],
+  "a_fender_s3": [
+   0.973,
+   0.737,
+   -1.015
+  ],
+  "a_fender_s4": [
+   0.973,
+   0.737,
+   -1.015
+  ],
+  "a_cleat_mid_s": [
+   1.093,
+   0.716,
+   -0.0
+  ]
+ }
+}

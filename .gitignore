@@ -6,3 +6,4 @@ dist-single
 .vercel
 fuzz-report
 .fuzz-build
+__pycache__

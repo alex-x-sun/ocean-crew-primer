@@ -1,9 +1,8 @@
 // Boat types: the learner picks the kind of boat they will sail, and the 3D boat, the part names and
 // the drills follow that choice. This file extends brand.js: the edition's own wording (BRAND) is
-// used for the ocean yacht, which stays the default for everyone who has not picked a boat.
+// used for the ocean yacht. The default boat is the cruising yacht (see MODELS below).
 //
-// Each profile lists the deck parts it has (`parts`, by DeckMap id; anything else is simply not drawn
-// and never asked for), the names that differ from the ocean yacht (`label` / `def`) and the words used
+// Each profile lists the deck parts it has (`parts`; lessons ask with `has('tiller')`) and the words used
 // in lessons (`t`). Lesson code reads them with `bt('key')` for the boat chosen right now.
 import { useSyncExternalStore } from 'react'
 import { BRAND as B } from './brand.js'
@@ -21,27 +20,10 @@ export const BOATS = {
     desc: 'Cutter rig: Yankee and staysail, running backstays, twin wheels and coffee grinders.',
     winch: true,
     parts: [...ALL, 'innerforestay', 'runner', 'bowsprit', 'staysail', 'grinder', 'snakepit'],
-    label: {},
-    def: {},
     t: {
-      yacht: B.yacht,
       boat: B.boat,
-      boats: B.boats,
-      specs: B.text.boatSpecs,
-      zones: 'bow · foredeck · mast & snake pit · cockpit · stern',
       headsail: 'Yankee', headsails: 'Yankee & staysail', headsailSheet: 'Yankee sheet',
       mast: `95 ft tall on a ${B.boat}. The boat itself is 70 ft long.`,
-      stern: 'The back. Helms, life raft and the danbuoy live back here.',
-      primary: 'One of 11 winches on board. These two trim the headsail sheets.',
-      halyards: 'At the foot of the mast. A closed clutch (jammer) holds a loaded line on its own.',
-      winchesFor: `On a ${B.boat} we use winches for almost everything.`,
-      tonnes: '34-tonne yacht',
-      clipHint: 'the orange dashed lines and the ringed fittings by the companionway & helms.',
-      forestay: 'The new sail is hanked on here, tack first, below the old one.',
-      bowlineQ: B.text.bowlineQ,
-      mobHalyards: 'Yankee/staysail halyards',
-      hardwareTitle: 'Heavy-Load Hardware: Winches, Jammers, Grinder & Cleats',
-      zoneTitle: B.text.zoneTitle,
     },
   },
   cruiser: {
@@ -52,48 +34,10 @@ export const BOATS = {
     desc: 'Sloop rig: one furling genoa, a single backstay, one big wheel, a sprayhood and a swim platform.',
     furl: true, winch: true,
     parts: [...ALL, 'helm', 'sprayhood', 'furler', 'anchor', 'swimplatform'],
-    label: { yankee: 'Genoa', mainhatch: 'Forehatch', cars: 'Genoa Cars', helm: 'Wheel', halyardwinch: 'Coachroof Winches & Clutches' },
-    def: {
-      mast: 'About 55 ft of aluminium spar on a masthead rig: the forestay goes to the very top.',
-      forestay: 'Wire from the masthead to the bow. The genoa rolls up around it on the furler.',
-      yankee: 'Big overlapping headsail. Reefed or put away by rolling it round the forestay.',
-      primary: 'The biggest winches, on the cockpit coamings: they trim the genoa sheets.',
-      halyardwinch: 'Halyards and reefing lines run aft along the coachroof to these, so nobody goes to the mast.',
-      mainhatch: 'Hatch over the forecabin. Shut it before you sail.',
-      cars: 'Moveable sheet leads on the side deck: forward for more power, aft to flatten.',
-      liferaft: 'A 6- or 8-person raft in a canister on the stern, with its painter tied to the boat.',
-      helm: 'One large wheel on a pedestal, with the compass on top.',
-      sprayhood: 'Folding canvas hood over the companionway: it keeps spray out of the cabin.',
-      furler: 'Drum at the foot of the forestay. Pull the furling line and the genoa rolls up.',
-      anchor: 'Anchor stowed on the bow roller, ready to let go.',
-      swimplatform: 'Fold-down step at the transom, with a boarding ladder. Also the way back aboard from the water.',
-    },
-    extra: [
-      { id: 'helm', label: 'Wheel', pass: 3, hit: [180, 712, 13] },
-      { id: 'sprayhood', label: 'Sprayhood', pass: 1, hit: [180, 490, 12] },
-      { id: 'swimplatform', label: 'Swim Platform', pass: 1, hit: [180, 820, 12] },
-      { id: 'furler', label: 'Furler', pass: 2, hit: [180, 84, 10] },
-      { id: 'anchor', label: 'Anchor', pass: 3, hit: [180, 52, 10] },
-    ],
     t: {
-      yacht: 'Cruising Yacht',
       boat: '40 ft cruising yacht',
-      boats: 'Cruising yachts',
-      specs: 'A typical 40 ft cruiser: a 55 ft mast, 4 to 6 winches, one big wheel, a sprayhood and 6 to 8 berths.',
-      zones: 'bow · foredeck · mast & coachroof · cockpit · stern',
       headsail: 'genoa', headsails: 'genoa', headsailSheet: 'Genoa sheet',
       mast: 'About 55 ft tall on a 40 ft cruiser, with the forestay going right to the top.',
-      stern: 'The back. Wheel, swim platform, lifebuoy and danbuoy live back here.',
-      primary: 'The two big winches on the coamings. They trim the genoa sheets.',
-      halyards: 'On the coachroof by the sprayhood: halyards are led aft, and a closed clutch holds a loaded line on its own.',
-      winchesFor: 'On a cruising yacht the winches take the big loads: genoa sheets, halyards and reefing lines.',
-      tonnes: '9-tonne yacht',
-      clipHint: 'the orange dashed lines and the ringed fittings by the companionway & wheel.',
-      forestay: 'The genoa rolls up around it. Pull the furling line to roll it in, ease it to let the sail out.',
-      bowlineQ: 'Which knot secures the genoa sheets to the clew?',
-      mobHalyards: 'roll away the genoa, ease the main halyard',
-      hardwareTitle: 'Loaded Hardware: Winches, Jammers & Cleats',
-      zoneTitle: B.text.zoneTitle,
     },
   },
   keelboat: {
@@ -105,45 +49,10 @@ export const BOATS = {
     small: true, winch: true,
     parts: ['bow', 'foredeck', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'companionway', 'mast', 'boom', 'spreaders', 'shrouds',
       'forestay', 'backstay', 'mainsail', 'yankee', 'primary', 'traveller', 'vang', 'mainsheet', 'cars', 'lifebuoy', 'tiller', 'outboard'],
-    label: { yankee: 'Jib', primary: 'Jib Winch', cars: 'Jib Cars', companionway: 'Cuddy Hatch', lifebuoy: 'Lifebuoy' },
-    def: {
-      bow: 'The front end of the boat.',
-      stern: 'The back end of the boat, with the rudder hung on the transom.',
-      cockpit: 'Open cockpit where the whole crew sits, steers and trims.',
-      companionway: 'Small hatch into the cuddy: sails, lifejackets and the paddle live below.',
-      mast: 'About 30 ft of spar. The forestay joins it below the top: a fractional rig.',
-      forestay: 'Wire from high on the mast to the bow: the jib hanks on here.',
-      backstay: 'Wire from the masthead to the stern. Pull it on to bend the mast and flatten the main in a breeze.',
-      yankee: 'Small headsail on the forestay, sheeted to the side deck.',
-      primary: 'Small winches on the cockpit coamings for the jib sheets.',
-      cars: 'Sheet leads on the side deck: move them to change the jib’s shape.',
-      lifebuoy: 'Throw it to a casualty immediately.',
-      tiller: 'Long wooden arm on the rudder. Push it away from you and the bow turns towards you.',
-      outboard: 'Small engine on a bracket on the transom, for getting in and out of harbour.',
-    },
-    extra: [
-      { id: 'tiller', label: 'Tiller', pass: 3, hit: [180, 700, 12] },
-      { id: 'outboard', label: 'Outboard', pass: 3, hit: [118, 812, 11] },
-    ],
     t: {
-      yacht: 'Keelboat',
       boat: '22 ft keelboat',
-      boats: 'Keelboats',
-      specs: 'A typical 22 ft keelboat: a 30 ft mast, two small jib winches, a tiller, an open cockpit and 3 to 5 crew.',
-      zones: 'bow · foredeck · mast · cockpit · stern',
       headsail: 'jib', headsails: 'jib', headsailSheet: 'Jib sheet',
       mast: 'About 30 ft tall on a 22 ft keelboat. The forestay joins it below the top.',
-      stern: 'The back. The rudder hangs on the transom and the tiller comes forward into the cockpit.',
-      primary: 'Small winches on the coamings. They trim the jib sheets.',
-      halyards: 'Halyards are made fast on cleats at the mast foot.',
-      winchesFor: 'Even on a small keelboat the jib sheets go round a winch once the wind builds.',
-      tonnes: '1.5-tonne boat',
-      clipHint: '',
-      forestay: 'The jib hanks on here.',
-      bowlineQ: 'Which knot secures the jib sheets to the clew?',
-      mobHalyards: 'jib halyard',
-      hardwareTitle: 'Winches, Jammers & Cleats',
-      zoneTitle: 'Staying Aboard: High Side, Boom & Hand Holds',
     },
   },
   dinghy: {
@@ -155,55 +64,10 @@ export const BOATS = {
     small: true, winch: false,
     parts: ['bow', 'foredeck', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'mast', 'boom', 'spreaders', 'shrouds', 'forestay',
       'mainsail', 'yankee', 'vang', 'mainsheet', 'cars', 'tiller', 'tillerext', 'rudder', 'centreboard', 'toestraps', 'camcleat'],
-    label: { yankee: 'Jib', vang: 'Kicker (Vang)', cars: 'Jib Fairleads', foredeck: 'Foredeck', cockpit: 'Cockpit' },
-    def: {
-      bow: 'The front end of the boat.',
-      stern: 'The back end, where the rudder hangs on the transom.',
-      foredeck: 'Short deck over the bow. Don’t stand on it: the boat is small and tips easily.',
-      cockpit: 'The open inside of the boat where you sit, steer and trim. Keep your weight in the middle when you step in.',
-      topsides: 'The sides of the hull above the waterline. You sit on the side deck above them to hike out.',
-      mast: 'About 20 ft of light alloy, held up by two shrouds and the forestay.',
-      forestay: 'Wire from high on the mast to the bow: the jib’s luff sits just behind it.',
-      shrouds: 'Two wires from the mast to the sides. Hold one as you step aboard.',
-      yankee: 'Small headsail in front of the mast. The crew trims it.',
-      mainsail: 'The big sail on the mast and boom. The helm usually trims it.',
-      vang: 'Rope purchase pulling the boom down, so the mainsail doesn’t twist open off the wind.',
-      mainsheet: 'Rope that pulls the boom in. Hold it in your front hand; your back hand steers.',
-      cars: 'Small blocks the jib sheets run through on their way to the cam cleats.',
-      tiller: 'The steering arm. Push it away from you and the bow turns towards you.',
-      tillerext: 'Hinged stick on the end of the tiller, so you can steer while sitting out on the side.',
-      rudder: 'Kick-up blade on the transom. It swings up if you hit the bottom; lock it down before you sail.',
-      centreboard: 'Blade that pivots down through a slot in the hull. It stops the boat sliding sideways, and you stand on it to right a capsize.',
-      toestraps: 'Straps along the floor. Hook your feet under them and lean out to keep the boat flat: hiking out.',
-      camcleat: 'Toothed cleats that grip the jib sheets. Pull the sheet up and out to release it.',
-    },
-    extra: [
-      { id: 'tiller', label: 'Tiller', pass: 3, hit: [180, 700, 12] },
-      { id: 'tillerext', label: 'Tiller Extension', pass: 3, hit: [150, 610, 10] },
-      { id: 'rudder', label: 'Rudder', pass: 2, hit: [180, 812, 11] },
-      { id: 'centreboard', label: 'Centreboard', pass: 2, hit: [180, 420, 12] },
-      { id: 'toestraps', label: 'Toe Straps', pass: 3, hit: [150, 620, 11] },
-      { id: 'camcleat', label: 'Cam Cleats', pass: 3, hit: [100, 470, 10] },
-    ],
     t: {
-      yacht: 'Dinghy',
       boat: '14 ft dinghy',
-      boats: 'Dinghies',
-      specs: 'A typical 14 ft training dinghy: a 20 ft mast, main and jib, a centreboard, a kick-up rudder and room for two or three.',
-      zones: 'bow · foredeck · mast · cockpit · stern',
       headsail: 'jib', headsails: 'jib', headsailSheet: 'Jib sheet',
       mast: 'About 20 ft tall on a 14 ft dinghy. Two shrouds and the forestay hold it up.',
-      stern: 'The back. The rudder hangs on the transom and the tiller comes forward over the floor.',
-      primary: '',
-      halyards: 'Halyards are tied off on cleats on the mast. You hoist the sails before launching.',
-      winchesFor: 'A dinghy has no winches: you pull the sheets by hand and hold them in cam cleats.',
-      tonnes: 'boat pulling on its mooring line',
-      clipHint: '',
-      forestay: 'The jib’s luff sits just behind it; on many dinghies the jib rolls up round its own luff.',
-      bowlineQ: 'Which knot ties the jib sheets to the clew?',
-      mobHalyards: 'jib sheet',
-      hardwareTitle: 'Ropes, Cam Cleats & Cleats',
-      zoneTitle: 'Staying Aboard: Hiking Out, the Boom & Capsize',
     },
   },
   catamaran: {
@@ -216,61 +80,10 @@ export const BOATS = {
     parts: ['bow', 'cockpit', 'stern', 'port', 'starboard', 'topsides', 'companionway', 'mast', 'boom', 'spreaders', 'shrouds', 'forestay',
       'mainsail', 'yankee', 'primary', 'traveller', 'mainsheet', 'cars', 'pulpit', 'pushpit', 'liferaft', 'lifebuoy', 'danbuoy', 'epirb',
       'jackstays', 'guardwire', 'stanchions', 'helm', 'trampoline', 'bridle', 'hardtop', 'davits', 'furler', 'anchor'],
-    label: { yankee: 'Jib', cars: 'Jib Cars', companionway: 'Saloon Door', primary: 'Helm-Station Winches', pushpit: 'Stern Rails', helm: 'Helm Station' },
-    def: {
-      bow: 'The front of each hull. Between the two bows is the trampoline.',
-      stern: 'The back of the hulls: steps down to the water on each side, and the tender hanging in its davits between them.',
-      cockpit: 'Big aft cockpit under the hardtop, on one level with the saloon.',
-      topsides: 'The sides of the two hulls. The inner sides face each other under the bridgedeck.',
-      companionway: 'Sliding door from the cockpit into the saloon. The cabins are down in the hulls.',
-      mast: 'About 60 ft of spar stepped on the front of the saloon roof. No backstay: the main’s big roach would hit it.',
-      forestay: 'Wire from high on the mast to the front crossbeam. The jib rolls up around it on the furler.',
-      shrouds: 'Wires from the mast out to the hulls. The wide base means the rig needs no backstay.',
-      yankee: 'Furling jib in front of the mast. Its sheets run over the saloon roof and back to the helm station.',
-      mainsail: 'Big fully battened main with a square top: the catamaran’s main engine under sail.',
-      primary: 'Electric winches at the helm station for the halyards, sheets and reefing lines.',
-      traveller: 'Track on the hardtop that moves the mainsheet from side to side.',
-      mainsheet: 'Runs from the boom down to the traveller on the hardtop. Ease it first in a gust: a catamaran doesn’t heel to spill wind.',
-      cars: 'Sheet leads on short tracks on the saloon roof: forward for more power, aft to flatten the jib.',
-      pushpit: 'Rails round the back of each hull.',
-      jackstays: 'Webbing along the side decks of both hulls, bow to stern: clip on here.',
-      liferaft: 'Raft in a canister under the cockpit seat, ready to deploy from the stern.',
-      helm: 'Wheel on the bulkhead at the back of the saloon, raised so you can see over the roof, with the engine controls beside it.',
-      trampoline: 'Netting stretched between the two bows. You can walk on it, but it is no place to stand in waves.',
-      bridle: 'Two lines from the bows meeting at the anchor chain. They spread the anchor load over both hulls.',
-      hardtop: 'Solid roof over the cockpit: shade, and the base for the mainsheet traveller.',
-      davits: 'Two arms at the stern that lift the tender out of the water.',
-      furler: 'Drum at the foot of the forestay: pull the furling line and the jib rolls away.',
-      anchor: 'Anchor on the front crossbeam. Its chain is held by the bridle once it is down.',
-    },
-    extra: [
-      { id: 'helm', label: 'Helm Station', pass: 3, hit: [236, 576, 12] },
-      { id: 'trampoline', label: 'Trampoline', pass: 1, hit: [180, 220, 14] },
-      { id: 'bridle', label: 'Bridle', pass: 3, hit: [180, 70, 10] },
-      { id: 'hardtop', label: 'Hardtop', pass: 1, hit: [180, 640, 14] },
-      { id: 'davits', label: 'Davits & Tender', pass: 4, hit: [180, 805, 12] },
-      { id: 'furler', label: 'Furler', pass: 2, hit: [180, 142, 10] },
-      { id: 'anchor', label: 'Anchor', pass: 3, hit: [180, 132, 10] },
-    ],
     t: {
-      yacht: 'Catamaran',
       boat: '40 ft catamaran',
-      boats: 'Catamarans',
-      specs: 'A typical 40 ft cruising catamaran: two hulls 22 ft apart, a 60 ft mast, two engines, 4 cabins and a saloon on deck level. She sails flat: no heel to warn you of too much wind.',
-      zones: 'bows & trampoline · mast · saloon · cockpit · sterns',
       headsail: 'jib', headsails: 'jib', headsailSheet: 'Jib sheet',
       mast: 'About 60 ft tall on a 40 ft catamaran, stepped on the front of the saloon roof.',
-      stern: 'The back of both hulls, with steps down to the water and the tender in its davits.',
-      primary: 'Winches at the helm station: halyards, the mainsheet and reefing lines all come back here.',
-      halyards: 'Halyards and reefing lines run back to clutches and winches at the helm station, so nobody goes to the mast.',
-      winchesFor: 'On a cruising catamaran the halyards, the mainsheet and the reefing lines all go to the winches at the helm station.',
-      tonnes: '10-tonne catamaran',
-      clipHint: 'the orange dashed lines along both hulls and the ringed fittings at the helm station.',
-      forestay: 'The jib rolls up around it. Pull the furling line to roll it in, ease it to let the sail out.',
-      bowlineQ: 'Which knot ties a line to the clew of a sail or to a ring?',
-      mobHalyards: 'roll away the jib, drop the main',
-      hardwareTitle: 'Loaded Hardware: Winches, Clutches & Cleats',
-      zoneTitle: 'Staying on the Boat: Hand Holds, the Boom & Clipping On',
     },
   },
   ketch: {
@@ -281,70 +94,31 @@ export const BOATS = {
     desc: 'Two masts: a mainmast and a smaller mizzen in front of the wheel. A furling genoa, a centre cockpit and a long keel.',
     furl: true, winch: true,
     parts: [...ALL, 'helm', 'sprayhood', 'furler', 'anchor', 'mizzen', 'mizzensail', 'mizzenboom'],
-    label: { yankee: 'Genoa', mainhatch: 'Forehatch', cars: 'Genoa Cars', helm: 'Wheel', halyardwinch: 'Mast Winches & Cleats', backstay: 'Triatic & Mizzen Backstay', cockpit: 'Centre Cockpit' },
-    def: {
-      mast: 'The mainmast, the taller one: about 58 ft. The mizzen behind it is the second mast.',
-      forestay: 'Wire from the masthead to the bow. The genoa rolls up around it on the furler.',
-      backstay: 'A ketch has no backstay to the stern on the mainmast: the triatic stay runs from the mainmast head to the mizzen head, and the mizzen has its own backstay to the stern.',
-      yankee: 'Big overlapping headsail. Reefed or put away by rolling it round the forestay.',
-      primary: 'Genoa winches on the cockpit coamings.',
-      halyardwinch: 'Halyards and reefing lines are worked at the foot of the mainmast.',
-      mainhatch: 'Hatch over the forecabin. Shut it before you sail.',
-      cars: 'Moveable sheet leads on the side deck: forward for more power, aft to flatten.',
-      cockpit: 'Cockpit in the middle of the boat, between the saloon and the aft cabin: dry, and close to the motion’s centre.',
-      helm: 'Wheel on a pedestal at the aft end of the centre cockpit.',
-      sprayhood: 'Folding canvas hood over the companionway: it keeps spray out of the cabin.',
-      furler: 'Drum at the foot of the forestay. Pull the furling line and the genoa rolls up.',
-      anchor: 'Anchor on the bow roller, ready to let go.',
-      mizzen: 'The shorter, aft mast, stepped in front of the rudder post: that is what makes her a ketch rather than a yawl.',
-      mizzensail: 'Small sail on the mizzen. In a blow a ketch can sail under genoa and mizzen alone, with the main down.',
-      mizzenboom: 'The mizzen’s boom. It sweeps over the aft deck: watch your head there too.',
-    },
-    extra: [
-      { id: 'helm', label: 'Wheel', pass: 3, hit: [180, 600, 13] },
-      { id: 'sprayhood', label: 'Sprayhood', pass: 1, hit: [180, 470, 12] },
-      { id: 'furler', label: 'Furler', pass: 2, hit: [180, 84, 10] },
-      { id: 'anchor', label: 'Anchor', pass: 3, hit: [180, 52, 10] },
-      { id: 'mizzen', label: 'Mizzen Mast', pass: 2, hit: [180, 670, 12] },
-      { id: 'mizzensail', label: 'Mizzen Sail', pass: 2, hit: [200, 730, 11] },
-      { id: 'mizzenboom', label: 'Mizzen Boom', pass: 2, hit: [192, 760, 10] },
-    ],
     t: {
-      yacht: 'Ketch',
       boat: '45 ft ketch',
-      boats: 'Ketches',
-      specs: 'A typical 45 ft ketch: a 58 ft mainmast and a 40 ft mizzen, a furling genoa, a centre cockpit, a long keel and about 15 tonnes.',
-      zones: 'bow · foredeck · mainmast · centre cockpit · aft deck & mizzen',
       headsail: 'genoa', headsails: 'genoa', headsailSheet: 'Genoa sheet',
       mast: 'The mainmast: about 58 ft tall on a 45 ft ketch. The mizzen aft is about 40 ft.',
-      stern: 'The back. The aft deck sits over the aft cabin, with the mizzen mast and the lifebuoy.',
-      primary: 'The two big winches on the cockpit coamings. They trim the genoa sheets.',
-      halyards: 'At the foot of the mainmast: halyard winches and cleats.',
-      winchesFor: 'On a ketch the winches take the big loads: genoa sheets, halyards and reefing lines.',
-      tonnes: '15-tonne ketch',
-      clipHint: 'the orange dashed lines and the ringed fittings by the companionway & wheel.',
-      forestay: 'The genoa rolls up around it. Pull the furling line to roll it in, ease it to let the sail out.',
-      bowlineQ: 'Which knot secures the genoa sheets to the clew?',
-      mobHalyards: 'roll away the genoa, drop the main',
-      hardwareTitle: 'Loaded Hardware: Winches, Jammers & Cleats',
-      zoneTitle: B.text.zoneTitle,
     },
   },
 }
-export const BOAT_IDS = Object.keys(BOATS)
-export const DEFAULT_BOAT = 'ocean'
+// Boats that have a 3D model in public/models/ (built by tools/blender). Only these are offered in
+// the picker; the other profiles above are kept so a boat comes back as soon as its model exists.
+export const MODELS = ['cruiser', 'ocean', 'keelboat']
+export const BOAT_IDS = MODELS
+// The handbook and the lessons are written around a cruising yacht, so that is the boat you get first.
+export const DEFAULT_BOAT = 'cruiser'
 
 // ---------- the chosen boat, saved next to the progress (its own key, so "Reset" keeps it) ----------
 const KEY = `${B.storageKey}:boat`
 const read = () => { try { return localStorage.getItem(KEY) } catch { return null } }
 let saved = typeof localStorage !== 'undefined' ? read() : null
-let current = BOATS[saved] ? saved : DEFAULT_BOAT
+let current = MODELS.includes(saved) ? saved : DEFAULT_BOAT
 const subs = new Set()
 export const getBoat = () => current
 /** Has this browser ever picked a boat? (Before that the home page offers the choice.) */
-export const boatChosen = () => !!BOATS[saved]
+export const boatChosen = () => MODELS.includes(saved)
 export function setBoat(id) {
-  if (!BOATS[id]) return
+  if (!MODELS.includes(id)) return
   current = id; saved = id
   try { localStorage.setItem(KEY, id) } catch { /* private mode */ }
   subs.forEach((f) => f())

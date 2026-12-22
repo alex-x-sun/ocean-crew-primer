@@ -1,35 +1,30 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SECTIONS, allLessons, coreLessons, sectionLessons, findLesson } from './content/course.js'
-import { STAGE } from './content/stage.jsx'
 import { useProgress } from './progress.js'
 import { cx } from './components/ui.jsx'
-import Tour from './components/Tour.jsx'
 import { FigureOrPlate, platesFor } from './components/Plate.jsx'
 import { setTextScale } from './textScale.js'
 import { BRAND as B } from './brand.js'
-import { getBoat, has, onBoat, useBoat } from './boats.js'
+import { getBoat, onBoat, useBoat } from './boats.js'
 import { BoatSwitch } from './components/BoatPicker.jsx'
 import { BOATS, BOAT_IDS, DEFAULT_BOAT, boatChosen, setBoat } from './boats.js'
+// The 3D bench (#/lab) is a development tool: it is not in the production bundle.
+const Lab = import.meta.env.DEV ? lazy(() => import('./world/lab/index.jsx')) : null
+import Stage3D from './world/Stage3D.jsx'
+import SoundToggle from './components/SoundToggle.jsx'
 
 // One study screen, laid out like an annotated plate: the lesson's big title top-left, the figure large in
 // the centre with its notes placed on it, the step's note card lower left, thumbnails of the lesson's steps
 // along the bottom and Back / Next bottom right. The course outline is a drawer. Changing lesson or step swaps content in place.
-// Normal build: hash routes (#/l/1.1/2). Single-file preview build: in-memory routes,
-// because hosted previews only allow plain #names.
-const USE_HASH = !import.meta.env.VITE_SINGLE
-let route = USE_HASH && typeof location !== 'undefined' ? location.hash.replace(/^#\/?/, '') : ''
-const listeners = new Set()
-export const go = (path) => {
-  if (USE_HASH) { location.hash = '/' + path; return }
-  route = path; listeners.forEach((f) => f(route))
-}
+// Hash routes: #/l/<lesson>/<step>.
+let route = typeof location !== 'undefined' ? location.hash.replace(/^#\/?/, '') : ''
+export const go = (path) => { location.hash = '/' + path }
 function useRoute() {
   const [r, setR] = useState(route)
   useEffect(() => {
-    listeners.add(setR)
     const f = () => { route = location.hash.replace(/^#\/?/, ''); setR(route) }
-    if (USE_HASH) window.addEventListener('hashchange', f)
-    return () => { listeners.delete(setR); window.removeEventListener('hashchange', f) }
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
   }, [])
   return r
 }
@@ -37,35 +32,51 @@ export function Link({ to, className, children }) {
   return <a href={'#/' + to} className={className} onClick={(e) => { e.preventDefault(); go(to) }}>{children}</a>
 }
 
-const isDone = (p, l) => (l.id === 'capstone' ? !!p.capstone : !!p.lessons[l.id])
-// Going further opens once the guided course is finished (the readiness check, or every core lesson).
-const furtherOpen = (p) => !!p.capstone || coreLessons().every((l) => isDone(p, l))
+// A lesson is done once its last step has been opened. Nothing is locked and nothing is graded.
+const isDone = (p, l) => !!p.lessons[l.id]
 const modLabel = (m) => (typeof m.num === 'number' ? `${pad2(m.num)}. ${m.title}` : m.title)
 
 // Lesson content may depend on the boat type: a value can be a function of the boat, and a step or a
 // walkthrough stop can be limited to some boats ({ boats: [...] }); stops about a part the boat lacks are dropped.
 const forBoat = (v) => (typeof v === 'function' ? v(getBoat()) : v)
-// The lesson's steps for the chosen boat, each merged with its single-screen layout data.
+// The lesson's steps for the chosen boat.
 function stepsOf(lesson) {
-  return lesson.steps.map((st, i) => ({ ...st, ...((STAGE[lesson.id] || [])[i] || {}) })).filter((x) => onBoat(x))
-    .map((x) => ({ ...x, title: forBoat(x.title) }))
+  return lesson.steps.filter((x) => onBoat(x)).map((x) => ({ ...x, title: forBoat(x.title) }))
 }
-// Merge a lesson step with its single-screen layout data.
+// One step, with its texts resolved for the chosen boat. `say` (or `body`) is the note card;
+// a wide body (cards, lists) can go in the centre instead with bodyIn: 'centre'.
 function stepView(lesson, i) {
   const s0 = stepsOf(lesson)[i]
-  const tour = s0.tour && s0.tour.filter((t) => onBoat(t) && (!t.part || has(t.part))).map((t) => ({ ...t, t: forBoat(t.t), term: forBoat(t.term) }))
-  const s = { ...s0, body: forBoat(s0.body), say: forBoat(s0.say), tour: tour && tour.length ? tour : undefined }
-  // A figure with a walkthrough keeps the whole stage; its long text goes back to the right panel.
-  const bodyCentre = s.bodyIn === 'centre' && !s.tour
+  const s = { ...s0, body: forBoat(s0.body), say: forBoat(s0.say) }
+  const bodyCentre = s.bodyIn === 'centre'
   return { ...s, right: bodyCentre ? s.say : (s.body || s.say), centreBody: bodyCentre ? s.body : null }
 }
 
-const MOD_COLOR = { lang: '#e8834d', physics: '#d4a017', safety: '#c0392b', moves: '#7c63d0', finish: '#8c9a3c', knots: '#b8602f', further: '#2f86ce' }
+const MOD_COLOR = { alongside: '#e8834d', undersail: '#2f86ce', trouble: '#c0392b', home: '#8c9a3c', knots: '#b8602f', more: '#7c63d0' }
 const NAUT = import.meta.env.VITE_THEME === 'nautical'
+
+// One step going wrong must not take the book with it: the step shows a short note, the rest stays usable.
+class SceneGuard extends Component {
+  state = { err: null }
+  static getDerivedStateFromError(err) { return { err } }
+  componentDidCatch(err) { console.error(err) }
+  render() {
+    if (!this.state.err) return this.props.children
+    return (
+      <div className="w3d-nogl">
+        <div className="w3d-panel">
+          <b>This step did not load.</b>
+          <p>Reload the page to try again. The other steps are not affected.</p>
+          <button type="button" className="w3d-btn on" onClick={() => location.reload()}>Reload</button>
+        </div>
+      </div>
+    )
+  }
+}
 // International code flags (nautical theme only), chosen so none looks like a national flag.
 // O "Oscar" = man overboard; P "Blue Peter" = about to sail.
-const MOD_FLAG = { lang: 'A', physics: 'K', safety: 'O', moves: 'L', finish: 'P', knots: 'W', further: 'F' }
-const KIND_FLAG = { intuition: 'I', interact: 'G', check: 'Z' }
+const MOD_FLAG = { alongside: 'P', undersail: 'K', trouble: 'O', home: 'A', knots: 'W', more: 'F' }
+const KIND_FLAG = { look: 'I', do: 'G' }
 function Flag({ code }) {
   const Y = '#f2c230', B = '#1f4e8c', R = '#c8102e', W = '#fbf8f0', K = '#0f2236'
   const g = {
@@ -98,9 +109,8 @@ function Outline({ current, onPick, onClose }) {
   const p = useProgress()
   const core = coreLessons()
   const done = core.filter((l) => isDone(p, l)).length
-  const open2 = furtherOpen(p)
   const curMod = findLesson(current)?.module.id
-  const [open, setOpen] = useState({ [curMod]: true, knots: true })
+  const [open, setOpen] = useState({ [curMod]: true })
   useEffect(() => { setOpen((o) => ({ ...o, [curMod]: true })) }, [curMod])
   const [sure, setSure] = useState(false)
   return (
@@ -114,12 +124,6 @@ function Outline({ current, onPick, onClose }) {
       <div className="flex-1 overflow-y-auto px-2 pb-2">
         {SECTIONS.map((m) => {
           const ls = sectionLessons(m)
-          if (m.further && !open2 && curMod !== m.id) return (
-            <div key={m.id} className="mt-2 mx-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[0.75rem] text-muted leading-snug">
-              <div className="flex items-center gap-2 font-bold text-ink/70">{NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color="#c6bbac" />}{m.title} · {ls.length} lessons</div>
-              <div className="mt-1">Opens after the readiness check. Take the course above in order first.</div>
-            </div>
-          )
           const isOpen = !!open[m.id]
           const fin = ls.filter((l) => isDone(p, l)).length
           return (
@@ -127,7 +131,7 @@ function Outline({ current, onPick, onClose }) {
               <button onClick={() => setOpen((o) => ({ ...o, [m.id]: !isOpen }))} className="w-full flex items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-white/60">
                 <span className={cx('text-[0.625rem] text-muted transition-transform w-3', isOpen && 'rotate-90')}>▶</span>
                 {NAUT ? <Flag code={MOD_FLAG[m.id]} /> : <Folder color={MOD_COLOR[m.id]} />}
-                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{modLabel(m)}{m.always && <span className="ml-1.5 align-middle rounded-full border border-ink/40 px-1.5 py-[1px] text-[0.5625rem] font-extrabold uppercase tracking-wider text-ink/70">open anytime</span>}</span>
+                <span className="flex-1 text-[0.8125rem] font-bold leading-snug">{modLabel(m)}</span>
                 <span className="text-[0.6875rem] text-muted">{fin}/{ls.length}</span>
               </button>
               {isOpen && (
@@ -172,7 +176,7 @@ function Outline({ current, onPick, onClose }) {
 // One small tile per step (its kind drawn as a code flag / colour chip), the number underneath.
 function KindGlyph({ kind }) {
   if (NAUT) return <Flag code={KIND_FLAG[kind] || 'I'} />
-  const [, bg, ink] = KIND_PILL[kind] || KIND_PILL.intuition
+  const [, bg, ink] = KIND_PILL[kind] || KIND_PILL.look
   return <span className="w-[19px] h-[13px] rounded-[2px] border-[1.5px]" style={{ background: bg, borderColor: ink }} />
 }
 function StepStrip({ lesson, step, done, onStep }) {
@@ -186,8 +190,8 @@ function StepStrip({ lesson, step, done, onStep }) {
             className={cx('s-thumb group flex flex-col items-center gap-1.5', on && 'on', done[i] && 'done')}>
             <span className="s-tile">
               <KindGlyph kind={st.kind} />
-              <span className="s-tile-kind lbl">{(KIND_PILL[st.kind] || KIND_PILL.intuition)[0]}</span>
-              {done[i] && !on && <span className="s-tick" aria-hidden="true">✓</span>}
+              <span className="s-tile-kind lbl">{(KIND_PILL[st.kind] || KIND_PILL.look)[0]}</span>
+              {done[i] && <span className="s-tick" aria-hidden="true">✓</span>}
             </span>
             <span className="s-num lbl">{pad2(i + 1)}</span>
           </button>
@@ -197,7 +201,8 @@ function StepStrip({ lesson, step, done, onStep }) {
   )
 }
 
-const KIND_PILL = { intuition: ['IDEA', '#d6e5f6', '#1f63a0'], interact: ['TRY IT', '#fcdcbd', '#b8602f'], check: ['CHECK', '#e8efd9', '#2f8a43'] }
+// Two kinds of step: something to look at, something to do.
+const KIND_PILL = { look: ['LOOK', '#d6e5f6', '#1f63a0'], do: ['DO', '#fcdcbd', '#b8602f'] }
 
 // ---------------- The single screen ----------------
 const FS_KEY = `${B.storageKey}:fs`
@@ -237,6 +242,7 @@ function Screen({ lessonId, step }) {
   // The course outline is a drawer on every screen size: the stage keeps the whole width.
   const [nav, setNavP] = useState(false)
   const centre = useRef(), railRef = useRef()
+  const rung = useRef('') // the step whose "done" has already been marked (a scene may say it more than once)
   // The figure is sized to the canvas: on wide screens the whole lesson is one screen, and the canvas
   // between the header and the step strip is what the figure gets (anything taller scrolls inside it).
   useLayoutEffect(() => {
@@ -260,7 +266,18 @@ function Screen({ lessonId, step }) {
 
   const toStep = (i) => go(`l/${lessonId}/${i + 1}`)
   const pick = (id) => { setNavP(false); go(`l/${id}/1`) }
-  const fwd = () => (step < n - 1 ? toStep(step + 1) : next && pick(next.id))
+  // Crossing from one lesson into the next: a line that says what is behind you and what comes now. No marks given.
+  const [crossed, setCrossed] = useState(null)
+  const fwd = () => {
+    if (step < n - 1) return toStep(step + 1)
+    if (!next) return
+    const nm = findLesson(next.id)?.module
+    setCrossed({ key: next.id, from: lesson.title, chapter: nm && mod && nm !== mod ? mod.title : null, to: nm && mod && nm !== mod ? nm.title : next.title })
+    pick(next.id)
+  }
+  useEffect(() => { if (!crossed) return; const t = setTimeout(() => setCrossed(null), 4200); return () => clearTimeout(t) }, [crossed])
+  // the picture's pinned tags belong to the step that put them there: they go with it, before the next scene's code arrives
+  useEffect(() => () => { try { window.__world?.spots?.reset?.() } catch { /* the world may not be up yet */ } }, [lessonId, step])
   const back = () => (step > 0 ? toStep(step - 1) : prev && go(`l/${prev.id}/${stepsOf(prev).length}`))
 
   // Diagrams drawn small (phones, narrow panels) get their labels boosted so they stay readable.
@@ -278,12 +295,18 @@ function Screen({ lessonId, step }) {
     return () => { ro.disconnect(); clearTimeout(t) }
   })
   useEffect(() => { setDone({}) }, [lessonId])
-  useEffect(() => { centre.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [lessonId, step])
-  // A lesson counts as done once its last step's activity is finished (or, if that step is reading only, once it's reached).
+  // 3D steps load their scene file on demand; ask for this one and the next now, so Next does not wait.
   useEffect(() => {
-    if (!lesson || lessonId === 'capstone' || step !== n - 1 || p.lessons[lessonId]) return
-    if (!steps[n - 1].render || done[n - 1]) p.completeLesson(lessonId)
-  }, [lessonId, step, done])
+    steps[step]?.scene?.preload?.()
+    const nx = steps[step + 1] || (next && stepsOf(next)[0])
+    const t = setTimeout(() => nx?.scene?.preload?.(), 1500)
+    return () => clearTimeout(t)
+  }, [lessonId, step])
+  useEffect(() => { centre.current?.scrollTo(0, 0); window.scrollTo(0, 0) }, [lessonId, step])
+  // A lesson counts as done once its last step has been opened.
+  useEffect(() => {
+    if (lesson && step === n - 1 && !p.lessons[lessonId]) p.completeLesson(lessonId)
+  }, [lessonId, step])
   useEffect(() => {
     const k = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
@@ -297,8 +320,16 @@ function Screen({ lessonId, step }) {
 
   if (!lesson) return <div className="p-6">Lesson not found. <Link className="underline" to="">Start again</Link></div>
   const s = stepView(lesson, step)
-  const [kindLabel] = KIND_PILL[s.kind] || KIND_PILL.intuition
-  const markDone = () => setDone((d) => ({ ...d, [step]: true }))
+  const [kindLabel] = KIND_PILL[s.kind] || KIND_PILL.look
+  // A scene says when its job has been done. Nothing is scored: the step's tile gets its tick, the Next button
+  // stirs once, and (sound on) there is a soft two-note chime on steps where there was something to do.
+  const markDone = () => {
+    const k = lessonId + '/' + step
+    if (rung.current === k) return
+    rung.current = k
+    if (s.kind === 'do') { try { window.__world?.audio?.play?.('chime') } catch { /* no sound is fine */ } }
+    setDone((d) => ({ ...d, [step]: true }))
+  }
   const nextLabel = step < n - 1 ? `Next: ${steps[step + 1].title}` : next ? `Next lesson: ${next.title}` : null
   const core = coreLessons() // same count as the outline
   const doneCount = core.filter((l) => isDone(p, l)).length
@@ -321,6 +352,7 @@ function Screen({ lessonId, step }) {
           <div className="ml-auto flex items-center gap-2">
             <BoatSwitch home />
             <GitHubLink />
+            <SoundToggle />
             <FontSize />
           </div>
           <div className="s-count" aria-label={`Step ${step + 1} of ${total}`}>
@@ -354,19 +386,28 @@ function Screen({ lessonId, step }) {
 
         {/* The canvas: the figure in the middle, its notes on it, the step thumbnails and Back / Next along its foot */}
         <section className="s-canvas" aria-label="Figure">
-          <div ref={centre} className="s-stage">
-            <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
+          <div ref={centre} className={cx('s-stage', s.scene && 's-stage-3d')}>
+            {/* A 3D step: the session's one canvas fills the stage. The host stays mounted from one 3D step to the next; only the scene inside changes. */}
+            {s.scene && <Stage3D key="w3d"><SceneGuard key={lessonId + '/' + step}><Suspense fallback={null}><s.scene {...(s.sceneProps || {})} done={markDone} /></Suspense></SceneGuard></Stage3D>}
+            {!s.scene && <div key={lessonId + '/' + step} className={cx('stage fade-in min-h-full flex flex-col justify-center gap-4', s.render && 'has-render')}>
               {(() => {
-                const fig = s.visual && (s.tour ? <Tour visual={s.visual} items={s.tour} /> : s.visual)
+                const fig = s.visual
                 const plates = platesFor(s.plate, getBoat())
-                const vis = plates.length ? <FigureOrPlate figure={fig} plates={plates} first={forBoat(s.plateFirst)} label={s.tour ? 'Walkthrough' : 'Diagram'} /> : fig
+                const vis = plates.length ? <FigureOrPlate figure={fig} plates={plates} first={forBoat(s.plateFirst)} label="Diagram" /> : fig
                 return vis && s.centreBody
-                  ? <div className={cx('grid gap-6 items-center', s.tour ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]')}><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
+                  ? <div className="grid gap-6 items-center xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"><div>{vis}</div><div className="centre-body">{s.centreBody}</div></div>
                   : <>{vis && <div>{vis}</div>}{s.centreBody && <div className="centre-body">{s.centreBody}</div>}</>
               })()}
               {s.render && <div>{s.render({ done: markDone })}</div>}
-            </div>
+            </div>}
           </div>
+          {crossed && crossed.key === lessonId && step === 0 && (
+            <div key={crossed.key} className="s-crossed" role="status">
+              <span className="s-crossed-tick" aria-hidden="true">✓</span>
+              <span><b>{crossed.chapter || crossed.from}</b> {crossed.chapter ? 'is astern.' : 'done.'}</span>
+              <span className="s-crossed-next">{crossed.chapter ? 'Next chapter: ' : 'Now: '}{crossed.to}</span>
+            </div>
+          )}
           <div className="s-foot">
             <div ref={railRef} className="s-strip-wrap"><StepStrip lesson={lesson} step={step} done={done} onStep={toStep} /></div>
             <nav aria-label="Step navigation" className="s-ctl">
@@ -374,7 +415,7 @@ function Screen({ lessonId, step }) {
               <div className="flex gap-2">
                 <button onClick={back} disabled={step === 0 && !prev} className="s-btn s-btn-back">← Back</button>
                 {nextLabel
-                  ? <button onClick={fwd} className="s-btn s-btn-on s-btn-next">{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
+                  ? <button onClick={fwd} className={cx('s-btn s-btn-on s-btn-next', done[step] && s.kind === 'do' && 's-btn-ready')}>{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
                   : <div className="s-btn s-btn-done s-btn-next">✓ All done</div>}
               </div>
               <div className="s-next-m lg:hidden truncate">{nextLabel || '\u00a0'}</div>
@@ -458,6 +499,7 @@ export default function App() {
   const r = useRoute()
   const p = useProgress()
   const [a, b, c] = r.split('/')
+  if (a === 'lab' && Lab) return <Suspense fallback={null}><Lab file={b} name={c} /></Suspense>
   // No home page: an empty route (or an old #/home, #/print link) opens the next unfinished lesson.
   let id = a === 'l' && b ? decodeURIComponent(b) : null
   if (!id || !findLesson(id)) id = (coreLessons().find((l) => !isDone(p, l)) || allLessons()[0]).id

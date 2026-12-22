@@ -60,12 +60,12 @@ async function startServer() {
 }
 
 // ---------- routes, including ones nobody should type ----------
-const LESSONS = ['lang.1', '1.1', 'lang.3', 'lang.4', 'ph.1', 'ph.3', 'ph.2', 'ph.4', '1.2', '1.3', '6.1', '3.1', '3.2', 'capstone', '2.2', '2.3', '3.3', '3.4', '5.1', '5.2', 'knot.intro', 'knot.bowline', 'knot.fig8', 'knot.clove', 'knot.rtthh', 'knot.reef', 'knot.sheetbend', 'knot.rolling', 'knots', 'rope.coil', 'brief', 'moor', 'anchor', 'words', 'helm', 'lights', 'sound', 'vhf', '6.3', '6.2', '4.1', '4.2', '4.3']
+const LESSONS = ['aboard', 'kit', 'lines', 'hardware', 'castoff', 'wind', 'points', 'keel', 'trim', 'deck', 'tack', 'gybe', 'lookout', 'rules', 'mob', 'emergency', 'anchor', 'home', 'knot.intro', 'knot.bowline', 'knot.fig8', 'knot.clove', 'knot.rtthh', 'knot.reef', 'knot.sheetbend', 'knot.rolling', 'rope.coil', 'brief', 'helm', 'apparent', 'reef', 'headsail', 'lights', 'sound', 'vhf', 'words']
 function randomRoute(r) {
   return r.weighted([
     [6, () => `#/l/${r.pick(LESSONS)}/${1 + r.int(5)}`],
     [1, () => '#/'],
-    [1, () => r.pick(['#/l/9.9/1', '#/l/1.1/0', '#/l/1.1/99', '#/l/1.1/-2', '#/l/1.1/abc', '#/l//', '#/l', '#/nope', '#/l/%E2%9C%93/1', '#/l/capstone/7/extra', '#/print'])],
+    [1, () => r.pick(['#/l/9.9/1', '#/l/aboard/0', '#/l/aboard/99', '#/l/aboard/-2', '#/l/aboard/abc', '#/l//', '#/l', '#/nope', '#/l/%E2%9C%93/1', '#/l/1.1/1', '#/l/capstone/7/extra', '#/print'])],
   ])()
 }
 
@@ -106,8 +106,6 @@ function invariants() {
     }
     issues.push({ kind: 'horizontal-overflow', detail: `page is ${sw}px wide in a ${W}px window; widest: ${worst?.d}` })
   }
-  if (document.documentElement.classList.contains('hs-freeze') && performance.now() - (window.__fuzzFreezeSince ??= performance.now()) > 600) issues.push({ kind: 'stuck-freeze', detail: 'hitstop freeze class still on after 600 ms' })
-  if (!document.documentElement.classList.contains('hs-freeze')) window.__fuzzFreezeSince = undefined
   // Controls that sit inside the window but are hidden under something else (ignoring the sticky bars, which
   // cover content on purpose while scrolling, and the drawer backdrop).
   const sticky = (el) => !!el.closest('header, .rail, nav[aria-label="Step navigation"], .fixed')
@@ -137,7 +135,7 @@ function invariants() {
       issues.push({ kind: 'text-overflow', detail: `"${(el.textContent || '').trim().slice(0, 40)}" is ${el.scrollWidth}px of text in a ${el.clientWidth}px button` })
     }
   }
-  try { JSON.parse(localStorage.getItem('ocean-crew-primer:v1') || '{}') } catch { issues.push({ kind: 'bad-storage', detail: 'saved progress is not valid JSON' }) }
+  try { JSON.parse(localStorage.getItem('ocean-crew-primer:v2') || '{}') } catch { issues.push({ kind: 'bad-storage', detail: 'saved progress is not valid JSON' }) }
   return issues
 }
 
@@ -169,7 +167,7 @@ async function run(browser, base, seed, vpName) {
       return `${touch ? 'tap' : 'click'} "${el.label}"`
     }],
     [10, async () => { // somewhere random in the lesson stage (diagrams, the boat, empty space)
-      const box = await page.evaluate(() => { const s = document.querySelector('.stage') || document.querySelector('main'); if (!s) return null; const b = s.getBoundingClientRect(); return { x: b.left, y: Math.max(0, b.top), w: b.width, h: Math.min(b.height, innerHeight - Math.max(0, b.top)) } })
+      const box = await page.evaluate(() => { const s = document.querySelector('.w3d-view') || document.querySelector('.stage') || document.querySelector('main'); if (!s) return null; const b = s.getBoundingClientRect(); return { x: b.left, y: Math.max(0, b.top), w: b.width, h: Math.min(b.height, innerHeight - Math.max(0, b.top)) } })
       if (!box || box.w < 4 || box.h < 4) return 'no stage'
       const x = box.x + r() * box.w, y = box.y + r() * box.h
       await tapAt(x, y)
@@ -224,7 +222,7 @@ async function run(browser, base, seed, vpName) {
     log.push(`${step}. ${what}  →  ${url}`)
     if (TRACE) console.log(`  [${vpName} ${seed}] ${step}. ${what}  →  ${url}`)
     // Back/forward past the first page leaves the app: note it and come back.
-    if (!page.url().startsWith(base)) { log.push('   (left the app, reopening)'); await page.goto(base + '/#/').catch(() => {}); await page.waitForTimeout(250) }
+    if (!page.url().startsWith(base)) { log.push('   (left the app, reopening)'); await page.goto(base + '/#/').catch(() => {}); await page.waitForTimeout(250); if (!page.url().startsWith(base)) { await page.waitForTimeout(800); await page.goto(base + '/#/').catch(() => {}) } if (!page.url().startsWith(base)) continue }
     let bad = []
     try { bad = await page.evaluate(invariants) } catch (e) { bad = [{ kind: 'page-dead', detail: e.message.split('\n')[0] }] }
     // A screen that is blank for a moment while a page loads is fine; one that stays blank is not.
@@ -245,7 +243,8 @@ async function run(browser, base, seed, vpName) {
 // ---------- main ----------
 mkdirSync(OUT, { recursive: true })
 const server = await startServer()
-const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] })
+// The lessons are WebGL: these flags let a headless Chromium without a GPU draw them in software.
+const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const views = VIEW === 'both' ? ['desktop', 'phone'] : [VIEW]
 const all = []
 console.log(`Fuzzing ${server.base}: ${SEEDS.length} seed(s) × ${views.join(' + ')}, ${STEPS} actions each`)

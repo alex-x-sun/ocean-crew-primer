@@ -1,0 +1,140 @@
+"""Per-boat parameters for build_boat.py. Metres; y runs from the stern (negative) to the bow."""
+
+CRUISER = {
+    # a modern 41 ft cruising yacht (proportions of a Beneteau Oceanis 40.1: LOA 12.43, beam 4.18, draft 2.17)
+    'stern_y': -6.2, 'bow_y': 6.23, 'beam': 4.18, 'beam_at': 0.36, 'stern_beam': 0.93, 'bow_full': 2.0, 'stem_half': 0.03,
+    'fb_stern': 1.2, 'fb_bow': 1.5, 'sheer_dip': 0.03, 'body_draft': 0.52, 'stern_lift': 0.38, 'draft': 2.17, 'n_mid': 2.9, 'n_bow': 1.5,
+    'camber': 0.05, 'displacement': 8.2,
+    'hull_windows': {'z0': 0.66, 'z1': 0.88, 'spans': [(-3.9, -2.3), (-1.9, 1.9), (2.4, 3.9)]},
+    'keel': {'y': 0.25, 'chord': 1.75, 'tip': 1.15, 'sweep': 0.35, 'bulb_r': 0.2, 'bulb_len': 2.0},
+    'rudder': {'y': -5.15, 'chord': 0.62, 'tip': 0.36, 'depth': 1.85}, 'rudders': [('rudder', 0.0)],
+    'cockpit': {'y0': -5.85, 'y1': -2.3, 'helm_y': -4.55, 'sole_z': 0.62, 'seat_h': 0.42, 'sole_w': 0.5, 'seat_w': 1.18, 'coaming_w': 1.46, 'coaming_h': 0.2, 'sill': 0.34},
+    'roof': {'y0': -2.3, 'y1': 3.9, 'w_aft': 1.36, 'w_mid': 1.2, 'w_fwd': 0.62, 'sidedeck': 0.42, 'h_aft': 0.5, 'h_fwd': 0.28, 'slope': 0.2, 'front': 0.9,
+             'windows': [(-1.9, -0.4), (-0.1, 1.5)]},
+    'rig': {'mast_y': 1.25, 'masthead_z': 18.3, 'gooseneck_z': 2.95, 'P': 14.6, 'E': 4.85, 'forestay_y': 5.85, 'forestay_top_z': 17.0, 'cap_top_z': 16.8,
+            'spreaders': [(7.6, 1.2, 0.42), (12.4, 0.95, 0.3)], 'chainplate_aft': 0.6, 'chainplate_in': 0.1, 'backstay_split': 3.2, 'lazybag': True,
+            'vang_mast_h': 0.3, 'mast_w': 0.15, 'mast_d': 0.24, 'radar': False},
+    'saildrive': -3.3, 'table': (-3.9, -3.0), 'furler': True, 'anchor': True, 'sprayhood': {'len': 1.25, 'w': 1.02, 'h': 0.5}, 'hatch_open': 0.34, 'stern_seats': True, 'wall_r': 0.012, 'bulkhead': True,
+    'hatches': [('hatch_fore', 4.55, 0.52), ('hatch_roof', 2.55, 0.45)],
+    'handrails': (-1.0, 2.6),
+    'winches': {'winch_primary_p': (-1.32, -3.75, 0.092), 'winch_primary_s': (1.32, -3.75, 0.092),
+                'winch_halyard_p': (-0.72, -2.05, 0.075), 'winch_halyard_s': (0.72, -2.05, 0.075)},
+    'clutches': {'clutches_p': (-0.72, -1.62, 4), 'clutches_s': (0.72, -1.62, 4)},
+    'tracks': {'x': 1.47, 'y0': -0.2, 'y1': 1.3, 'car': 0.45},
+    'traveller': {'y': -0.85, 'w': 0.85},
+    'mainsheet_boom_y': -0.85,
+    'helm': {'type': 'wheel', 'wheels': [('wheel', 0.0)], 'y': -4.75, 'hub_h': 0.92, 'r': 0.52, 'rake': 8},
+    'platform': {'hinge_z': 0.3, 'h': 0.86, 'w': 1.25},
+    'liferaft': (-1.25, -5.98, 0.02), 'lifebuoy': True, 'danbuoy': True,
+    'drings': [(-0.38, -2.5), (0.38, -2.5), (-0.75, -5.0), (0.75, -5.0)],
+    'stanchions': 5, 'pulpit_len': 1.5, 'pushpit_len': 1.5, 'gate': 0.5,
+}
+
+OCEAN = {
+    # a 70 ft ocean racing cutter in the manner of a Clipper 70 (hull 21.3 m + bowsprit, beam 5.65, draft 3.0, mast 29 m)
+    'stern_y': -10.65, 'bow_y': 10.65, 'beam': 5.65, 'beam_at': 0.34, 'stern_beam': 0.9, 'bow_full': 1.9, 'stem_half': 0.04,
+    'fb_stern': 1.45, 'fb_bow': 1.85, 'sheer_dip': 0.04, 'body_draft': 0.75, 'stern_lift': 0.55, 'draft': 3.0, 'n_mid': 2.8, 'n_bow': 1.5,
+    'camber': 0.07, 'displacement': 31.7, 'scale': 1.6, 'alu_toerail': True,
+    'keel': {'y': 0.6, 'chord': 2.4, 'tip': 1.6, 'sweep': 0.4, 'bulb_r': 0.3, 'bulb_len': 3.4},
+    'rudder': {'y': -8.9, 'chord': 0.8, 'tip': 0.45, 'depth': 2.3}, 'rudders': [('rudder_p', -1.25), ('rudder_s', 1.25)],
+    'cockpit': {'y0': -9.6, 'y1': -3.4, 'helm_y': -7.4, 'sole_z': 0.98, 'seat_h': 0.4, 'sole_w': 0.75, 'seat_w': 1.55, 'coaming_w': 1.95, 'coaming_h': 0.16, 'sill': 0.3, 'floor': 'nonskid'},
+    'roof': {'y0': -3.4, 'y1': -0.2, 'w_aft': 1.5, 'w_mid': 1.35, 'w_fwd': 1.0, 'h_aft': 0.42, 'h_fwd': 0.3, 'slope': 0.22, 'front': 0.8,
+             'windows': [(-3.0, -1.2)]},
+    'rig': {'mast_y': 2.4, 'masthead_z': 29.2, 'gooseneck_z': 3.9, 'P': 24.4, 'E': 8.6, 'forestay_y': 10.3, 'forestay_top_z': 28.6, 'cap_top_z': 28.4,
+            'spreaders': [(8.6, 1.75, 0.5), (14.2, 1.5, 0.45), (20.0, 1.25, 0.4), (24.6, 1.0, 0.3)], 'chainplate_aft': 0.8, 'chainplate_in': 0.12,
+            'inner_y': 7.6, 'inner_top_z': 22.5, 'runners': True, 'mast_w': 0.24, 'mast_d': 0.38, 'boom_w': 0.2, 'boom_h': 0.34, 'wire': 0.009,
+            'vang_mast_h': 0.4, 'vang_boom': 2.6, 'spar': 'alu'},
+    'bowsprit': 1.85, 'anchor': False,
+    'hatches': [('hatch_fore', 6.2, 0.7), ('hatch_main', 0.9, 0.7), ('hatch_sail', 8.4, 0.6)], 'hatch_w': 0.42,
+    'winches': {'winch_primary_p': (-2.15, -6.0, 0.14), 'winch_primary_s': (2.15, -6.0, 0.14),
+                'winch_secondary_p': (-2.1, -4.6, 0.12), 'winch_secondary_s': (2.1, -4.6, 0.12),
+                'winch_main': (0.0, -8.3, 0.13),
+                'winch_runner_p': (-2.0, -8.6, 0.12), 'winch_runner_s': (2.0, -8.6, 0.12),
+                'winch_halyard_p': (-0.75, 0.55, 0.11), 'winch_halyard_s': (0.75, 0.55, 0.11),
+                'winch_pit_p': (-1.2, -0.9, 0.1), 'winch_pit_s': (1.2, -0.9, 0.1)},
+    'clutches': {'clutches_p': (-0.75, 1.15, 6), 'clutches_s': (0.75, 1.15, 6)},
+    'tracks': {'x': 2.1, 'y0': -2.6, 'y1': 1.2, 'car': -0.6},
+    'traveller': {'y': -8.0, 'w': 1.5, 'raise': 0.0},
+    'mainsheet_boom_y': -5.6,
+    'grinders': [(0.0, -5.3), (0.0, -6.7)],
+    'helm': {'type': 'wheel', 'wheels': [('wheel_p', -1.45), ('wheel_s', 1.45)], 'y': -8.75, 'hub_h': 0.95, 'r': 0.6, 'rake': 6, 'pod': False},
+    'liferaft': (0.0, -10.0, 0.02), 'lifebuoy': True, 'danbuoy': True,
+    'drings': [(-0.5, -3.7), (0.5, -3.7), (-1.45, -9.3), (1.45, -9.3), (0.0, -6.0)],
+    'stanchions': 9, 'pulpit_len': 2.0, 'pushpit_len': 2.2, 'gate': 0.6, 'rail_h': 0.7, 'cleat_mid': 0.5,
+}
+
+KEELBOAT = {
+    # a 22 ft day keelboat (in the manner of a J/22 / Sonar): LOA 6.86, beam 2.44, draft 1.15, mast ~9.3 m above the water
+    'stern_y': -3.43, 'bow_y': 3.43, 'beam': 2.44, 'beam_at': 0.42, 'stern_beam': 0.72, 'bow_full': 1.9, 'stem_half': 0.02,
+    'fb_stern': 0.62, 'fb_bow': 0.85, 'sheer_dip': 0.02, 'body_draft': 0.3, 'stern_lift': 0.2, 'draft': 1.15, 'n_mid': 2.4, 'n_bow': 1.5,
+    'camber': 0.03, 'displacement': 0.8, 'scale': 0.6,
+    'keel': {'y': 0.2, 'chord': 0.95, 'tip': 0.7, 'sweep': 0.2, 'bulb_r': 0.07, 'bulb_len': 0.0},
+    'rudder': {'y': -3.45, 'chord': 0.34, 'tip': 0.22, 'depth': 0.95, 'transom': True}, 'rudders': [('rudder', 0.0)],
+    'cockpit': {'y0': -3.2, 'y1': -0.2, 'helm_y': -9.0, 'sole_z': 0.2, 'seat_h': 0.3, 'sole_w': 0.32, 'seat_w': 0.78, 'coaming_w': 0.86, 'coaming_h': 0.06, 'sill': 0.25},
+    'roof': {'y0': -0.2, 'y1': 1.7, 'w_aft': 0.62, 'w_mid': 0.52, 'w_fwd': 0.3, 'h_aft': 0.22, 'h_fwd': 0.1, 'slope': 0.12, 'front': 0.5},
+    'rig': {'mast_y': 0.95, 'masthead_z': 9.3, 'gooseneck_z': 1.55, 'P': 7.5, 'E': 2.7, 'forestay_y': 3.3, 'forestay_top_z': 7.9, 'cap_top_z': 7.8,
+            'spreaders': [(4.6, 0.6, 0.18)], 'chainplate_aft': 0.25, 'chainplate_in': 0.12, 'mast_w': 0.08, 'mast_d': 0.11, 'boom_w': 0.07, 'boom_h': 0.1,
+            'wire': 0.004, 'vang_mast_h': 0.15, 'vang_boom': 0.8, 'tack_h': 0.06},
+    'rails': False, 'jackstays': False, 'mid_cleats': False, 'cleat_bow': 0.5, 'cleat_stern': 0.25, 'hatch_w': 0.26, 'hatches': [],
+    'winches': {'winch_primary_p': (-0.9, -1.0, 0.05), 'winch_primary_s': (0.9, -1.0, 0.05)},
+    'tracks': {'x': 0.85, 'y0': 0.3, 'y1': 1.0, 'car': 0.6},
+    'traveller': {'y': -1.9, 'w': 0.8, 'raise': 0.02, 'straight': True},
+    'mainsheet_boom_y': -1.7,
+    'helm': {'type': 'tiller', 'len': 1.15, 'sit_x': 0.5},
+    'outboard': -0.75, 'lifebuoy': (0.5, -0.25, 0.75),
+}
+
+KETCH = {
+    # a 45 ft centre-cockpit ketch with a long keel: LOA 13.7, beam 4.25, draft 1.9, mainmast ~58 ft, mizzen ~40 ft above the deck
+    'stern_y': -6.85, 'bow_y': 6.85, 'beam': 4.25, 'beam_at': 0.45, 'stern_beam': 0.62, 'bow_full': 1.75, 'stem_half': 0.03,
+    'fb_stern': 1.3, 'fb_bow': 1.75, 'sheer_dip': 0.16, 'body_draft': 0.75, 'stern_lift': 0.5, 'draft': 1.9, 'n_mid': 2.2, 'n_bow': 1.4,
+    'camber': 0.06, 'displacement': 14.0, 'hull_mat': 'hull_green', 'cove_mat': 'gold',
+    'keel': {'y': -0.2, 'chord': 5.4, 'tip': 4.2, 'sweep': 0.9, 'bulb_r': 0.0, 'bulb_len': 0.0},
+    'rudder': {'y': -3.65, 'chord': 0.6, 'tip': 0.5, 'depth': 1.75}, 'rudders': [('rudder', 0.0)],
+    'cockpit': {'y0': -3.6, 'y1': -0.9, 'helm_y': -9.0, 'sole_z': 0.95, 'seat_h': 0.4, 'sole_w': 0.45, 'seat_w': 1.0, 'coaming_w': 1.3, 'coaming_h': 0.28, 'sill': 0.3},
+    'roof': {'y0': -0.9, 'y1': 4.2, 'w_aft': 1.3, 'w_mid': 1.2, 'w_fwd': 0.65, 'h_aft': 0.55, 'h_fwd': 0.32, 'slope': 0.18, 'front': 0.9,
+             'windows': [(-0.5, 0.9), (1.2, 2.6)]},
+    'rig': {'mast_y': 2.3, 'masthead_z': 18.6, 'gooseneck_z': 3.5, 'P': 14.0, 'E': 4.3, 'forestay_y': 6.6, 'forestay_top_z': 18.4, 'cap_top_z': 18.2,
+            'spreaders': [(8.2, 1.1, 0.1), (13.2, 0.85, 0.1)], 'chainplate_aft': 0.2, 'chainplate_in': 0.1, 'backstay_split': 11.5, 'lazybag': True,
+            'vang_mast_h': 0.3, 'mast_w': 0.15, 'mast_d': 0.23},
+    'mizzen': {'mast_y': -2.55, 'masthead_z': 13.0, 'gooseneck_z': 3.1, 'P': 9.2, 'E': 3.2, 'spreader': (0.7, 8.2)},
+    'furler': True, 'anchor': True, 'sprayhood': {'len': 1.1, 'w': 0.95, 'h': 0.6},
+    'hatches': [('hatch_fore', 4.9, 0.5), ('hatch_aft', -4.9, 0.5)], 'handrails': (0.2, 3.0),
+    'winches': {'winch_primary_p': (-1.2, -2.2, 0.09), 'winch_primary_s': (1.2, -2.2, 0.09),
+                'winch_halyard_p': (-0.7, -0.6, 0.075), 'winch_halyard_s': (0.7, -0.6, 0.075)},
+    'clutches': {'clutches_p': (-0.7, -0.2, 3), 'clutches_s': (0.7, -0.2, 3)},
+    'tracks': {'x': 1.6, 'y0': -0.6, 'y1': 1.6, 'car': 0.3},
+    'traveller': {'y': 0.25, 'w': 0.8}, 'mainsheet_boom_y': 0.25,
+    'helm': {'type': 'wheel', 'wheels': [('wheel', 0.0)], 'y': -3.05, 'hub_h': 0.9, 'r': 0.42, 'rake': 6},
+    'liferaft': (0.0, -5.6, 0.02), 'lifebuoy': True, 'danbuoy': True,
+    'drings': [(-0.35, -1.1), (0.35, -1.1), (-0.5, -3.3), (0.5, -3.3)],
+    'stanchions': 6, 'pulpit_len': 1.5, 'pushpit_len': 1.6, 'gate': 0.5,
+}
+
+DINGHY = {
+    # a 14 ft two-person dinghy: LOA 4.3, beam 1.75, mast ~6.2 m above the deck, centreboard, kick-up rudder
+    'stern_y': -2.15, 'bow_y': 2.15, 'beam': 1.75, 'beam_at': 0.45, 'stern_beam': 0.78, 'bow_full': 1.8, 'stem_half': 0.015,
+    'fb_stern': 0.42, 'fb_bow': 0.6, 'sheer_dip': 0.02, 'body_draft': 0.16, 'stern_lift': 0.1, 'draft': 1.05, 'n_mid': 2.2, 'n_bow': 1.5,
+    'camber': 0.03, 'displacement': 0.14, 'scale': 0.4, 'cove_mat': 'blue', 'fillet': 0.02,
+    'keel': {'y': 0.25, 'chord': 0.42, 'type': 'centreboard', 'name': 'centreboard'},
+    'rudder': {'y': -2.17, 'chord': 0.26, 'tip': 0.2, 'depth': 0.75, 'transom': True}, 'rudders': [('rudder', 0.0)],
+    'cockpit': {'y0': -2.0, 'y1': 0.75, 'helm_y': -9.0, 'sole_z': 0.1, 'seat_h': 0.2, 'sole_w': 0.42, 'seat_w': 0.43, 'coaming_w': 0.5, 'coaming_h': 0.0, 'sill': 0.1, 'floor': 'nonskid'},
+    'roof': {'y0': 0.75, 'y1': 1.6, 'w_aft': 0.3, 'w_mid': 0.25, 'w_fwd': 0.15, 'h_aft': 0.0, 'h_fwd': 0.0, 'slope': 0.1, 'front': 0.3, 'sidedeck': 0.12},
+    'rig': {'mast_y': 0.95, 'masthead_z': 6.6, 'gooseneck_z': 1.15, 'P': 5.3, 'E': 2.3, 'forestay_y': 2.05, 'forestay_top_z': 5.2, 'cap_top_z': 5.1,
+            'spreaders': [(3.1, 0.42, 0.12)], 'chainplate_aft': 0.2, 'chainplate_in': 0.06, 'mast_w': 0.06, 'mast_d': 0.075, 'boom_w': 0.05, 'boom_h': 0.06,
+            'wire': 0.003, 'vang_mast_h': 0.1, 'vang_boom': 0.6, 'tack_h': 0.05},
+    'rails': False, 'jackstays': False, 'cleats': False, 'companionway': False, 'instruments': False, 'lights': False, 'hatches': [],
+    'winches': {}, 'tracks': {'x': 0.62, 'y0': 0.3, 'y1': 0.6, 'car': 0.45},
+    'mainsheet_deck': (0.0, -0.55, 0.1), 'mainsheet_boom_y': -0.6,
+    'helm': {'type': 'tiller', 'len': 0.95, 'sit_x': 0.6, 'ext': 0.9}, 'toestraps': True, 'organisers': False,
+}
+
+CATAMARAN = {
+    # a 40 ft cruising catamaran: LOA 12.0, beam 6.9, draft 1.25, mast ~60 ft above the saloon roof. She does not heel.
+    'type': 'catamaran', 'stern_y': -6.0, 'bow_y': 6.0, 'beam': 1.55, 'overall_beam': 6.9, 'hull_x': 2.675, 'beam_at': 0.42, 'stern_beam': 0.8, 'bow_full': 1.7, 'stem_half': 0.02,
+    'fb_stern': 1.45, 'fb_bow': 1.75, 'sheer_dip': 0.0, 'body_draft': 0.6, 'stern_lift': 0.35, 'draft': 1.25, 'n_mid': 2.3, 'n_bow': 1.5, 'cove': False,
+    'displacement': 9.5, 'sole_z': 1.5,
+    'rig': {'mast_y': 1.3, 'masthead_z': 21.0, 'gooseneck_z': 4.3, 'P': 15.8, 'E': 5.3, 'forestay_y': 5.35, 'forestay_top_z': 19.2, 'cap_top_z': 19.0},
+}
+
+BOATS = {'catamaran': CATAMARAN, 'cruiser': CRUISER, 'ocean': OCEAN, 'keelboat': KEELBOAT, 'ketch': KETCH, 'dinghy': DINGHY}

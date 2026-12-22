@@ -1,8 +1,8 @@
-// Progress persisted in localStorage (no login, no backend).
+// Progress persisted in localStorage (no login, no backend): just which lessons have been visited.
 import { useEffect, useState, useCallback } from 'react'
 import { BRAND as B } from './brand.js'
-const KEY = `${B.storageKey}:v1`
-const empty = { lessons: {}, capstone: null }
+const KEY = `${B.storageKey}:v2`
+const empty = { lessons: {} }
 function load() {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...empty } }
 }
@@ -17,7 +17,6 @@ export function useProgress() {
   const [s, setS] = useState(state)
   useEffect(() => { subs.add(setS); return () => subs.delete(setS) }, [])
   const completeLesson = useCallback((id) => save({ ...state, lessons: { ...state.lessons, [id]: Date.now() } }), [])
-  const setCapstone = useCallback((c) => save({ ...state, capstone: c }), [])
   const reset = useCallback(() => save({ ...empty }), [])
-  return { ...s, completeLesson, setCapstone, reset }
+  return { ...s, completeLesson, reset }
 }

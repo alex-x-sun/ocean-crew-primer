@@ -1,53 +1,35 @@
-import m1 from '../lessons/m1.jsx'
-import physics from '../lessons/physics.jsx'
-import m2 from '../lessons/m2.jsx'
-import m3 from '../lessons/m3.jsx'
-import m4 from '../lessons/m4.jsx'
-import m5 from '../lessons/m5.jsx'
-import m6 from '../lessons/m6.jsx'
-import capstone from '../lessons/capstone.jsx'
-import { lang1, lang3, lang4 } from '../lessons/basics.jsx'
-import { knotsIntro, knotLessons, knotsQuiz } from '../lessons/knots.jsx'
-import { onBoat } from '../boats.js'
-import { mooring, anchoring, coiling, safetyBrief, glossary } from '../lessons/extra.jsx'
+import { lessons as alongside } from '../lessons/voyage/alongside.jsx'
+import { lessons as undersail } from '../lessons/voyage/undersail.jsx'
+import { lessons as trouble } from '../lessons/voyage/trouble.jsx'
+import { lessons as home } from '../lessons/voyage/home.jsx'
+import { knotsIntro, knotLessons } from '../lessons/knots.jsx'
+import { coiling, safetyBrief, glossary } from '../lessons/extra.jsx'
 import { lights, sound, helm, vhf } from '../lessons/seamanship.jsx'
+import { apparentWind } from '../lessons/physics.jsx'
+import { reefing, headsails } from '../lessons/sails.jsx'
+import { onBoat } from '../boats.js'
 
-// The course is one guided path (four short modules and a check), then "Going further": optional
-// lessons that open once the check is done. Lessons keep their ids from earlier versions, so saved
-// progress carries over whatever order they are shown in. A lesson can be limited to some boats ({ boats: [...] }).
-const all = [m1, physics, m2, m3, m4, m5, m6].flatMap((m) => m.lessons)
-const L = (id, extra) => {
-  const l = all.find((x) => x.id === id)
-  if (!l) throw new Error(`No lesson ${id}`)
-  return extra ? Object.assign(l, extra) : l
-}
-
+// The course is one day sail, told in order and played on the 3D boat: alongside, under sail,
+// keeping out of trouble, home again. Everything is open from the start; nothing is graded.
+// After it come two side sections: the knots, and a few lessons that go beyond the day sail.
+// A lesson can be limited to some boats ({ boats: [...] }).
 export const MODULES = [
-  { id: 'lang', title: 'Speak the Language', goal: 'Understand what people say on deck: directions, parts of the boat, sails, lines and calls.',
-    lessons: [L('1.1'), lang1, lang3, lang4] },
-  { id: 'physics', title: 'Why a Boat Sails', goal: physics.goal,
-    lessons: [L('ph.1'), L('ph.3'), L('ph.2'), L('ph.4')] },
-  { id: 'safety', title: 'Staying Safe on Deck', goal: 'The habits that keep you on the boat and your hands out of trouble, and the first seconds of a man overboard.',
-    lessons: [L('1.2'), L('1.3'), L('6.1')] },
-  { id: 'moves', title: 'Your First Manoeuvres', goal: 'Tack and gybe: the calls, and your job at each one.',
-    lessons: [L('3.1'), L('3.2')] },
+  { id: 'alongside', title: 'Alongside', goal: 'Meet the boat, put your kit on, learn her lines and hardware, and cast off.', lessons: alongside },
+  { id: 'undersail', title: 'Under Sail', goal: 'Why she sails, how to trim her, how to move about on her, and how to tack and gybe.', lessons: undersail },
+  { id: 'trouble', title: 'Keeping Out of Trouble', goal: 'Other vessels and who gives way; man overboard; fire, flood and the liferaft.', lessons: trouble },
+  { id: 'home', title: 'Home Again', goal: 'Anchor for lunch, moor up, and put her to bed.', lessons: home },
 ]
 MODULES.forEach((m, i) => { m.num = i + 1 })
-export const FINISH = { id: 'finish', num: '✓', title: 'Before you board', lessons: [capstone] }
-// Knots: a section of their own, open at any time. Bowline and the other must-know knots come first.
-export const KNOTS_SECTION = { id: 'knots', title: 'Knots', always: true,
-  goal: 'The knots you’ll tie on board: watch each one tied, tie it on screen, then practise with a real rope. Then coil a rope and stow it.',
-  lessons: [knotsIntro, ...knotLessons, knotsQuiz, coiling] }
-const LONG_TRIPS = ['ocean', 'cruiser', 'catamaran', 'ketch']
-export const FURTHER = {
-  id: 'further', title: 'Going further', further: true,
-  goal: 'Optional lessons, in any order, for the boat you picked.',
-  lessons: [safetyBrief, helm, L('2.2'), L('2.3'), L('3.3'), L('3.4'), L('5.1'), L('5.2'), lights, sound, mooring, anchoring, L('6.3'), vhf, L('6.2', { boats: ['ocean'] }),
-    L('4.1', { boats: LONG_TRIPS }), L('4.2', { boats: LONG_TRIPS }), L('4.3', { boats: LONG_TRIPS }), glossary],
-}
-export const SECTIONS = [...MODULES, FINISH, KNOTS_SECTION, FURTHER]
+export const KNOTS_SECTION = { id: 'knots', title: 'Knots', side: true,
+  goal: 'The knots you’ll tie on board: watch each one tied, then practise with a real rope. Then coil a rope and stow it.',
+  lessons: [knotsIntro, ...knotLessons, coiling] }
+export const MORE = { id: 'more', title: 'More to Explore', side: true,
+  goal: 'Beyond the day sail: night, fog, the radio and bigger sails.',
+  lessons: [safetyBrief, helm, apparentWind, reefing, headsails, lights, sound, vhf, glossary] }
+export const SECTIONS = [...MODULES, KNOTS_SECTION, MORE]
 export const allLessons = () => SECTIONS.flatMap((m) => m.lessons).filter((l) => onBoat(l))
-export const coreLessons = () => [...MODULES, FINISH].flatMap((m) => m.lessons)
+/** The day sail itself: what the progress bar counts. */
+export const coreLessons = () => MODULES.flatMap((m) => m.lessons).filter((l) => onBoat(l))
 export const sectionLessons = (m) => m.lessons.filter((l) => onBoat(l))
 export function findLesson(id) {
   for (const m of SECTIONS) { const lesson = m.lessons.find((l) => l.id === id); if (lesson) return { lesson, module: m } }
