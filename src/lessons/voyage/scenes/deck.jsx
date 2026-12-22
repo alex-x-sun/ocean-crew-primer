@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Rope, sagPath } from '../../../world/rope.js'
-import { Btn, Hint, Panel } from '../../../world/ui.jsx'
+import { Btn, Goal, Panel } from '../../../world/ui.jsx'
 import { has } from '../../../boats.js'
 import { useStage } from './_man.jsx'
 import { boomFan } from './gybe.jsx'
@@ -10,7 +10,8 @@ import { boomFan } from './gybe.jsx'
 // the PORT side is the high, windward side. The figure in orange is "you".
 
 const YOU = 0xe8632a
-const Note = ({ children }) => (children ? <div className="w3d-panel w3d-at-tl" style={{ maxWidth: '18.5rem', fontSize: '.8125rem', lineHeight: 1.4 }}>{children}</div> : null)
+// the scene's running commentary sits inside the goal card, under the checks
+const Note = ({ children }) => (children ? <div style={{ marginTop: '.3rem', fontSize: '.8125rem', lineHeight: 1.4, opacity: 0.85 }}>{children}</div> : null)
 const gust = (ctx, kn, secs, back = 16) => { ctx.world.wind.kn = kn; ctx.world.audio?.play?.('whoosh'); ctx.after(secs, () => { ctx.world.wind.kn = back }) }
 
 /* HighSide — DO. Tap the side deck you would take from the cockpit to the mast and the figure walks it: the high side with a hand
@@ -18,6 +19,7 @@ const gust = (ctx, kn, secs, back = 16) => { ctx.world.wind.kn = kn; ctx.world.a
 export function HighSide({ done }) {
   const [note, setNote] = useState(null)
   const [at, setAt] = useState('cockpit')
+  const [went, setWent] = useState({})
   const back = useRef(null)
   useStage((ctx) => {
     const w = ctx.world
@@ -42,7 +44,7 @@ export function HighSide({ done }) {
         you.say('…one for the boat.', { secs: 2.5 })
         await you.to('a_mastfoot_p', { dur: 2.4 })
         if (!ctx.live) return
-        w.spots.highlight(null)
+        w.spots.highlight(null); w.fx.flash?.('a_mastfoot_p', 'good'); setWent((g) => ({ ...g, p: 1 }))
         setNote('The high side. If you slip here you slide down into the boat, not out of it, and the sails and their sheets are all on the other side. Low, unhurried, one hand for you and one for the boat.')
       } else {
         await you.to('a_sidedeck_s', { dur: 2.2 })
@@ -56,6 +58,7 @@ export function HighSide({ done }) {
         w.spots.highlight(null); you.pose('stand')
         await you.to('a_mastfoot_s', { dur: 2.6 })
         if (!ctx.live) return
+        w.fx.flash?.('a_mastfoot_s', 'off'); setWent((g) => ({ ...g, s: 1 }))
         setNote('You got there, wet. Nobody is cross; but take the other side and see the difference.')
       }
       setAt('mast'); busy = false; done?.()
@@ -75,8 +78,11 @@ export function HighSide({ done }) {
   })
   return (
     <>
-      {at === 'cockpit' && !note && <Hint>You need to get to the mast. Tap the side you would go along.</Hint>}
-      <Note>{note}</Note>
+      <Goal title="Get to the mast: tap the side deck you would go along" hold={0.4} doneText="The high side, one hand for you and one for the boat." onDone={done}
+        checks={[
+          { label: 'At the mast', ok: !!(went.p || went.s), off: 'Tap one of the two side decks.' },
+          { label: 'By the high, windward side', ok: !!went.p, off: at === 'mast' ? 'That was the low side. Go back to the cockpit and try the other one.' : 'Now tap the windward side deck: the high side.' },
+        ]}><Note>{note}</Note></Goal>
       {at === 'mast' && <Panel at="br"><Btn tone="pop" onClick={() => back.current?.()}>Back to the cockpit</Btn></Panel>}
     </>
   )
@@ -87,6 +93,7 @@ export function HighSide({ done }) {
 export function BoomZone({ done }) {
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState({})
   const gybe = useRef(null)
   useStage((ctx) => {
     const w = ctx.world
@@ -113,10 +120,11 @@ export function BoomZone({ done }) {
       w.audio?.play?.('thunk'); w.audio?.play?.('flog')
       const p = PLACES[where]
       if (p.hit) {
-        you.pose('crouch'); you.say('!!', { secs: 1.5 })
+        you.pose('crouch'); you.say('!!', { secs: 1.5 }); w.fx.flash?.(p.at, 'off'); setRes((r) => ({ ...r, hit: 1 }))
         setNote('The boom has just gone through the place your head was. It gives no warning and it does not slow down. On deck in a gybe you are inside the fan.')
         ctx.after(2.2, () => you.pose(p.pose))
-      } else setNote(where === 'seat' ? 'Clear. Sitting low in the cockpit the boom passes over you. In any tack or gybe: in the cockpit, low, and know which way the boom is going.'
+      } else { w.fx.flash?.(p.at, 'good'); setRes((r) => ({ ...r, clear: 1 })) }
+      if (!p.hit) setNote(where === 'seat' ? 'Clear. Sitting low in the cockpit the boom passes over you. In any tack or gybe: in the cockpit, low, and know which way the boom is going.'
         : 'Clear, just: the boom passed above you. The mainsheet crossed with it, right in front of your face. Lower is better.')
       to = to === 210 ? 150 : 210
       ctx.after(3, () => { setBusy(false); done?.() })
@@ -131,8 +139,10 @@ export function BoomZone({ done }) {
   })
   return (
     <>
-      {!note && <Hint>The red fan is what the boom sweeps. Tap where you want to be, then gybe.</Hint>}
-      <Note>{note}</Note>
+      <Goal title="The red fan is what the boom sweeps. Pick your place, then gybe" hold={0.4} doneText="Low, in the cockpit, and knowing which way the boom is going." onDone={() => {}}
+        checks={[
+          { label: 'Through a gybe with your head clear', ok: !!res.clear, off: res.hit ? 'That place is inside the fan. Tap somewhere lower, out of the red, and gybe again.' : 'Tap where you want to be, then press Gybe.' },
+        ]}><Note>{note}</Note></Goal>
       <Panel at="br"><Btn tone="pop" disabled={busy} onClick={() => gybe.current?.()}>{busy ? 'Gybing…' : 'Gybe!'}</Btn></Panel>
     </>
   )
@@ -143,6 +153,8 @@ export function BoomZone({ done }) {
 export function GoForward({ done }) {
   const [note, setNote] = useState('You are clipped to the D-ring in the cockpit. You clipped on before you came out of the companionway.')
   const [end, setEnd] = useState(false)
+  const [slip, setSlip] = useState(false)
+  const [prog, setProg] = useState(0)
   const again = useRef(null)
   useStage((ctx) => {
     const w = ctx.world
@@ -172,7 +184,7 @@ export function GoForward({ done }) {
     function unclip() {
       w.audio?.play?.('click')
       if (ahead) { go(); return }
-      loose = true; you.clip(null)
+      loose = true; you.clip(null); setSlip(true); w.fx.flash?.(pts[i], 'off')
       setNote('For this moment you are attached to nothing. And that is when the gust comes.')
       gust(ctx, 28, 2.5); you.pose('crouch'); you.say('…!', { secs: 2 })
       spots()
@@ -180,7 +192,7 @@ export function GoForward({ done }) {
     async function go() {
       moving = true; spots()
       you.clip(pts[i + 1]); drop2(); you.pose('stand')
-      i++; ahead = false
+      i++; ahead = false; setProg(i)
       await you.to(stations[i], { dur: 2.6 })
       if (!ctx.live) return
       moving = false
@@ -195,7 +207,7 @@ export function GoForward({ done }) {
     }
     again.current = async () => {
       if (moving) return
-      moving = true; setEnd(false); spots()
+      moving = true; setEnd(false); setSlip(false); setProg(0); spots()
       i = 0; ahead = false; loose = false; drop2()
       you.pose('stand'); await you.to(stations[0], { dur: 3.5 })
       if (!ctx.live) return
@@ -218,8 +230,11 @@ export function GoForward({ done }) {
   })
   return (
     <>
-      <Note>{note}</Note>
-      {!end && <Hint at="bc">Go forward to the bow without ever being unclipped.</Hint>}
+      <Goal title="Go forward to the bow without ever being unclipped" hold={0.4} doneText="Clip ahead first, then let go behind: never a moment on nothing." onDone={() => {}}
+        checks={[
+          { label: `At the bow (${Math.min(prog, 3)} of 3 moves)`, ok: end, off: 'Tap where the free tether goes next, then unclip the one behind.' },
+          { label: 'Never on nothing', ok: end && !slip, off: slip ? (end ? 'You were unclipped for a moment on the way. Go again: clip ahead first, every time.' : 'You let go before clipping on ahead. Carry on, clip first from here.') : 'Clip ahead first, then unclip behind.' },
+        ]}><Note>{note}</Note></Goal>
       {end && <Panel at="br"><Btn tone="pop" onClick={() => again.current?.()}>Go again</Btn></Panel>}
     </>
   )

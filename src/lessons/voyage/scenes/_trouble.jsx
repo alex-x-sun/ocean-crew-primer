@@ -162,7 +162,10 @@ export const MAP_CSS = `
   .trb-ctl .w3d-wheel-box { width: 4.4rem; height: 4.4rem; }
 }
 @media (max-width: 699.98px) and (orientation: portrait) {
-  .s-stage-3d .w3d-ui:has(> .trb-map) { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); align-items: stretch; }
+  .s-stage-3d .w3d:has(> .w3d-ui > .trb-map) { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); column-gap: .4rem; align-items: stretch; }
+  .s-stage-3d .w3d:has(> .w3d-ui > .trb-map) > *, .s-stage-3d .w3d-ui:has(> .trb-map) > * { grid-column: 1 / -1; }
+  .s-stage-3d .w3d-ui:has(> .trb-map) > .w3d-panel.trb-map { grid-column: 1; margin-left: 10px !important; }
+  .s-stage-3d .w3d-ui:has(> .trb-map) > .trb-ctl { grid-column: 2; margin-right: 10px !important; }
   .s-stage-3d .w3d-ui:has(> .trb-map) > .w3d-panel.trb-map { width: auto !important; max-width: none !important; margin: 0; align-self: start; }
   .s-stage-3d .w3d-ui:has(> .trb-map) > .trb-ctl { margin: 0; padding: .4rem .5rem; }
   .s-stage-3d .w3d-ui:has(> .trb-map) > .w3d-note { grid-column: 1 / -1; max-width: none !important; margin: 0; }
@@ -171,3 +174,13 @@ export const MAP_CSS = `
   .s-stage-3d .trb-ctl .w3d-seg button { padding-left: .4rem; padding-right: .4rem; }
 }
 `
+
+/** A brief in-world answer to a tap: `at` may be a vector, [x, y, z], an anchor name or a (v) => v function. Safe before the fx plugin has it. */
+export function flash(world, at, tone = 'good') {
+  try {
+    let p = at
+    if (typeof at === 'function') p = at(new THREE.Vector3())
+    else if (typeof at === 'string') p = world.spots.locate(at, new THREE.Vector3())
+    if (p) world.fx.flash?.(p, tone)
+  } catch { /* feedback only */ }
+}

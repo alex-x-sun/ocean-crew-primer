@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Panel, Slider, Btn, Seg, Hint } from '../../../world/ui.jsx'
+import { Panel, Btn, Hint, Goal, Helm } from '../../../world/ui.jsx'
 import { has } from '../../../boats.js'
 import { PART_NOTES, RIG_NOTES } from '../alongside.jsx'
 import { useScene, Tray } from './_kit.jsx'
@@ -15,6 +15,13 @@ const mix = (world, a, b, k, up = 0) => (out) => { const p = world.boat.anchor(a
 const wide = (world, k) => Math.max(1, k / (world.camera.aspect || 1.5))
 /** A phone held upright: tags carry a name only, and the one line goes in the panel. */
 const slim = (world) => (world.camera.aspect || 1.5) < 0.85
+/** The same view with the subject sitting a little lower in the picture, clear of the goal card at the top. */
+export const lower = (v, k = 0.085) => { if (!v?.pos) return v; const d = Math.hypot(v.pos[0] - v.target[0], v.pos[1] - v.target[1], v.pos[2] - v.target[2]) * k; return { ...v, pos: [v.pos[0], v.pos[1] + d, v.pos[2]], target: [v.target[0], v.target[1] + d, v.target[2]] } }
+/** Put a grip on something (world.grab). Where grips are not there, `fallback()` is used instead. → remove() */
+export function grip(world, spec, fallback) {
+  if (world.grab?.add) { const g = world.grab.add(spec); return () => g?.remove?.() }
+  return fallback?.() || (() => {})
+}
 
 /** She lies alongside as she would be left: four lines, four fenders. */
 export function moor(world) {
@@ -65,7 +72,7 @@ export function Arrive({ done }) {
 
 /** The collecting mechanic shared by the deck and the rig: glowing points; tap one (or the part itself) and the camera
  *  goes there, the part glows and its name and one line are pinned to it. Tap the sea to step back. Nothing is asked. */
-export function Explorer({ spec, build, overview, hint, closing, extra, done, prep = moor }) {
+export function Explorer({ spec, build, overview, hint, closing, extra, done, goal, prep = moor }) {
   const [found, setFound] = useState(() => new Set())
   const [total, setTotal] = useState(0)
   const [sel, setSel] = useState(null)
@@ -114,7 +121,9 @@ export function Explorer({ spec, build, overview, hint, closing, extra, done, pr
   const all = total > 0 && found.size === total
   return (
     <>
-      {!found.size && <Hint>{hint}</Hint>}
+      {goal ? <Goal title={goal} hold={0.3} doneText={closing} onDone={done}
+        checks={[{ label: `${found.size} of ${total || '…'} found`, ok: all, off: found.size ? 'tap the points that still glow' : hint }]} />
+        : !found.size && <Hint>{hint}</Hint>}
       <Panel at="br" className="w3d-fade">
         {sel?.t && <div className="w3d-name"><div className="w3d-name-t">{sel.t}</div><div className="w3d-name-s">{sel.s}</div></div>}
         <Tray found={found.size} total={total || 1}>{all ? closing : found.size ? `${found.size} of ${total || '…'} found` : `${total || '…'} things to find`}</Tray>
@@ -156,7 +165,7 @@ export function NameParts({ done }) {
       it('anchor', 'a_anchor', ['anchor'], { cam: { az: 50, el: 14, r: L * 0.36 } }),
     ]
   }
-  return <Explorer spec={DOCK} build={build} overview={(w) => hullView(w)} done={done}
+  return <Explorer spec={DOCK} build={build} overview={(w) => hullView(w)} done={done} goal="Walk the deck: find every glowing point and hear its name"
     hint="Tap a glowing point, or any part of the boat, to hear what it is called."
     closing="That is the whole deck. You will hear these names all day." />
 }
@@ -164,13 +173,36 @@ export function NameParts({ done }) {
 /* PortStarboard: seen from astern, her port half glows red and her starboard half green. Turn round: the colours stay with
    the boat. Give her some wind from either side and WINDWARD / LEEWARD swap. */
 export function PortStarboard({ done }) {
+  const [ok, setOk] = useState({ ahead: false, port: false, stbd: false })
   const [aft, setAft] = useState(false)
-  const [wind, setWind] = useState(null)
-  const api = useRef({})
   useScene((world, s) => {
-    world.reset({ ...DOCK, wind: { from: 300, kn: 3 }, cam: 'far' })
+    world.reset({ ...DOCK, wind: { from: 300, kn: 3 }, cam: 'far', orbit: true })
     const view = (az) => ({ target: [0, 1.6, az ? -0.5 : 0.5], az, el: 24, r: (world.boat.dims?.loa || 12) * 1.55 * wide(world, 1.15) })
     const tag = (t, sub, c, cls = '') => <span className={'w3d-side-tag ' + cls} style={c ? { '--c': c } : undefined}><b>{t}</b>{sub && !slim(world) && <i>{sub}</i>}</span>
+    const got = {}
+    const mark = (k) => { if (got[k]) return; got[k] = true; setOk((o) => ({ ...o, [k]: true })); world.audio?.play('click') }
+    const blow = (side) => {
+      const half = (world.boat.dims?.beam || 4) * 0.5 + 0.2, w = side === 'port' ? -1 : 1
+      world.wind.from = w < 0 ? 270 : 90
+      world.wind.kn = 11
+      world.fx.windStreaks(true, { density: 1.2 })
+      world.boat.set({ heel: -w * 3.5 }, { dur: 1.2 })
+      world.spots.pin('ww', { boat: [w * (half + 0.5), 1.6, -3.4] }, tag('Windward', 'the wind gets here first', null, 'w3d-side-tag-wind'), { side: w < 0 ? 'l' : 'r' })
+      world.spots.pin('lw', { boat: [-w * (half + 0.5), 1.6, -3.4] }, tag('Leeward', 'the sheltered side', null, 'w3d-side-tag-wind'), { side: w < 0 ? 'r' : 'l' })
+      world.audio?.play('whoosh')
+      world.fx.flash?.(world.spots.locate({ boat: [w * (half + 2.2), 1.2, 0] }, V()), 'good')
+      mark(side === 'port' ? 'port' : 'stbd')
+      paint(side)
+    }
+    // the wind is something you can touch: tap the air on either side of her and it blows from there
+    const paint = (from) => {
+      const L = world.boat.dims?.loa || 12.4, out = (world.boat.dims?.beam || 4) * 0.5 + L * 0.22
+      world.spots.set([
+        { id: 'wp', at: { boat: [-out, 1.2, -L * 0.18] }, label: from === 'port' ? 'Wind from port' : 'Wind from here', state: from === 'port' ? 'on' : 'pulse', side: 'l', onTap: () => blow('port') },
+        { id: 'ws', at: { boat: [out, 1.2, -L * 0.18] }, label: from === 'starboard' ? 'Wind from starboard' : 'Wind from here', state: from === 'starboard' ? 'on' : 'pulse', side: 'r', onTap: () => blow('starboard') },
+      ])
+    }
+    let went = false
     s.ready(() => {
       moor(world)
       s.off(tintHalves(world))
@@ -179,31 +211,28 @@ export function PortStarboard({ done }) {
       world.spots.pin('stern', 'a_stern', tag('Stern', 'aft'), { side: 't' })
       world.spots.pin('port', { boat: [-half, 1.6, 0.6] }, tag('Port', 'her left · red', '#c8102e'), { side: 'l' })
       world.spots.pin('stbd', { boat: [half, 1.6, 0.6] }, tag('Starboard', 'her right · green', '#2f8a43'), { side: 'r' })
-      world.cam.go(view(180), { dur: 2.4 })
+      world.cam.go(view(180), { dur: 2.4 }).then(() => { went = true })
+      paint(null)
     })
-    api.current = {
-      turn: (toAft) => { world.cam.go(view(toAft ? 0 : 180), { dur: 2 }); world.audio?.play('whoosh'); done?.() },
-      wind: (side) => {
-        const half = (world.boat.dims?.beam || 4) * 0.5 + 0.2, w = side === 'port' ? -1 : 1
-        world.wind.from = w < 0 ? 270 : 90
-        world.wind.kn = 11
-        world.fx.windStreaks(true, { density: 1.2 })
-        world.boat.set({ heel: -w * 3.5 }, { dur: 1.2 })
-        world.spots.pin('ww', { boat: [w * (half + 0.5), 1.6, -3.4] }, tag('Windward', 'the wind gets here first', null, 'w3d-side-tag-wind'), { side: w < 0 ? 'l' : 'r' })
-        world.spots.pin('lw', { boat: [-w * (half + 0.5), 1.6, -3.4] }, tag('Leeward', 'the sheltered side', null, 'w3d-side-tag-wind'), { side: w < 0 ? 'r' : 'l' })
-        world.audio?.play('whoosh')
-        done?.()
-      },
-    }
+    // walk round her by dragging: from ahead, looking aft, her port side is on YOUR right, and still red
+    const p = V()
+    let wasAft = false
+    s.tick(() => {
+      if (!went) return
+      world.boat.group.worldToLocal(p.copy(world.camera.position))
+      const L = world.boat.dims?.loa || 12.4, front = p.z < -L * 0.35 && Math.abs(p.x) < Math.abs(p.z) * 0.9
+      if (front !== wasAft) { wasAft = front; setAft(front) }
+      if (front) mark('ahead')
+    })
   })
   return (
-    <>
-      <Hint>{aft ? 'Now you are looking aft. Her port side is still her port side.' : 'You are behind her, looking forward: port is on your left.'}</Hint>
-      <Panel at="br">
-        <Btn on onClick={() => { api.current.turn?.(!aft); setAft(!aft) }}>{aft ? 'Face forward again' : 'Turn round and face aft'}</Btn>
-        <Seg label="Let the wind blow from" options={[{ id: 'port', label: 'Port' }, { id: 'starboard', label: 'Starboard' }]} value={wind} onChange={(v) => { setWind(v); api.current.wind?.(v) }} />
-      </Panel>
-    </>
+    <Goal title="Walk round to her bow, then bring the wind from each side" hold={0.4} onDone={done}
+      doneText="Port and starboard belong to the boat. Windward and leeward belong to the wind."
+      checks={[
+        { label: aft && ok.ahead ? 'From ahead: her port is still her port' : 'Seen from ahead, looking aft', ok: ok.ahead, off: 'drag the picture to walk round to her bow' },
+        { label: 'Wind from port', ok: ok.port, off: 'tap the glowing point off her port side' },
+        { label: 'Wind from starboard', ok: ok.stbd, off: 'tap the glowing point off her starboard side' },
+      ]} />
   )
 }
 /** Tint the boat's port half red and her starboard half green (her navigation-light colours). → undo */
@@ -248,7 +277,7 @@ export function NameRig({ done }) {
       it('bowsprit', 'part:bowsprit', ['bowsprit']),
     ]
   }
-  return <Explorer spec={DOCK} build={build} overview={sideView} done={done}
+  return <Explorer spec={DOCK} build={build} overview={sideView} done={done} goal="Find everything that stands up: mast, wires and sails"
     hint="Tap the mast, the wires and the sails. Touch a sail and it goes up."
     closing="Mast, wires, sails: that is the rig."
     extra={(world) => <Btn onClick={() => world?.boat.set({ main: 0, jib: 0, staysail: 0, luff: 0 }, { dur: 2.5 })}>Stow the sails</Btn>} />
@@ -257,18 +286,16 @@ export function NameRig({ done }) {
 /* UnderWater: the sea turns to glass and the keel and rudder appear. Turn the wheel (or push the tiller): the rudder
    answers, an arrow shows the stern being pushed and a track shows where the bow will go. */
 export function UnderWater({ done }) {
-  const [x, setX] = useState(0)
-  const [r, setR] = useState(0)
+  const [ok, setOk] = useState({ s: false, p: false })
   const tiller = has('tiller')
-  const api = useRef({})
-  const world = useScene((world, s) => {
-    world.reset({ ...DOCK, cam: 'far' })
+  useScene((world, s) => {
+    world.reset({ ...DOCK, cam: 'far', orbit: true })
     let arrow = null, path = null, last = 0
     const view = () => { const L = world.boat.dims?.loa || 12.4; return { target: [0, -0.2, -L * (slim(world) ? 0.03 : 0.2)], az: 124, el: 11, r: L * 2.15 * wide(world, 1.2), elMin: -25, fov: 35 } }
     s.ready(() => {
       const b = world.boat, d = b.dims || {}
       world.cam.go(view(), { dur: 2.2 })
-      s.later(() => { setX(0.85); world.env.set({ xray: 0.85 }) }, 900)
+      s.later(() => world.env.set({ xray: 0.85 }), 900)
       s.later(() => {
         const N = RIG_NOTES
         const keel = ['keel', 'centreboard'].find((p) => b.has(p)), rud = ['rudder', 'rudder_s'].find((p) => b.has(p))
@@ -279,30 +306,34 @@ export function UnderWater({ done }) {
         if (d.draft && !slim(world)) world.spots.pin('draft', { boat: [0, -d.draft - 0.15, -(d.loa || 12) * 0.03] }, `${d.draft.toFixed(1)} m ${slim(world) ? 'deep' : 'under the surface'}`, { side: 'b' })
       }, 2600)
     })
-    // `deg` > 0: the bow will go to starboard (wheel turned to starboard, or tiller pushed to port)
-    api.current.rudder = (deg) => {
-      world.boat.set({ rudder: deg }, { dur: 0.25 })
+    // the helm moves the rudder; this draws what the rudder then does. `deg` > 0: the bow will go to starboard
+    const got = {}
+    s.tick(() => {
+      const deg = world.boat.state.rudder || 0
       const q = Math.round(deg / 5)
       if (q === last) return
       last = q
       arrow?.remove(); path?.remove(); arrow = path = null
       if (!q) return
-      const L = world.boat.dims?.loa || 12.4, sgn = Math.sign(deg), k = Math.abs(deg) / 35
+      const L = world.boat.dims?.loa || 12.4, sgn = Math.sign(deg), k = Math.min(1, Math.abs(deg) / 35)
       arrow = world.fx.arrow({ from: [-sgn * 0.35, -0.06 * L, L * 0.455], dir: [-sgn, 0, 0], len: (1 + 2.4 * k) * L / 12.4, color: 0xd0683a, width: 0.22 * Math.max(0.6, L / 12.4), label: slim(world) ? 'stern pushed' : 'the stern is pushed this way', frame: 'boat' })
       const R = L * (2.6 - 1.7 * k), pts = []
       for (let i = 0; i <= 16; i++) { const a = (i / 16) * (0.5 + 0.5 * k); pts.push([sgn * R * (1 - Math.cos(a)), -L * 0.52 - R * Math.sin(a)]) }
       path = world.fx.path(pts, { color: 0x1f63a0, width: 0.3, dashed: true, head: true, label: slim(world) ? undefined : 'so the bow goes here' })
-      done?.()
-    }
+      if (Math.abs(deg) >= 15) { const key = sgn > 0 ? 's' : 'p'; if (!got[key]) { got[key] = true; setOk((o) => ({ ...o, [key]: true })); world.audio?.play('click') } }
+    })
+    s.off(() => { arrow?.remove(); path?.remove() })
   })
+  const turn = (side) => (tiller ? `Tiller pushed to ${side === 'starboard' ? 'port' : 'starboard'}` : `Wheel to ${side}`)
   return (
     <>
-      <Hint>Slide the sea away. Then turn the {tiller ? 'tiller' : 'wheel'} and watch the rudder.</Hint>
-      <Panel at="br">
-        <Slider label="See through the sea" value={x} onChange={(v) => { setX(v); world?.env.set({ xray: v }) }} min={0} max={1} format={(v) => Math.round(v * 100) + '%'} />
-        <Slider label={tiller ? 'Tiller' : 'Wheel'} value={r} min={-35} max={35} step={1} left={tiller ? 'push to starboard' : 'to port'} right={tiller ? 'push to port' : 'to starboard'}
-          format={(v) => (v === 0 ? 'amidships' : Math.abs(v) + '°')} onChange={(v) => { setR(v); api.current.rudder?.(v) }} />
-      </Panel>
+      <Goal title={`Steer each way and watch the rudder push the stern`} hold={0.5} onDone={done}
+        doneText="The rudder pushes the stern sideways. The bow goes the other way."
+        checks={[
+          { label: `${turn('starboard')}: bow goes to starboard`, ok: ok.s, off: tiller ? 'push the tiller well over to port' : 'turn the wheel well over to starboard' },
+          { label: `${turn('port')}: bow goes to port`, ok: ok.p, off: tiller ? 'now push it over to starboard' : 'now turn it over to port' },
+        ]} />
+      <Helm max={35} />
     </>
   )
 }

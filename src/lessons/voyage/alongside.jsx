@@ -104,7 +104,7 @@ export const lessons = [
         <p>Tap the sails too. They are stowed now; touch one and it goes up.</p>
       </> },
       { kind: 'do', title: 'Under the water', scene: aboard.UnderWater, say: () => <>
-        <p>Half the boat is out of sight. Slide the sea away and there is the <b>keel</b>, a heavy fin that keeps her upright, and the <b>rudder</b> that steers her.</p>
+        <p>Half the boat is out of sight. Look through the sea and there is the <b>keel</b>, a heavy fin that keeps her upright, and the <b>rudder</b> that steers her.</p>
         <p>Turn the {helm()} and watch the rudder. {has('tiller') ? 'A tiller works backwards: push it to port and the bow goes to starboard.' : 'A wheel works like a car: turn it the way you want to go.'} It only steers when water is moving past it.</p>
       </> },
     ],

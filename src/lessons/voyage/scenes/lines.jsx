@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Panel, Slider, Btn, Seg, Hint } from '../../../world/ui.jsx'
+import { Panel, Slider, Btn, Seg, Goal } from '../../../world/ui.jsx'
 import { useScene, useLatest } from './_kit.jsx'
 import { LINE_NOTES, SAIL_NOTES } from '../alongside.jsx'
 import { bt, Bt, is } from '../../../boats.js'
 import { rigBerth } from './castoff.jsx'
+import { grip } from './aboard.jsx'
 
 // Lesson `lines` · Lines and Sails. Alongside, a light breeze over the port bow (the pontoon side) so a hoisted sail
 // fills gently to starboard and can be worked without the boat going anywhere. Names follow the handbook.
@@ -22,7 +23,7 @@ function controls(world) {
   const stay = (k) => (out) => lerp3(A('a_forestay_bot'), A('a_forestay_top'), k, out)
   const L = b.dims.loa, H = b.dims.mastHeight, mz = b.local('a_mast_base')?.z ?? -1
   const list = [
-    { id: 'main_halyard', note: 'main_halyard', glow: 'main_halyard', at: mast(0.3), key: 'main', ends: ['down', 'hoisted'], side: 'l',
+    { id: 'main_halyard', note: 'main_halyard', glow: 'main_halyard', at: mast(0.13), key: 'main', ends: ['down', 'hoisted'], side: 'l',
       view: { target: [0, H * 0.45, mz], az: 125, el: 8, r: L * 2.5 } },
     furl
       ? { id: 'furling_line', note: 'furling_line', glow: 'furling_line', at: 'a_furler', key: 'jib', ends: ['rolled up', 'all out'], side: 't',
@@ -56,12 +57,26 @@ function work(world, line, v) {
   b.set(p)
   world.audio?.loop?.('flog', p.luff > 0.4 ? p.luff * 0.6 : 0)
 }
+/** The grip that puts a line in the hand: a rope is pulled along its own run, a car or traveller slides on its track. */
+function handle(world, line, get, set) {
+  const b = world.boat, L = b.dims.loa, V = (x, y, z) => new THREE.Vector3(x, y, z)
+  const at = (o = new THREE.Vector3()) => (typeof line.at === 'function' ? line.at(o) : o.copy(b.anchor(line.at) || o)) || o
+  const base = { id: line.id, value: get, set, min: line.min ?? 0, max: 1, label: txt(LINE_NOTES[line.note][0]), verbs: line.ends, at: () => at() }
+  if (line.key === 'traveller') { const w = (b.dims.beam || 4) * 0.28; return { ...base, kind: 'slide', a: () => at().add(V(-w, 0, 0)), b: () => at().add(V(w, 0, 0)), at: () => at().add(V(get() * w, 0, 0)) } }
+  if (line.key === 'car') { const w = L * 0.06; return { ...base, kind: 'slide', a: () => at().add(V(0, 0, w)), b: () => at().add(V(0, 0, -w)) } }
+  const axis = line.key === 'main' ? V(0, -1, 0) // haul down on the halyard and the sail goes up
+    : line.key === 'jib' ? (line.id === 'furling_line' ? V(0, 0.2, -1) : V(0, -1, 0))
+    : line.key === 'mainsheet' ? V(0, -1, 0.25) : line.key === 'jibsheet' ? V(0.1, -0.2, 1) : V(0, -1, -0.4)
+  axis.normalize()
+  return { ...base, kind: 'pull', axis: () => axis, travel: line.key === 'main' || line.key === 'jib' ? L * 0.22 : L * 0.12, load: () => (line.key === 'main' || line.key === 'jib' ? 0.3 : 0.15) }
+}
 const wide = (world) => { const d = world.boat.dims; return { target: [0.4, d.mastHeight * 0.14, -d.loa * 0.02], az: 142, el: 19, r: d.loa * (world.width < 560 ? 3.1 : 1.7) } }
 export function SailControls({ done }) {
   const [sel, setSel] = useState(null) // the chosen line
   const [val, setVal] = useState(0)
   const [seen, setSeen] = useState(0)
   const R = useRef({ lines: [], seen: new Set() })
+  const [hands, setHands] = useState(!!0)
   const selRef = useLatest(sel)
   const pick = (world, line) => {
     const b = world.boat
@@ -74,10 +89,14 @@ export function SailControls({ done }) {
       b.lineGlow(line.glow || null)
       world.spots.highlight(line.parts || null)
       world.cam.go(line.view, { dur: 1.3 })
-      R.current.seen.add(line.id); setSeen(R.current.seen.size)
-      if (R.current.seen.size >= 4) done?.()
-    } else { b.visOverride = null; b.lineGlow(null); world.spots.highlight(null); world.cam.go(wide(world), { dur: 1.2 }) }
-    world.spots.set(R.current.lines.filter((l) => !line || l === line).map((l) => ({ id: l.id, at: l.at, label: txt(LINE_NOTES[l.note][0]), side: l.side, state: l === line ? 'on' : R.current.seen.has(l.id) ? 'done' : 'pulse', onTap: () => pick(world, l) })))
+      // the line goes into the learner's hand: a grip on the line itself
+      const r = R.current
+      r.ungrip?.(); r.v0 = b.state[line.key]
+      const set = (v) => { setVal(v); work(world, line, v); if (Math.abs(v - r.v0) > 0.25 * (1 - (line.min ?? 0)) && !r.seen.has(line.id)) { r.seen.add(line.id); setSeen(r.seen.size); world.audio?.play('click'); world.fx.flash?.(world.spots.locate(line.at, new THREE.Vector3()), 'good') } }
+      r.ungrip = grip(world, handle(world, line, () => b.state[line.key], set))
+      setHands(!!world.grab?.add)
+    } else { R.current.ungrip?.(); R.current.ungrip = null; b.visOverride = null; b.lineGlow(null); world.spots.highlight(null); world.cam.go(wide(world), { dur: 1.2 }) }
+    world.spots.set(R.current.lines.filter((l) => !line || l === line).map((l) => ({ id: l.id, at: l.at, label: txt(LINE_NOTES[l.note][0]), side: l.side, state: l === line ? 'on' : R.current.seen.has(l.id) ? 'done' : 'pulse', onTap: () => pick(world, l) })).filter((sp) => !(line && world.grab?.add)))
   }
   const world = useScene((world, s) => {
     world.reset({ place: 'dock', wind: { from: 300, kn: 6 }, boat: { heading: 0, sails: 'down', boom: 0, mainsheet: 0.85, jibsheet: 0.7, vang: 0.4, jibSide: 's' }, cam: 'hero', orbit: true })
@@ -88,17 +107,18 @@ export function SailControls({ done }) {
       pick(world, null)
       world.spots.onMiss(() => { if (selRef.current) pick(world, null) })
     })
-    s.off(() => { if (world.boat) world.boat.visOverride = null; world.audio?.loop?.('flog', 0); world.spots.onMiss(null) })
+    s.off(() => { R.current.ungrip?.(); if (world.boat) world.boat.visOverride = null; world.audio?.loop?.('flog', 0); world.spots.onMiss(null) })
   })
   const note = sel && LINE_NOTES[sel.note]
   return (
     <>
-      <Hint>{sel ? 'Work the line with the slider and watch what moves.' : seen ? 'Pick another line. Tap the water to step back.' : 'Tap a line’s tag: its whole run lights up.'}</Hint>
+      <Goal title="Take four lines in hand. Pull each one and see what it moves." hold={0.6} onDone={done} doneText="Every line has one job. Now you have felt four of them."
+        checks={[{ label: `${Math.min(seen, 4)} of 4 lines worked`, ok: seen >= 4, off: sel ? (R.current.seen.has(sel.id) ? 'tap the water to step back, then pick another line' : 'drag the grip on the line and watch what moves') : 'tap a line’s tag to take hold of it' }]} />
       {sel && (
         <Panel at="br" title={txt(note[0])}>
           <p style={{ margin: '.2rem 0 .5rem', maxWidth: '18rem' }}>{txt(note[1])}</p>
-          <Slider label={sel.key === 'main' || sel.key === 'jib' ? 'Haul' : 'Pull'} value={val} min={sel.min ?? 0} max={1} step={0.01} left={sel.ends[0]} right={sel.ends[1]} format={() => ''}
-            onChange={(v) => { setVal(v); work(world, sel, v) }} />
+          {!hands && <Slider label={sel.key === 'main' || sel.key === 'jib' ? 'Haul' : 'Pull'} value={val} min={sel.min ?? 0} max={1} step={0.01} left={sel.ends[0]} right={sel.ends[1]} format={() => ''}
+            onChange={(v) => { setVal(v); work(world, sel, v) }} />}
           <div style={{ marginTop: '.45rem' }}><Btn onClick={() => pick(world, null)}>All the lines</Btn></div>
         </Panel>
       )}
@@ -121,7 +141,7 @@ export function SailParts({ done }) {
     const b = world.boat
     setSail(sl); setPart(pt)
     b.sailGlow(sl, pt)
-    if (pt) { R.current.seen.add(sl + pt); setFound(R.current.seen.size); world.audio?.play('click'); if (R.current.seen.size >= 6) done?.() }
+    if (pt) { R.current.seen.add(sl + pt); setFound(R.current.seen.size); world.audio?.play('click'); }
     world.spots.set(ORDER.map((n) => ({ id: n, at: (out) => b.sailPoint(sl, n, out), label: SAIL_NOTES[n][0], side: SIDES[n], state: n === pt ? 'on' : R.current.seen.has(sl + n) ? 'done' : 'pulse', onTap: () => show(world, sl, n) })))
   }
   const world = useScene((world, s) => {
@@ -139,7 +159,8 @@ export function SailParts({ done }) {
   }
   return (
     <>
-      <Hint>{flog ? 'This is flogging. A few minutes of it does a season’s wear.' : part ? 'Tap the others. The same six names are on every sail.' : 'Tap a corner or an edge of the sail.'}</Hint>
+      <Goal title="Name the sail: three corners and three edges" hold={0.4} onDone={done} doneText="Head, tack, clew. Luff, leech, foot. The same on every sail."
+        checks={[{ label: `${Math.min(found, 6)} of 6 found`, ok: found >= 6, off: flog ? 'this is flogging: a few minutes of it does a season’s wear' : part ? 'tap the others' : 'tap a corner or an edge of the sail' }]} />
       <Panel at="br" title={part ? SAIL_NOTES[part][0] : null}>
         {part && <p style={{ margin: '.2rem 0 .5rem', maxWidth: '17rem' }}>{part === 'clew' && sail === 'jib' ? `The back corner. The ${bt('headsail')} sheets are tied here, with bowlines.` : part === 'clew' ? 'The back corner. On the main the outhaul holds it to the boom end.' : SAIL_NOTES[part][1]}</p>}
         <Seg label="Sail" options={[{ id: 'main', label: 'Mainsail' }, { id: 'jib', label: Bt('headsail') }]} value={sail} onChange={(v) => show(world, v, null)} />

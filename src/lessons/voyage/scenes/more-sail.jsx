@@ -2,8 +2,8 @@
    Nothing here is marked. The boat answers. */
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Panel, Slider, Btn, Seg, Hint, Readout } from '../../../world/ui.jsx'
-import { useScene, useLive, Wheel, wrap180, wrap360, pv, kn } from './_sailing.jsx'
+import { Panel, Btn, Seg, Hint, Readout, Goal } from '../../../world/ui.jsx'
+import { useScene, useLive, Wheel, wrap180, wrap360, pv, kn, grip, carGrip, boatDir, clamp } from './_sailing.jsx'
 import { closeView } from './aboard.jsx'
 
 const D2R = Math.PI / 180
@@ -23,6 +23,9 @@ export function Apparent({ done }) {
   const [c, setC] = useState('beam')
   const [cap, setCap] = useState(8)
   const tried = useRef(new Set(['beam']))
+  const [nTried, setNTried] = useState(1)
+  const [slowed, setSlowed] = useState(false)
+  const capRef = useRef(null)
   const world = useScene((world, ctx) => {
     world.reset({ place: 'sea', wind: { from: 0, kn: 14 }, boat: { heading: 90, sails: 'up' }, sim: { autoTrim: true, autoHelm: 90, maxSpeed: 8 },
       cam: pv({ target: [0, 3, -2], az: 200, el: 40, r: 52 * Math.max(1, (world.boat?.dims?.loa || 12.4) / 12.4) }, 0.1, 1.15), orbit: true, followHeading: false })
@@ -41,6 +44,9 @@ export function Apparent({ done }) {
       tw.set({ from: A, to: B }); bw.set({ from: B, to: C }); aw.set({ from: A, to: C })
     }
     ctx.tick(place, 80)
+    // the blue arrow is your own speed: take hold of its head and shorten it to slow her down
+    grip(world, ctx, { id: 'own-speed', kind: 'pull', at: (o) => (o || new THREE.Vector3()).copy(B).setY(B.y + 0.2), axis: () => dirOf(world.boat.state.heading, new THREE.Vector3()), travel: 9 * K,
+      value: () => world.sim.opts.maxSpeed ?? 8, set: (v) => capRef.current?.(Math.round(clamp(v, 0, 9) * 2) / 2), min: 0, max: 9, near: 400, label: 'Your own speed', verbs: ['slow her', 'let her go'] })
     ctx.ready(() => {
       world.spots.pin('aw-t', (o) => o.copy(A).lerp(B, 0.5).setY(A.y + 1.2), 'True wind', { className: 'w3d-fxlabel', side: 't' })
       world.spots.pin('aw-b', (o) => (world.boat.state.speed > 1.2 ? o.copy(B).lerp(C, 0.5).setY(A.y + 1.2) : false), 'Your own speed', { className: 'w3d-fxlabel', side: 't' })
@@ -51,16 +57,20 @@ export function Apparent({ done }) {
   const pick = (id) => {
     setC(id); world.audio?.play('click')
     world.sim.course = COURSES.find((x) => x.id === id).course
-    tried.current.add(id); if (tried.current.size >= 3) done?.()
+    tried.current.add(id); setNTried(tried.current.size)
   }
-  const hold = (v) => { setCap(v); world.sim.opts.maxSpeed = v }
+  const hold = (v) => { setCap(v); world.sim.opts.maxSpeed = v; if (v <= 3) setSlowed(true) }
+  capRef.current = hold
   const cur = COURSES.find((x) => x.id === c)
   return (
     <>
-      <Hint>Change her course and her speed. Watch the orange arrow: that is the wind you feel and trim to.</Hint>
+      <Goal title="See how your own speed bends the wind you feel" hold={1} doneText="The orange arrow is the wind you trim to: it changes with course and with speed." onDone={done}
+        checks={[
+          { label: `Three courses (${Math.min(nTried, 3)} of 3)`, ok: nTried >= 3, off: 'Pick another course below and watch the orange arrow swing.' },
+          { label: 'Slowed her right down', ok: slowed, off: 'Take hold of the blue arrow (your own speed) and drag it short: under 3 knots.' },
+        ]} />
       <Panel at="br" className="w3d-sail w3d-fade" style={{ maxWidth: 'min(25rem, 94vw)' }}>
         <Seg label="Course" value={c} onChange={pick} options={COURSES.map((x) => ({ id: x.id, label: x.label }))} />
-        <Slider label="Let her go, up to" value={cap} onChange={hold} min={0} max={9} step={0.5} unit=" kn" left="stopped" right="flying" />
         <div className="w3d-row">
           <Readout label="True wind" value={kn(live.tw)} unit="kn" />
           <Readout label="Boat" value={live.v} unit="kn" />
@@ -206,7 +216,8 @@ export function Reefing({ done }) {
   const all = i >= REEF.length
   return (
     <>
-      <Hint>{all ? 'One reef in. Drag to look at the smaller sail.' : 'Tap the glowing point on the boat to do the next job.'}</Hint>
+      <Goal title="Put one reef in, one job at a time" hold={0.4} doneText="One reef in: less heel, a lighter helm, hardly any slower." done={all} onDone={() => {}}
+        checks={[{ label: `${Math.min(i, REEF.length)} of ${REEF.length} jobs`, ok: all, off: `Next: tap the glowing point on the boat (${REEF[Math.min(i, REEF.length - 1)].label}).` }]} />
       <Panel at="br" className="w3d-sail w3d-fade">
         <div className="w3d-row">
           <Readout label="Heel" value={live.heel} unit="°" tone={live.heel > 24 ? 'warn' : undefined} />
@@ -225,7 +236,8 @@ export function Furling({ done }) {
   const [roll, setRoll] = useState(0)
   const [car, setCar] = useState(false)
   const used = useRef(false)
-  const world = useScene((world) => {
+  const api = useRef({})
+  const world = useScene((world, ctx) => {
     const L = world.boat?.dims?.loa || 12.4
     world.reset({ place: 'sea', wind: { from: 0, kn: 22 }, boat: { heading: 305, sails: 'up' }, sim: { autoTrim: true, autoHelm: 305 },
       cam: pv({ target: [0, L * 0.32, -L * 0.2], az: 128, el: 12, r: L * 2.2, fov: 35 }, 0.1, 1.2), orbit: true, followHeading: true })
@@ -233,24 +245,35 @@ export function Furling({ done }) {
     world.boat.set({ reef: 1 })
     world.fx.windStreaks(true, { density: 1 })
     world.boat.lineGlow?.('furling_line')
+    const v1 = new THREE.Vector3(), v2 = new THREE.Vector3()
+    ctx.ready(() => {
+      // the furling line comes aft along the side deck to the cockpit: take hold of it there and haul aft
+      grip(world, ctx, { id: 'furling-line', kind: 'pull', near: 200,
+        at: (o) => { const f = world.boat.anchor('a_furler', v1), c = world.boat.anchor('a_clutch_p', v2) || world.boat.anchor('a_car_p', v2); if (!f || !c) return false; return (o || new THREE.Vector3()).copy(f).lerp(c, 0.32).setY(c.y + 0.45) },
+        axis: () => boatDir(world, 0, 0, 1), travel: 5, value: () => api.current.roll || 0, set: (v) => api.current.pull?.(clamp(v, 0, 1)), min: 0, max: 1,
+        zone: () => [0.3, 0.6], load: () => 0.5, label: 'Furling line', verbs: ['let out', 'roll away'] })
+      carGrip(world, ctx, { onSet: (v) => api.current.car?.(v) })
+    })
   })
   const live = useLive((w) => ({ heel: Math.round(Math.abs(w.boat.state.heel)), v: kn(w.boat.state.speed) }), 4)
   const pull = (v) => {
-    setRoll(v); world.boat.set({ jib: 1 - v })
-    if (!used.current && v > 0.25) { used.current = true; done?.() }
+    api.current.roll = v; setRoll(v); world.boat.set({ jib: 1 - v })
     if (Math.round(v * 20) % 2 === 0) world.audio?.play('ratchet', { gain: 0.5 })
   }
-  const move = () => { const n = !car; setCar(n); world.audio?.play('click'); world.boat.set({ car: n ? 0.85 : 0 }, { dur: 1 }) }
+  api.current.pull = pull
+  api.current.car = (v) => setCar(v > 0.45)
   const say = roll < 0.08 ? 'One reef in the main already, and still too much sail forward. The genoa rolls up round its own forestay: ease the sheet a little, then pull the furling line.'
     : roll > 0.92 ? 'All rolled away, with two turns of sheet round it. This is how she is left in harbour, and how you get rid of a headsail in a hurry.'
       : !car ? 'A smaller sail, and its clew has moved forward and up. The sheet now pulls along the foot and the top of the sail twists open. Move the sheet car forward.'
         : 'Car forward: the sheet pulls down on the leech again and the whole sail works. Keep a little tension on the sheet as you roll, so the roll is tight.'
   return (
     <>
-      <Hint>Pull the furling line and watch the genoa roll away. Then look at where the sheet leads.</Hint>
+      <Goal title="Roll the genoa down to a working size, then lead the sheet for it" hold={1} doneText="A smaller headsail that still sets properly." onDone={done}
+        checks={[
+          { label: 'Rolled to about half', ok: roll >= 0.3 && roll <= 0.6, off: roll > 0.6 ? 'Too much rolled away: let some out again.' : 'Drag the furling line aft to roll some of the genoa away.' },
+          { label: 'Sheet car forward', ok: car, off: 'The clew has moved forward and up: slide the sheet car forward along its track.' },
+        ]} />
       <Panel at="br" className="w3d-sail w3d-fade">
-        <Slider label="Furling line" value={roll} onChange={pull} min={0} max={1} step={0.05} left="all out" right="rolled away" format={(v) => Math.round(v * 100) + '%'} />
-        <Btn on={car} onClick={move}>{car ? 'Car forward' : 'Move the sheet car forward'}</Btn>
         <div className="w3d-row">
           <Readout label="Heel" value={live.heel} unit="°" tone={live.heel > 24 ? 'warn' : undefined} />
           <Readout label="Speed" value={live.v} unit="kn" />

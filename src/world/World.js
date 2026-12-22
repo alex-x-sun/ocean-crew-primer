@@ -15,7 +15,7 @@ export { PAPER, D2R, ORDER, bearingVec, clamp, lerp, ease, angDiff } from './con
 // Modules written alongside this one (the boat, the sailing model, the crew, props) plug themselves in:
 // each exports install(world) and puts its object on the world (world.boat, world.sim, world.crew, world.props, world.closeups).
 // world.reset() calls each one's reset(spec) if it has one.
-const plugins = import.meta.glob(['./{boat,sim,crew,props,audio,interior}.js', './closeups/index.js'], { eager: true })
+const plugins = import.meta.glob(['./{boat,sim,crew,props,audio,interior,grab}.js', './closeups/index.js'], { eager: true })
 
 export class World {
   constructor() {
@@ -88,7 +88,7 @@ export class World {
     this.spots.reset()
     const place = spec.place || 'sea'
     this.env.reset({ place, time: spec.time || 'day', xray: spec.xray || 0 })
-    for (const k of ['sim', 'boat', 'crew', 'props', 'closeups', 'interior']) { try { this[k]?.reset?.(spec[k] ?? (k === 'boat' ? {} : undefined), spec) } catch (e) { console.error('[world] ' + k + '.reset failed', e) } }
+    for (const k of ['grab', 'sim', 'boat', 'crew', 'props', 'closeups', 'interior']) { try { this[k]?.reset?.(spec[k] ?? (k === 'boat' ? {} : undefined), spec) } catch (e) { console.error('[world] ' + k + '.reset failed', e) } }
     // the bench has no boat unless the scene asks for it (the boat module shows itself again when its model lands, hence the tick)
     const hide = place === 'studio' && !spec.boat?.visible
     if (this.boat?.group && this._hideBoat && !hide) this.boat.group.visible = this.boat._loaded ?? true

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { useWorld } from '../../../world/Stage3D.jsx'
 
 // Helpers for the under-sail scenes (wind, points, keel, trim): scene lifetime, live read-outs, a wheel to steer with.
@@ -50,64 +51,8 @@ export const wrap360 = (a) => ((a % 360) + 360) % 360
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const kn = (v) => (Math.round(Math.max(0, v) * 10) / 10).toFixed(1)
 
-/** The helm. Drag it sideways (or hold ← →, or A / D anywhere) and the rudder goes over; let go and it centres.
- *  It is a real range input underneath, so it works with touch, mouse and keyboard. */
-export function Wheel({ max = 30, tiller: asTiller, label: lbl, onSteer }) {
-  const world = useWorld()
-  // a boat with no wheel is steered with a tiller: show that instead (the model may land after the first paint)
-  const [, setLanded] = useState(0)
-  useEffect(() => world?.boat?.onLoad?.(() => setLanded((n) => n + 1)), [world])
-  const tiller = asTiller ?? (!!world?.boat?.has?.('tiller') && !world.boat.has('wheel'))
-  const label = lbl ?? (tiller ? 'Tiller' : 'Wheel')
-  const [v, setV] = useState(0)
-  const held = useRef(false), key = useRef(0), cur = useRef(0)
-  useEffect(() => {
-    const down = (e) => { if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (k === 'a') key.current = -1; if (k === 'd') key.current = 1 }
-    const up = (e) => { const k = e.key.toLowerCase(); if (k === 'a' || k === 'd') key.current = 0 }
-    addEventListener('keydown', down); addEventListener('keyup', up)
-    const off = world.onTick((dt) => {
-      let t = cur.current
-      if (key.current) t = clamp(t + key.current * 70 * dt, -max, max)
-      else if (!held.current && t) t = Math.abs(t) < 0.5 ? 0 : t * Math.exp(-5 * dt)
-      if (t !== cur.current) { cur.current = t; setV(t) }
-      if (!world.sim?.opts?.autoHelm || held.current || key.current) world.boat.state.rudder = cur.current
-      if ((held.current || key.current) && Math.abs(cur.current) > 2) onSteer?.(cur.current)
-    }, -1)
-    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); off(); world.boat.state.rudder = 0 }
-  }, [world])
-  const set = (n) => { cur.current = n; setV(n) }
-  const release = () => { held.current = false }
-  return (
-    <label className="w3d-wheel">
-      <span className="w3d-lbl">{label} <small>drag · A D</small></span>
-      <span className="w3d-wheel-box">
-        {tiller ? (
-          // from above: the tiller goes one way, the rudder blade (and the bow) the other
-          <svg viewBox="-50 -50 100 100" aria-hidden="true">
-            <path d="M-13 50 C-15 30 -15 22 -12 12 H12 C15 22 15 30 13 50" fill="none" stroke="currentColor" strokeWidth="3" opacity=".35" />
-            <g style={{ transform: `rotate(${-v * 1.3}deg)`, transformOrigin: '0px 12px', transition: 'transform .06s linear' }}>
-              <line x1="0" y1="12" x2="0" y2="-44" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-              <line x1="0" y1="12" x2="0" y2="40" stroke="currentColor" strokeWidth="8" strokeLinecap="round" opacity=".55" />
-              <circle cy="-44" r="5.5" fill="#d0683a" />
-            </g>
-            <circle cy="12" r="4.5" fill="currentColor" />
-          </svg>
-        ) : (
-        <svg viewBox="-50 -50 100 100" aria-hidden="true" style={{ transform: `rotate(${v * 3}deg)` }}>
-          <circle r="42" fill="none" stroke="currentColor" strokeWidth="5" />
-          <circle r="7" fill="currentColor" />
-          {[0, 60, 120, 180, 240, 300].map((a) => <line key={a} x1="0" y1="0" x2="0" y2="-48" stroke="currentColor" strokeWidth="3" strokeLinecap="round" transform={`rotate(${a})`} />)}
-          <circle cy="-42" r="4.5" fill="#d0683a" />
-        </svg>
-        )}
-        <input type="range" aria-label={label} min={-max} max={max} step="1" value={Math.round(v)}
-          onChange={(e) => { held.current = true; set(parseFloat(e.target.value)) }}
-          onPointerDown={() => { held.current = true }} onPointerUp={release} onPointerCancel={release} onKeyUp={release} onBlur={release} />
-      </span>
-      <span className="w3d-wheel-ends"><span>◀ port</span><span>starboard ▶</span></span>
-    </label>
-  )
-}
+/** The helm: now the shared <Helm> of world/ui.jsx (same control, same place, in every scene). `Wheel` is its old name. */
+export { Helm, Helm as Wheel } from '../../../world/ui.jsx'
 
 /** A world-frame point beside the boat: `side` +1 = starboard, -1 = port; `out` metres from the centreline. */
 export const beside = (world, side, out = 3.2, y = 1.6, fwd = 0) => (v) => world.boat.group.localToWorld(v.set(side * out, y, -fwd))
@@ -130,4 +75,61 @@ export function pv(view, lift = 0.2, back = 1.22) {
   const [x, y, z] = view.target
   // slide the look-at point down the screen: down in the world, and towards the camera when looking from above
   return { ...view, r, target: [x + Math.sin(a) * Math.sin(e) * s * -1, y - Math.cos(e) * s, z - Math.cos(a) * Math.sin(e) * s] }
+}
+
+// ---------- hands on the boat: grips on her own ropes and cars (world.grab), the same in every sailing scene ----------
+const _q = () => new THREE.Vector3()
+/** A direction given in the boat's frame (x starboard, y up, z aft), as a world direction. */
+export const boatDir = (world, x, y, z) => _q().set(x, y, z).applyQuaternion(world.boat.group.quaternion).normalize()
+
+/** Add a grip that dies with the scene. Returns it (or null where the engine has no grips yet). */
+export function grip(world, ctx, spec) {
+  const g = world.grab?.add?.(spec) || null
+  if (g) ctx.off(() => { try { g.remove() } catch { /* the world was reset first */ } })
+  return g
+}
+
+/** The sheet itself: drag it to pull in or ease. `which` = 'jib' | 'main'. The gauge shows where the sail is happy. */
+export function sheetGrip(world, ctx, which, o = {}) {
+  const b = world.boat, st = b.state, sim = world.sim, key = which === 'main' ? 'mainsheet' : 'jibsheet'
+  const lee = () => (which === 'main' ? (st.boom < 0 ? -1 : 1) : (b.vis?.jibFill < 0 ? -1 : 1))
+  const at = o.at || (() => {
+    if (which === 'main') {
+      const d = b.anchor('a_mainsheet_deck', _q()), m = b.anchor('a_mainsheet_boom', _q())
+      return d && m ? d.lerp(m, 0.5) : _q().copy(b.group.position).setY(2)
+    }
+    const n = lee() < 0 ? 'p' : 's', car = b.anchor('a_car_' + n, _q())
+    const clew = b.sails?.clew ? b.inner.localToWorld(_q().copy(b.sails.clew('jib'))) : null
+    return car && clew ? car.lerp(clew, 0.55) : car || _q().copy(b.group.position).setY(2)
+  })
+  return grip(world, ctx, {
+    id: key, kind: 'pull', at,
+    // pulling in drags the sail's corner towards the middle of the boat and down: the way the rope really moves
+    axis: () => (which === 'main' ? boatDir(world, -lee(), -0.35, 0) : boatDir(world, -lee() * 0.55, -0.45, 0.7)),
+    travel: o.travel ?? (which === 'main' ? 2.6 : 3.6) * Math.max(0.7, (b.dims?.loa || 12.4) / 12.4),
+    value: () => st[key], set: (v) => { b.set({ [key]: clamp(v, 0, 1) }); o.onSet?.(clamp(v, 0, 1)) }, min: 0, max: 1,
+    label: o.label ?? (which === 'main' ? 'Mainsheet' : 'Sheet'), verbs: ['ease', 'pull in'],
+    zone: o.zone === null ? undefined : () => { const best = sim.bestSheet(sim.out.twa, which === 'main' ? 'main' : 'jib'); return [Math.max(0, best - 0.15), Math.min(1, best + 0.15)] },
+    load: () => clamp((sim.out.aws || 10) / 30, 0.1, 1) * (0.4 + 0.6 * st[key]),
+    ...o.spec,
+  })
+}
+
+/** The mainsheet traveller car on its track (-1 port … +1 starboard). */
+export function travellerGrip(world, ctx, o = {}) {
+  const b = world.boat, half = 0.55
+  const pt = (x) => () => { const p = b.local('a_mainsheet_deck', _q()); if (!p) return _q(); p.x += x; b.inner.updateWorldMatrix(true, false); return p.applyMatrix4(b.inner.matrixWorld) }
+  return grip(world, ctx, { id: 'traveller', kind: 'slide', a: pt(-half * 3), b: pt(half * 3), at: () => pt(b.state.traveller * half)(), value: () => b.state.traveller, set: (v) => { b.set({ traveller: v }); o.onSet?.(v) }, min: -1, max: 1, label: 'Traveller', verbs: ['to port', 'to starboard'], ...o.spec })
+}
+
+/** The headsail sheet car on its track (-1 aft … +1 forward), on the side the sail is set. */
+export function carGrip(world, ctx, o = {}) {
+  const b = world.boat
+  const pt = (c, k) => () => { const n = b.vis?.jibFill < 0 ? 'p' : 's', p = b.local('a_car_' + n, _q()); if (!p) return _q(); p.z -= c * 0.5 * (k || 1); p.y += 0.08; b.inner.updateWorldMatrix(true, false); return p.applyMatrix4(b.inner.matrixWorld) }
+  return grip(world, ctx, { id: 'car', kind: 'slide', a: pt(-1, 3.5), b: pt(1, 3.5), at: () => pt(b.state.car)(), value: () => b.state.car, set: (v) => { b.set({ car: v }); o.onSet?.(v) }, min: -1, max: 1, label: 'Sheet car', verbs: ['aft', 'forward'], ...o.spec })
+}
+
+/** The wind arrow's own length: drag it longer for more wind (kn between min and max). `from`/`to` give its tail and head in world space. */
+export function windStrengthGrip(world, ctx, { min = 8, max = 30, head, dir, onSet }) {
+  return grip(world, ctx, { id: 'wind-kn', kind: 'pull', at: head, axis: dir, travel: 0.8, value: () => world.wind.kn, set: (v) => { world.wind.kn = Math.round(clamp(v, min, max)); onSet?.(world.wind.kn) }, min, max, label: 'Wind', verbs: ['less', 'more'] })
 }

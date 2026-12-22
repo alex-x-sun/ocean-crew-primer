@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useWorld } from '../../../world/Stage3D.jsx'
-import { Panel, Slider, Btn, Seg, Hint } from '../../../world/ui.jsx'
+import { Panel, Btn, Seg, Hint, Goal } from '../../../world/ui.jsx'
 import { Rope, sagPath } from '../../../world/rope.js'
 import { bt, is } from '../../../boats.js'
 import { useTweens, fit, narrow, dispose } from './anchor.jsx'
@@ -18,6 +18,8 @@ const LINES = [
   { id: 'sspring', name: 'Stern spring', from: 'a_cleat_stern_p', to: 'dock:1', stops: 'stops her surging back' },
 ]
 
+const clamp01 = (x) => Math.max(0, Math.min(1, x))
+
 /* ComeAlongside — rig her off the berth (tap the rail to hang fenders, tap the cleats to make the lines ready), bring her in,
    then run the four lines by tapping where each goes. She never stops moving: a wash rolls through and the breeze blows off the
    pontoon, so a missing line shows in how she lies (bow or stern swinging out, surging fore and aft) until it is on. */
@@ -27,12 +29,13 @@ export function ComeAlongside({ done }) {
   const [phase, setPhase] = useState('rig') // rig → coming → lines → fast
   const [n, setN] = useState({ fenders: 0, ready: 0, lines: 0 })
   const [note, setNote] = useState(null)
+  const [thump, setThump] = useState(0)
   const S = useRef({ fenders: new Set(), ready: {}, lines: {}, off: 9 })
 
   useEffect(() => {
     let live = true
     const s = S.current
-    world.reset({ place: 'dock', time: 'dusk', wind: { from: 250, kn: 7 }, boat: { heading: 0, x: s.off, sails: 'down', engine: true }, cam: fit(world, { target: [2.5, 0.5, 0], az: 248, el: 44, r: 36, frame: 'world' }, 0.85, 'r'), follow: false })
+    world.reset({ place: 'dock', time: 'dusk', wind: { from: 250, kn: 7 }, boat: { heading: 0, x: s.off, sails: 'down', engine: true }, cam: fit(world, { target: [2.5, 6, 0], az: 248, el: 44, r: 38, frame: 'world' }, 0.85, 'r'), follow: false })
     const count = () => setN({ fenders: s.fenders.size, ready: Object.keys(s.ready).length, lines: Object.keys(s.lines).length })
     world.boat.ready.then(() => {
       if (!live) return
@@ -51,6 +54,15 @@ export function ComeAlongside({ done }) {
           world.audio?.play('click'); world.spots.update('rdy' + w, { state: 'done', label: (w === 'bow' ? 'Bow' : 'Stern') + ' line ready' }); count()
         } })),
       ])
+      // take hold of her and bring her in sideways to the pontoon: as slowly as you like, never faster than you would care to hit it
+      const st = world.boat.state
+      world.grab?.add({ id: 'bring', kind: 'slide', at: (o) => o.set(st.x + 1.2, 3.4, st.z - 2.5), a: (o) => o.set(s.off, 1.4, 0), b: (o) => o.set(0.9, 1.4, 0), min: 0, max: 1, label: 'Bring her in', verbs: ['off', 'alongside'],
+        value: () => clamp01((s.off - st.x) / (s.off - 0.9)), enabled: () => (s.phase || 'rig') === 'rig' && !s.landing,
+        set: (v) => { const now = performance.now(), x = s.off - v * (s.off - 0.9), dt = Math.max(0.016, (now - (s.t0 || now - 16)) / 1000)
+          s.vx = 0.7 * (s.vx || 0) + 0.3 * Math.abs(x - st.x) / dt; s.t0 = now; st.x = x
+          if (v >= 0.985 && !s.landing) { s.landing = true; S.current.land?.(s.vx) } },
+        onStart: () => { s.vx = 0; s.t0 = 0 },
+        zone: () => [0.9, 1] })
     })
     // she is never quite still: a wash, the breeze off the pontoon, and whatever lines there are to hold her
     const off = world.onTick((dt, t) => {
@@ -69,18 +81,31 @@ export function ComeAlongside({ done }) {
     return () => { live = false; off() }
   }, [world])
 
-  const bringIn = async () => {
+  const bringIn = S.current.land = async (vx = 0) => {
     const s = S.current, id = world.scenes
+    // the speed of the hand, metres a second sideways. Yanked in (the whole way in under about three seconds) she hits the pontoon and bounces off: nothing is broken, bring her in again
+    if (vx > 3.2) {
+      world.audio?.play('thunk'); world.fx.flash?.(V(0.2, 1, 0), 'off')
+      await world.boat.set({ x: 0.3, heel: 3 }, { dur: 0.25 })
+      if (world.scenes !== id) return
+      setThump((k) => k + 1)
+      setNote('Too fast: she thumped the pontoon and bounced off. Bring her in again, slower than you think: you should be able to step off, not jump.')
+      await world.boat.set({ x: 4.2, heel: 0 }, { dur: 1.4 })
+      s.vx = 0; s.landing = false
+      return
+    }
     setPhase('coming'); s.phase = 'coming'; setNote(null)
-    world.spots.clear()
-    world.cam.go(fit(world, { target: [-1.6, 0.5, 0], az: 250, el: 46, r: 30, frame: 'world' }, 0.85, 'r'), { dur: 4 })
-    await world.boat.set({ x: 0.9 }, { dur: 4.5 })
+    world.spots.clear(); world.grab?.clear?.()
+    const fastIn = false
+    world.cam.go(fit(world, { target: [-1.6, 0.5, 0], az: 250, el: 46, r: 30, frame: 'world' }, 0.85, 'r'), { dur: 2.5 })
+    await world.boat.set({ x: 0.9 }, { dur: 0.4 })
     if (world.scenes !== id) return
+    if (fastIn) { world.audio?.play('thunk'); await world.boat.set({ x: 0.3, heel: 2.5 }, { dur: 0.3 }); world.boat.set({ heel: 0 }, { dur: 0.8 }); setNote('That was a thump: she came in at walking pace. Next time, slower than you think: you should be able to step off, not jump.') }
     const bare = FENDERS.filter((a) => !s.fenders.has(a))
     if (bare.length) {
       world.audio?.play('creak')
       await world.boat.set({ x: 0.2, heel: 1.5 }, { dur: 0.6 })
-      setNote(bare.length === 4 ? 'Gelcoat on pontoon: that sound is paint. Fenders go out before she comes in.' : `She touched where there was no fender. ${4 - bare.length} out of 4 is not quite enough.`)
+      setNote((x0) => (x0 ? x0 + ' ' : '') + (bare.length === 4 ? 'Gelcoat on pontoon: that sound is paint. Fenders go out before she comes in.' : `She touched where there was no fender. ${4 - bare.length} out of 4 is not quite enough.`))
       for (const a of bare) { s.fenders.add(a); world.props.add('fender', { at: a, id: a }) }
       world.boat.set({ heel: 0 }, { dur: 0.8 })
     } else { world.audio?.play('thunk'); await world.boat.set({ x: 0.05 }, { dur: 0.8 }) }
@@ -110,13 +135,14 @@ export function ComeAlongside({ done }) {
 
   return (
     <>
-      {phase === 'rig' && <Hint at={narrow() ? 'tc' : 'bc'}>Before she comes in: tap the rail to hang fenders, and the cleats to make the lines ready.</Hint>}
-      {phase === 'coming' && <Hint at={narrow() ? 'tc' : 'bc'}>Slowly… and stop.</Hint>}
-      {phase === 'lines' && <Hint at={narrow() ? 'tc' : 'bc'}>Step ashore, never jump. Now tap the pontoon cleats to run the four lines.</Hint>}
-      <Panel at={narrow() ? 'br' : 'tr'}>
+      <Goal title="Bring her alongside and make her fast" doneText="Made fast: bow, stern, two springs. Engine off."
+        checks={[{ label: 'Four fenders out', ok: n.fenders >= 4, off: phase === 'rig' ? `tap the rail to hang fenders (${n.fenders} of 4)` : 'they went out late this time' },
+          { label: 'Lines ready', ok: n.ready >= 2 || phase !== 'rig', off: `tap the bow and stern cleats to make the lines ready (${n.ready} of 2)` },
+          { label: 'Alongside', ok: phase === 'lines' || phase === 'fast', off: thump ? 'too fast: she thumped and bounced off. Drag her in again, slower' : 'drag her in to the pontoon, slowly' },
+          { label: 'Four lines on', ok: n.lines >= 4, off: `step ashore, then tap the pontoon cleats to run the lines (${n.lines} of 4)` }]} onDone={done} />
+      <Panel at="br">
         {phase === 'rig' && <>
           <div>Fenders out: <b>{n.fenders} of 4</b> · Lines ready: <b>{n.ready} of 2</b></div>
-          <Btn tone="pop" onClick={bringIn} style={{ marginTop: '.4rem' }}>Bring her in</Btn>
         </>}
         {phase === 'lines' && <div>Lines on: <b>{n.lines} of 4</b>. Watch how she lies as each one goes on.</div>}
         {phase === 'fast' && <div style={{ maxWidth: '18rem' }}><b>Engine off.</b> Bow line, stern line, two springs, four fenders: every time. More lines in heavy weather.</div>}
@@ -159,11 +185,11 @@ export function SternTo({ done }) {
   const world = useWorld()
   const tween = useTweens(world)
   const [bow, setBow] = useState('lazy')
-  const [tension, setTension] = useState(0.5)
+  const [tension, setTension] = useState(0.2)
   const [st, setSt] = useState({ fenders: 0, lines: 0, crossed: false })
   const [pick, setPick] = useState(null)
   const [note, setNote] = useState(null)
-  const S = useRef({ lines: {}, fend: {}, tension: 0.5 })
+  const S = useRef({ lines: {}, fend: {}, tension: 0.2 })
 
   useEffect(() => {
     let live = true
@@ -188,7 +214,6 @@ export function SternTo({ done }) {
       const L = s.lines
       const crossed = (L.p && L.p.ring === 's') || (L.s && L.s.ring === 'p')
       setSt({ fenders: Object.keys(s.fend).length, lines: Object.keys(L).length, crossed })
-      if (Object.keys(s.fend).length === 3 && L.p && L.s && !crossed) done?.()
     }
     const spots = () => {
       const list = []
@@ -225,6 +250,9 @@ export function SternTo({ done }) {
       s.in = true
       s.setBow('lazy')
       spots()
+      // the stern lines: haul on them and she comes back to the quay; ease them and she lies off to her bow line
+      world.grab?.add({ id: 'sternlines', kind: 'pull', at: (o) => (world.boat.anchor('a_stern', o) || o.set(0, 1.2, world.boat.state.z + loa / 2)).setY(o.y + 0.5), axis: (o) => o.set(0, 0, 1), travel: 2.6, min: 0, max: 1,
+        value: () => s.tension, set: (v) => S.current.onTension?.(v), label: 'Stern lines', verbs: ['ease', 'haul in'], zone: () => [0.5, 0.9], enabled: () => !!(s.lines.p && s.lines.s) })
     })
     // the stern lines' tension sets the gap; gusts work her against whatever slack there is
     const off = world.onTick((dt, t) => {
@@ -232,7 +260,7 @@ export function SternTo({ done }) {
       const k = s.tension, held = s.lines.p && s.lines.s
       const gap = 0.12 + (1 - k) * 2.6 // metres between the swim platform and the quay if she lay to her bow line
       const gust = Math.max(0, Math.sin(t * 0.55)) ** 3 // from ahead, pushing her back at the quay
-      const back = held ? Math.min(gap - 0.02, gust * (1 - k) * 3.4) : gust * 0.5
+      const back = held ? Math.min(gap - 0.02, k > 0.92 ? gap : gust * (1 - k) * (1 - k) * 5) : gust * 0.5
       const z = (1.3 - gap) + back + (held ? 0 : -1.2)
       world.boat.state.z += (z - world.boat.state.z) * Math.min(1, dt * 3)
       const touching = held && gap - back < 0.06
@@ -257,15 +285,18 @@ export function SternTo({ done }) {
       s.offBow = world.onTick(() => { if (world.boat.anchor('a_cleat_bow_s', a)) r.setPath([...sagPath(a, V(a.x + 0.6, -4.2, a.z - 9), 0.06, 8), V(a.x + 1.5, -5, a.z - 14)]) })
     }
   }
-  const onTension = (v) => { S.current.tension = v; setTension(v); setNote(null) }
+  const onTension = S.current.onTension = (v) => { S.current.tension = v; setTension(v); setNote(null) }
   useEffect(() => () => { const s = S.current; s.offBow?.(); if (s.bowRope) { world.scene.remove(s.bowRope.mesh); s.bowRope.dispose() } }, [world])
 
   return (
     <>
-      <Hint at={narrow() ? 'tc' : 'bc'}>{pick ? 'Now tap the bollard on the quay it should go to.' : st.lines < 2 || st.fenders < 3 ? 'Fenders both sides and astern. Then a stern line from each quarter.' : 'Set the stern lines: close enough to step ashore, never touching.'}</Hint>
-      <Panel at={narrow() ? 'br' : 'tr'}>
+      <Goal title="Stern-to: fenders out, two stern lines, close but not touching" doneText="Lying a short step off the quay, and held there."
+        checks={[{ label: 'Fenders: both sides and astern', ok: st.fenders >= 3, off: `tap the glowing rails and the stern to hang fenders (${st.fenders} of 3)` },
+          { label: 'Two stern lines, straight back', ok: st.lines >= 2 && !st.crossed, off: pick ? 'now tap the bollard on the quay it should go to' : st.crossed ? 'they cross: tap a cleat and lead it again' : 'tap a stern cleat, then its bollard' },
+          { label: 'A step off the quay', ok: st.lines >= 2 && tension >= 0.5 && tension <= 0.9, off: st.lines < 2 ? 'then set the gap with the stern lines grip' : tension < 0.5 ? 'too slack: a gust sets her back on the quay. Haul in' : 'bar tight: she grinds on the quay. Ease a little' }]}
+        onDone={done} />
+      <Panel at="br">
         <Seg label="Holding the bow off" options={[{ id: 'lazy', label: 'Mooring line' }, { id: 'anchor', label: 'Own anchor' }]} value={bow} onChange={(v) => S.current.setBow(v)} />
-        <Slider label="Stern lines" value={tension} onChange={onTension} left="slack" right="hauled tight" format={() => ''} />
         <div style={{ maxWidth: '18rem', minHeight: '2.6em' }}>{note || (st.crossed ? 'The stern lines are crossed. Tap a cleat to lead it again.' : bow === 'lazy' ? 'A line from the sea bed, picked up at the quay and walked forward to the bow.' : 'Her own anchor, let go well out as she backed in.')}</div>
       </Panel>
     </>
@@ -363,7 +394,7 @@ export function PutToBed({ done }) {
   return (
     <>
       {left > 0 && <Hint at={narrow() ? 'tc' : 'bc'}>Tap anything left lying about and put it away.</Hint>}
-      <Panel at={narrow() ? 'br' : 'tr'}>
+      <Panel at="br">
         {left > 0 && <div><b>{left}</b> thing{left === 1 ? '' : 's'} still adrift.</div>}
         {last && left > 0 && <div style={{ maxWidth: '18rem', marginTop: '.25rem' }}>{last}</div>}
         {left === 0 && <div style={{ maxWidth: '19rem' }}>

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Btn, Call, Hint, Panel, Readout, Seg } from '../../../world/ui.jsx'
-import { HeadsailJob, Hold, damp, useStage, wrap180 } from './_man.jsx'
+import { Btn, Call, Hint, Panel, Readout, Seg, Goal } from '../../../world/ui.jsx'
+import { HeadsailJob, damp, useStage, wrap180 } from './_man.jsx'
+import { sheetGrip } from './_sailing.jsx'
 
 // Lesson `gybe` · Gybing. Open sea, wind from 0, 14 kn. Broad reach on port tack is heading 150 (boom out to starboard);
 // the gybe takes her to 210. Calls (handbook): "Stand by to gybe" · "Ready to gybe?" → "Yes" / "No!" · "Helm to weather" · "Gybe-ho".
@@ -107,6 +108,15 @@ export function GybeMain({ done }) {
     w.boat.moving = true
     const g = { stage: 0, to: 210, jam: false, crossT: 0, eased: false, slam: false, pinnedT: 0, fan: null, t: 0 }
     ctx.own(() => g.fan?.remove())
+    // the mainsheet in the hand: drag it in to bring the boom to the middle (it gets heavy), drag it out to let it run
+    ctx.boat(() => sheetGrip(w, { off: ctx.own }, 'main', { label: 'Mainsheet', spec: {
+      enabled: () => g.stage >= 1 && g.stage <= 5,
+      set: (v) => { const st = w.boat.state, best = w.sim.bestSheet(w.sim.out.twa); if (v > st.mainsheet) st.mainsheet = Math.min(1, v); else { st.mainsheet = Math.max(best, v); if (g.stage === 5) g.eased = true } },
+      zone: () => { if (g.stage === 5) { const best = w.sim.bestSheet(w.sim.out.twa); return [Math.max(0, best - 0.07), Math.min(1, best + 0.07)] } return [0.92, 1] },
+      load: () => 0.15 + 0.45 * w.boat.state.mainsheet,
+      // seen from astern on either gybe: towards you and down hauls in, away and up lets it run
+      axis: () => new THREE.Vector3(0, -0.5, 1).applyQuaternion(w.boat.group.quaternion).normalize(), travel: 2.2,
+    } }))
     const say = (text, tone, who = 'Skipper') => setCall(text ? { who, text, tone } : null)
     const spots = () => {
       const list = []
@@ -175,13 +185,15 @@ export function GybeMain({ done }) {
   const A = act.current, s = ui.stage
   return (
     <>
-      {call ? <Call who={call.who} text={call.text} tone={call.tone} /> : s === 0 && <Hint>You are on the mainsheet. Centre the boom before you say you are ready.</Hint>}
-      {note && <div className="w3d-panel w3d-at-tl" style={{ maxWidth: 'min(18rem, max(9rem, calc(50% - 7.6rem)))', fontSize: '.8125rem', lineHeight: 1.4 }}>{note}</div>}
+      <Goal title="Mainsheet through the gybe: boom to the middle first, then let it run" hold={0.3} doneText="A soft gybe: the boom crossed on a short sheet and ran out under control." onDone={() => {}}
+        checks={[
+          { label: 'Boom centred before “Yes!”', ok: s >= 3, off: s === 2 ? (ui.boom < 12 ? 'Centred. Say “Yes!”' : 'Drag the mainsheet in until the boom is over the middle. Not ready? Say “No!”') : 'Stand by: wait for “Ready to gybe?”' },
+          { label: 'Stern through the wind', ok: s >= 5, off: 'Hold her there. Wait for “Gybe-ho!”' },
+          { label: 'Sheet eased out on the new side', ok: s >= 6, off: 'Now drag the mainsheet out: let it run smoothly to the green.' },
+        ]}>{call && <div style={{ marginTop: '.3rem', fontWeight: 700, fontSize: '1.05em' }}><span style={{ opacity: 0.6, fontWeight: 500 }}>{call.who}: </span>“{String(call.text).replace(/[“”]/g, '')}”</div>}{note && <div style={{ marginTop: '.3rem', fontSize: '.8125rem', lineHeight: 1.4, opacity: 0.85 }}>{note}</div>}</Goal>
       <Panel at="br">
         <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Readout label="Boom off centre" value={Math.round(ui.boom)} unit="°" tone={ui.boom < 10 ? 'good' : undefined} />
-          {s >= 1 && s <= 5 && <Hold held={held} name="haul">Haul in (hold)</Hold>}
-          {s >= 1 && s <= 5 && <Hold held={held} name="ease" tone={s === 5 ? 'pop' : null}>Ease (hold)</Hold>}
           {s === 2 && <><Btn tone="pop" onClick={() => A.yes?.()}>“Yes!”</Btn><Btn onClick={() => A.no?.()}>“No!”</Btn></>}
           {s === 6 && <Btn tone="pop" onClick={() => A.again?.()}>Gybe back</Btn>}
         </div>

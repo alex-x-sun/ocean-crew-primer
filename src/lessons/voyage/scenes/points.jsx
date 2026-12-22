@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Panel, Btn, Readout, Hint } from '../../../world/ui.jsx'
-import { useScene, pv, near, useLive, Wheel, beside, wrap360, clamp, kn } from './_sailing.jsx'
+import { Panel, Btn, Readout, Hint, Goal, Helm } from '../../../world/ui.jsx'
+import { useScene, pv, near, useLive, beside, wrap360, kn } from './_sailing.jsx'
 import { is } from '../../../boats.js'
 
 // Lesson `points` · Points of Sail. Open sea, wind from the north, 12 kn. The learner steers; the sails look after themselves.
@@ -60,25 +60,21 @@ export function SteerRound({ done }) {
   })
   const o = useLive((w) => ({ p: pointOf(Math.abs(w.sim.out.twa)), speed: kn(w.sim.out.speed), tack: w.sim.out.tack }))
   useEffect(() => {
-    if (o.p && o.p !== 'in irons' && !seen[o.p]) setSeen((s) => { const n = { ...s, [o.p]: 1 }; if (Object.keys(n).length === 5) done?.(); return n })
+    if (o.p && o.p !== 'in irons' && !seen[o.p]) { setSeen((s) => ({ ...s, [o.p]: 1 })); world.audio?.play('click') }
   }, [o.p])
   return (
     <>
-      <Hint>Steer her all the way round. The sails trim themselves.</Hint>
+      <Goal title="Steer her onto every point of sail. The sails trim themselves" hold={0.4} doneText="All five, from close-hauled to a run. She sails everywhere but straight into the wind." onDone={done}
+        checks={POINTS.map(([n]) => ({ label: n, ok: !!seen[n] }))}>
+        {o.p === 'in irons' && <div className="w3d-goal-off">In the no-go zone: sails flapping, she is stopping. Turn away from the wind.</div>}
+      </Goal>
+      <Helm />
       <Panel at="br" className="w3d-sail">
         <div className="w3d-row">
-          <Wheel tiller={!world.boat.has('wheel') && world.boat.has('tiller')} />
-          <div style={{ flex: 1, minWidth: '9.5rem' }}>
-            <div className="w3d-row">
-              <Readout label="Speed" value={o.speed} unit="kn" />
-              <Readout label="Tack" value={o.tack} />
-            </div>
-            <div className="w3d-note" style={{ marginTop: '.35rem' }}><b style={{ textTransform: 'capitalize' }}>{o.p}.</b> {NOTES[o.p]}</div>
-            <div className="w3d-dots" style={{ marginTop: '.4rem' }} aria-label={`${Object.keys(seen).length} of 5 points of sail visited`}>
-              {POINTS.map(([n]) => <i key={n} className={seen[n] ? 'on' : ''} title={n} />)}
-            </div>
-          </div>
+          <Readout label="Speed" value={o.speed} unit="kn" />
+          <Readout label="Tack" value={o.tack} />
         </div>
+        <div className="w3d-note" style={{ marginTop: '.35rem' }}><b style={{ textTransform: 'capitalize' }}>{o.p}.</b> {NOTES[o.p]}</div>
       </Panel>
     </>
   )
@@ -88,8 +84,11 @@ export function SteerRound({ done }) {
    A button sails her out again; another lays the zig-zag to a buoy dead upwind and sails it. */
 export function NoGo({ done }) {
   const [show, setShow] = useState(0) // 0 not yet, 1 sailing the beat, 2 there
+  const [felt, setFelt] = useState({})
   const api = useRef({})
+  const armed = useRef(false)
   const world = useScene((world, ctx) => {
+    armed.current = false; ctx.later(3000, () => { armed.current = true }) // the sails take a moment to fill: that is not the learner luffing
     world.reset({ place: 'sea', wind: { from: 0, kn: 12 }, boat: { heading: 48, sails: 'up' }, sim: { autoTrim: true }, cam: near(world, pv({ target: [3, 2.5, 1], az: 194, el: 21, r: 40 })), followHeading: true })
     world.boat.moving = true
     world.fx.windStreaks(true, { density: 0.8 })
@@ -116,6 +115,11 @@ export function NoGo({ done }) {
     }, -2)
   })
   const o = useLive((w) => { const s = w.sim.out; return { a: Math.round(Math.abs(s.twa)), speed: kn(s.speed), irons: Math.abs(s.twa) < 34 && s.speed < 1.2, luff: s.luffing > 0.3 } })
+  useEffect(() => {
+    if (show || !armed.current) return
+    if ((o.luff || o.irons) && !felt.edge) { setFelt((f) => ({ ...f, edge: 1 })); world.audio?.play('flog') }
+    if (felt.edge && !o.luff && !o.irons && o.a >= 42 && parseFloat(o.speed) > 3.5 && !felt.back) setFelt((f) => ({ ...f, back: 1 }))
+  }, [o.luff, o.irons, o.a, o.speed, show])
   const line = show === 1 ? 'Close-hauled one way, tack, close-hauled the other. That is beating.'
     : show === 2 ? 'There. She never pointed at the buoy once.'
       : o.irons ? 'In irons: stopped, sails flapping, no steering.'
@@ -123,21 +127,23 @@ export function NoGo({ done }) {
           : o.a < 50 ? 'Close-hauled: right on the edge of the zone.' : 'Turn her up towards the wind.'
   return (
     <>
-      <Hint>{show ? 'Straight upwind is closed. So she zig-zags.' : 'Steer up into the wind and see how close she will go.'}</Hint>
+      {show ? <Hint>Straight upwind is closed. So she zig-zags.</Hint> : (
+        <Goal title="Steer up until the sails shake, then get her sailing again" hold={0.6} doneText="That edge is close-hauled: as near the wind as she goes." onDone={done}
+          checks={[
+            { label: 'Found the edge of the no-go zone', ok: !!felt.edge, off: 'Turn her up towards the wind (the red wedge) until the sails shake.' },
+            { label: 'Sailing again, just outside it', ok: !!felt.back, off: o.irons ? 'In irons: stopped. Hold the helm hard over, or tap “Get her sailing again”.' : 'Bear away a little until the sails fill and she picks up speed.' },
+          ]} />
+      )}
+      {show !== 1 && <Helm />}
       <Panel at="br" className="w3d-sail">
         <div className="w3d-row">
-          {show !== 1 && <Wheel tiller={!world.boat.has('wheel') && world.boat.has('tiller')} />}
-          <div style={{ flex: 1, minWidth: '9.5rem' }}>
-            <div className="w3d-row">
-              <Readout label="Off the wind" value={o.a} unit="°" tone={o.a < 40 ? 'bad' : undefined} />
-              <Readout label="Speed" value={o.speed} unit="kn" />
-            </div>
-            <div className="w3d-note" style={{ margin: '.35rem 0' }}>{line}</div>
-            <div className="w3d-row">
-              {o.irons && !show && <Btn tone="pop" onClick={() => api.current.out()}>Get her sailing again</Btn>}
-              {!show && <Btn onClick={() => { setShow(1); api.current.beat() }}>So how do we get upwind?</Btn>}
-            </div>
-          </div>
+          <Readout label="Off the wind" value={o.a} unit="°" tone={o.a < 40 ? 'bad' : undefined} />
+          <Readout label="Speed" value={o.speed} unit="kn" />
+        </div>
+        <div className="w3d-note" style={{ margin: '.35rem 0' }}>{line}</div>
+        <div className="w3d-row">
+          {o.irons && !show && <Btn tone="pop" onClick={() => api.current.out()}>Get her sailing again</Btn>}
+          {!show && <Btn onClick={() => { setShow(1); api.current.beat() }}>So how do we get upwind?</Btn>}
         </div>
       </Panel>
     </>
@@ -147,10 +153,10 @@ export function NoGo({ done }) {
 /* TackNames: from above. Two tags ride on the boat: the tack's name on the side the wind comes over, BOOM on the other.
    Head up / Bear away turn her 15° at a time; go through the wind either way and the names swap. */
 export function TackNames({ done }) {
-  const api = useRef({}), turns = useRef(0)
+  const [been, setBeen] = useState({})
   const [flash, setFlash] = useState(null)
   const world = useScene((world, ctx) => {
-    world.reset({ place: 'sea', wind: { from: 0, kn: 12 }, boat: { heading: 90, sails: 'up' }, sim: { autoTrim: true, autoHelm: 90 }, cam: near(world, typeof window !== 'undefined' && window.innerWidth > 640 ? { target: [4, 3, 5], az: 180, el: 52, r: 46 } : pv({ target: [0, 3, 0], az: 180, el: 52, r: 44 })), orbit: true, followHeading: false })
+    world.reset({ place: 'sea', wind: { from: 0, kn: 12 }, boat: { heading: 90, sails: 'up' }, sim: { autoTrim: true }, cam: near(world, typeof window !== 'undefined' && window.innerWidth > 640 ? { target: [4, 3, 5], az: 180, el: 52, r: 46 } : pv({ target: [0, 3, 0], az: 180, el: 52, r: 44 })), orbit: true, followHeading: false })
     world.cam._yaw = 0
     world.boat.moving = true
     world.fx.windStreaks(true, { density: 0.8 })
@@ -160,21 +166,6 @@ export function TackNames({ done }) {
     const wside = () => (sim.out.twa >= 0 ? 1 : -1)
     world.spots.pin('tack', (v) => beside(world, wside(), 5.2, 1.4, 0)(v), <TackTag world={world} />, { side: 't' })
     world.spots.pin('boom', (v) => world.boat.anchor('a_boom_end', v) || v.set(0, 3, 0), <span className="w3d-bigtag alt">Boom</span>, { side: 'b' })
-    let arc = null
-    api.current.turn = (toward) => {
-      const twa = sim.out.twa, a = Math.abs(twa), s = twa >= 0 ? 1 : -1 // s: +1 = the wind is clockwise of the bow
-      let na = clamp(a + (toward ? -15 : 15), 0, 200), ns = s
-      if (toward && na < 42) { na = 48; ns = -s } // heading up from close-hauled carries on through the wind: a tack
-      if (!toward && na > 172) { na = 160; ns = -s } // bearing away from a run: a gybe
-      na = Math.max(na, 48)
-      const course = wrap360(world.wind.from - ns * na)
-      arc?.remove()
-      const st = world.boat.state, h0 = st.heading, d = ((course - h0 + 540) % 360) - 180, pts = []
-      for (let i = 0; i <= 8; i++) { const b = ((h0 + (d * i) / 8) * Math.PI) / 180; pts.push([Math.sin(b) * 12, -Math.cos(b) * 12]) }
-      arc = world.fx.path(pts, { color: 0xd0683a, width: 0.45, head: true, rel: 'boat' })
-      sim.course = course
-      if (++turns.current === 4) done?.()
-    }
     ctx.off(sim.onEvent((type) => {
       if (type !== 'tack' && type !== 'gybe') return
       world.audio?.play(type === 'gybe' ? 'thunk' : 'flog')
@@ -183,15 +174,17 @@ export function TackNames({ done }) {
     }))
   })
   const o = useLive((w) => ({ tack: w.sim.out.tack, a: Math.abs(w.sim.out.twa), p: pointOf(Math.abs(w.sim.out.twa)) }))
+  useEffect(() => { if (o.tack && o.a > 5 && !been[o.tack]) setBeen((s) => ({ ...s, [o.tack]: 1 })) }, [o.tack, o.a > 5])
   return (
     <>
-      <Hint>Head up, bear away, and watch which tack you are on.</Hint>
+      <Goal title="Steer her onto the other tack, by a tack or a gybe" hold={0.8} doneText="Both tacks. Named for the side the wind comes over: the boom is on the other." onDone={done}
+        checks={[
+          { label: 'Port tack', ok: !!been.port, off: 'Steer the bow (or the stern) through the wind until it comes over her port side.' },
+          { label: 'Starboard tack', ok: !!been.starboard, off: 'Steer the bow (or the stern) through the wind until it comes over her starboard side.' },
+        ]} />
+      <Helm />
       <Panel at="br" className="w3d-sail">
         <div className="w3d-row">
-          <Btn onClick={() => api.current.turn(true)}>↰ Head up{o.a < 58 ? ' (tack)' : ''}</Btn>
-          <Btn onClick={() => api.current.turn(false)}>Bear away{o.a > 156 ? ' (gybe)' : ''} ↱</Btn>
-        </div>
-        <div className="w3d-row" style={{ marginTop: '.4rem' }}>
           <Readout label="We are on" value={o.tack + ' tack'} />
           <Readout label="Point of sail" value={o.p} />
         </div>

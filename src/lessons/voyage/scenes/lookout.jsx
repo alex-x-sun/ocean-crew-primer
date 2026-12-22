@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useScene } from './_kit.jsx'
-import { Panel, Btn, Call, Hint, Readout, Seg } from '../../../world/ui.jsx'
+import { Panel, Btn, Call, Hint, Readout, Seg, Goal } from '../../../world/ui.jsx'
 import { D2R, KN, bearing, clamp, damp, dirOf, noFog, pad3, wrap180 } from './_trouble.jsx'
 import { bt } from '../../../boats.js'
 
@@ -61,7 +61,9 @@ export function BlindSpot({ done }) {
       <style>{RAIN_CSS}</style>
       {said === 1 && <Call who="You" text="Ship! To leeward, forward of the beam!" tone="alarm" />}
       {said === 2 && !blow && <Call who="Skipper" text="Seen. Thank you." tone="reply" />}
-      {!said && <Hint>{!found ? (duck ? 'Under the sail…' : 'Have a good look round. Drag to turn your head.') : 'She was there all along. Tell the skipper.'}</Hint>}
+      {!blow && <Goal title="Find what the sail is hiding, and tell the skipper" doneText="Seen and reported. That is a look-out."
+        checks={[{ label: 'Looked under the sail', ok: found, off: duck ? 'keep looking… there' : 'drag to look round. Nothing? Go down to leeward' },
+          { label: 'Called it out', ok: said > 0, off: 'she was there all along: call it out' }]} onDone={done} />}
       {blow && <Hint>Turn and look to windward, over your left shoulder.</Hint>}
       <Panel at="br" className="trb-ctl">
         <div className="flex flex-col gap-1.5 items-stretch">
@@ -127,6 +129,7 @@ export function SteadyBearing({ done }) {
       const sx = b.x + bx * R, sz = b.z + bz * R
       const vx = (b.x + hx * v1 * T - sx) / T * spec.k, vz = (b.z + hz * v1 * T - sz) / T * spec.k
       ship = noFog(world.props.add('ship', { id: 'ship', x: sx, z: sz, heading: bearing(0, 0, vx, vz), speed: Math.hypot(vx, vz) / KN }))
+      world.spots.set([{ id: 'ship', at: (v) => v.set(ship.state.x, 16, ship.state.z), label: 'Tap her to take a bearing', state: 'pulse', side: 't', occlude: false, onTap: () => { api.current.take?.(); world.fx.flash?.(ship.object || [ship.state.x, 10, ship.state.z], 'good'); world.audio?.play('click') } }])
       api.current.alter = () => { altered = true; world.sim.course = b.heading + 55; world.audio?.play('creak') }
     })
     s.tick((dt) => {
@@ -144,6 +147,7 @@ export function SteadyBearing({ done }) {
     })
   }, [run, n])
   const take = () => { const v = api.current.now; if (v) setLog((l) => [...l.slice(-5), v]) }
+  api.current.take = take
   const steady = log.length >= 3 && Math.max(...log.map((l) => l.brg)) - Math.min(...log.map((l) => l.brg)) < 4
   const line = live.phase === 'close' ? <>Bearing steady, range closing: <b>that was a collision course</b>. You have turned away hard, and late. Run it again and act while she is still small.</>
     : live.altered ? <>You bore away early and boldly. Watch her slide forward along the rail: <b>the bearing is opening</b>, and she will pass clear ahead.</>
@@ -153,7 +157,10 @@ export function SteadyBearing({ done }) {
     : <>The bearing is changing: she is sliding along the rail and will pass clear. If in doubt, assume she will not.</>
   return (
     <>
-      <Hint>Line her up with a stanchion. Does she move along the rail, or only grow?</Hint>
+      <Goal key={run + n} title="Will she hit us? Take three bearings, then decide" doneText={run === 'steady' ? 'Steady bearing spotted, and you acted early.' : 'Bearing changing: she passes clear.'}
+        checks={[{ label: 'Three bearings', ok: log.length >= 3, off: `tap the ship to take a bearing (${log.length} of 3)` },
+          run === 'steady' ? { label: 'Bore away early', ok: !!live.altered && live.phase !== 'close', off: live.phase === 'close' ? 'too late that time: run it again' : 'the bearing is not changing: bear away now' }
+            : { label: 'Watched her pass clear', ok: live.phase === 'past', off: 'the bearing is changing: hold on and watch' }]} onDone={done} />
       <Panel at="br" className="trb-ctl">
         <div className="flex flex-col gap-2">
           <div className="flex gap-4 items-end">
@@ -162,8 +169,7 @@ export function SteadyBearing({ done }) {
           </div>
           {log.length > 0 && <div className="w3d-lbl" style={{ letterSpacing: '.04em' }}>{log.map((l, i) => <span key={i} style={{ marginRight: '.5rem', opacity: 0.5 + (0.5 * (i + 1)) / log.length }}>{pad3(l.brg)}°</span>)}</div>}
           <div className="flex gap-1.5 flex-wrap">
-            <Btn tone="pop" onClick={take}>Take a bearing</Btn>
-            {run === 'steady' && live.phase === 'run' && !live.altered && <Btn onClick={() => { api.current.alter?.(); done?.() }}>Bear away now</Btn>}
+            {run === 'steady' && live.phase === 'run' && !live.altered && <Btn tone={steady ? 'pop' : undefined} onClick={() => { api.current.alter?.(); done?.() }}>Bear away now</Btn>}
             {(live.phase !== 'run' || live.altered) && <Btn onClick={() => setN(n + 1)}>Again</Btn>}
           </div>
           <Seg options={RUNS} value={run} onChange={setRun} />

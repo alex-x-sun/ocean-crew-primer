@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useWorld } from '../../../world/Stage3D.jsx'
-import { Panel, Slider, Btn, Readout, Hint } from '../../../world/ui.jsx'
+import { Panel, Btn, Readout, Hint, Goal } from '../../../world/ui.jsx'
 import { getBoat } from '../../../boats.js'
 
 // Lesson `anchor` · Anchoring, in the bay. Wind from the north at 8 kn, off the beach.
@@ -176,8 +176,11 @@ export function AnchorSpot({ done }) {
   const warn = j && (j.depth < 0.3 ? 'That is the beach.' : j.thin ? 'Under 4 m: too little water to swing in.' : j.shallow ? 'Her circle runs onto the shallows.' : j.boat ? 'Her circle overlaps the neighbour’s.' : j.deep ? 'Over 10 m: a great deal of chain.' : null)
   return (
     <>
-      {phase === 'pick' && <Hint>Drag the mark over the bay, or tap a sounding. Where would you let go?</Hint>}
-      {phase === 'night' && <Hint>Night. The wind is going round…</Hint>}
+      {j && <Goal title="Pick a spot where she can lie all night" doneText="A quiet night: she swung clear of everything."
+        checks={[{ label: 'Depth 4 to 10 m', ok: !j.thin && !j.deep && j.depth >= 0.3, off: j.depth < 0.3 ? 'that is the beach: drag the mark out over the water' : j.thin ? 'too shallow to swing in: drag the mark further out' : 'deep: she would need a lot of chain. Try nearer the shore' },
+          { label: 'Circle clear of shallows', ok: !j.shallow && j.depth >= 0.3, off: 'her swinging circle runs onto the shallows' },
+          { label: 'Clear of the neighbours', ok: !j.boat, off: 'her circle overlaps another boat’s' },
+          { label: 'Lay clear all night', ok: phase === 'morning' && /quiet night/.test(end || ''), off: phase === 'pick' ? 'looks good: now “Let go here” and see the night through' : phase === 'morning' ? 'not this time: weigh anchor and try another spot' : 'the wind is going round…' }]} onDone={done} />}
       <Panel at="br" title={phase === 'pick' ? 'Anchor here?' : null}>
         {phase === 'pick' && j && <>
           <div style={{ display: 'flex', gap: '1rem' }}>
@@ -208,6 +211,7 @@ export function AnchorScope({ done }) {
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
   const [dragged, setDragged] = useState(false)
+  const [held, setHeld] = useState(false)
   const S = useRef({ len: 8, pull: 0 })
 
   useEffect(() => {
@@ -250,9 +254,14 @@ export function AnchorScope({ done }) {
     setPhase('down')
     world.spots.pin('depth', [0, -s.depth / 2, s.az - 7], `${s.depth.toFixed(1)} m deep`, { side: 'l' })
     await tween(1.6, (k) => { s.len = start + (to - start) * k; setLen(s.len) })
-    setMsg('She is on the bottom. Now gently astern, and pay out chain.')
+    setMsg('She is on the bottom. Now drag her bow back to pay out chain.')
+    // the chain: take hold of the bow and walk her back. A metre of drag is a metre of chain.
+    const lo = Math.ceil(s.depth + 1.5)
+    s.grip = world.grab?.add({ id: 'chain', kind: 'pull', at: (o) => o.set(s.ax, s.bowY + 0.3, world.boat.state.z - s.bowOff), axis: (o) => o.set(0, 0, 1), travel: (42 - lo) * 0.25, min: lo, max: 42,
+      value: () => s.len, set: (v) => S.current.onChain?.(v), label: 'Anchor chain', verbs: ['haul in', 'pay out'], zone: () => [3.9 * s.depth, Math.min(42, 5.6 * s.depth)], enabled: () => !S.current.busy })
   }
-  const onChain = (v) => { const s = S.current; if (busy) return; if (Math.abs(v - (s.tick || 0)) >= 2) { s.tick = v; world.audio?.play('ratchet') } s.len = v; setLen(v); setMsg(null) }
+  S.current.busy = busy
+  const onChain = S.current.onChain = (v) => { const s = S.current; if (s.busy) return; setHeld(false); if (Math.abs(v - (s.tick || 0)) >= 2) { s.tick = v; world.audio?.play('ratchet') } s.len = v; setLen(v); setMsg(null) }
   const gust = async () => {
     const s = S.current, n = world.scenes, x = s.len / s.depth, short = x < 3.9
     setBusy(true); setMsg(null)
@@ -269,7 +278,7 @@ export function AnchorScope({ done }) {
     } else {
       setMsg(`${x.toFixed(1)}× the depth: the chain lifts and straightens, the last of it still lies flat, and the anchor digs in. She holds.`)
       await tween(2.6)
-      done?.()
+      setHeld(true); done?.()
     }
     if (world.scenes !== n) return
     await tween(1.4, (k) => { world.wind.kn = 26 - 18 * k; s.pull = (short ? 1 : 0.7) * (1 - k) })
@@ -284,11 +293,13 @@ export function AnchorScope({ done }) {
     <>
       {phase === 'in' && <Hint at={narrow() ? 'tc' : 'bc'}>Slowly up into the wind, until she stops…</Hint>}
       {phase === 'ready' && <Hint at={narrow() ? 'tc' : 'bc'}>She has stopped, head to wind. Tap the anchor to let go.</Hint>}
-      {phase === 'down' && !msg && <Hint at={narrow() ? 'tc' : 'bc'}>Pay out chain as she drops back. How much before she will hold?</Hint>}
+      {phase === 'down' && <Goal title="Pay out enough chain to hold her when it blows" doneText="She held. Chain on the bottom is what holds a boat."
+        checks={[{ label: 'Chain 4 to 5½ × the depth', ok: x >= 3.9 && x <= 5.6, off: x < 3.9 ? `${x.toFixed(1)}×: too short. Drag her bow back to pay out more` : `${x.toFixed(1)}×: more than she needs here. Haul some in` },
+          { label: 'Held in a gust', ok: held, off: dragged ? 'she dragged: re-anchor and give her more chain' : 'now try her: “Wind gets up”' }]} onDone={done} />}
       {phase === 'down' && (
-        <Panel at={narrow() ? 'br' : 'tr'}>
-          <Slider label="Chain out" value={len} min={Math.ceil(depth + 1.5)} max={42} step={0.5} unit=" m" format={(v) => v.toFixed(0)} onChange={onChain} left="short" right="long" />
+        <Panel at="br">
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'end' }}>
+            <Readout label="Chain out" value={len.toFixed(0)} unit=" m" />
             <Readout label="Chain ÷ depth" value={x.toFixed(1)} unit="×" tone={x >= 3.9 && x <= 5.6 ? 'good' : x < 3.9 ? 'bad' : undefined} />
             <Readout label="Lying on the bottom" value={lying.toFixed(0)} unit=" m" />
           </div>

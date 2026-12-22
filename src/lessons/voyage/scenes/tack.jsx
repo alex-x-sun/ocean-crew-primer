@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Btn, Call, Hint, Panel, Readout, Seg, Slider } from '../../../world/ui.jsx'
-import { HeadsailJob, Hold, clamp, damp, useStage, wrap180 } from './_man.jsx'
+import { Btn, Call, Hint, Panel, Readout, Seg, Goal, Helm } from '../../../world/ui.jsx'
+import { HeadsailJob, holdGrip, clamp, damp, useStage, wrap180 } from './_man.jsx'
 
 // Lesson `tack` · Tacking. Open sea, wind from 0, 12 kn. Close-hauled on port tack is heading 45 (jib sheeted to starboard);
 // after the tack she is on 315. Calls (handbook): "Ready about?" → "Yes!" · "Helm's a-lee" · "Lee-ho".
@@ -70,7 +70,6 @@ export function TackStations({ done }) {
 const EYE = (side) => ({ look: true, target: [side * 0.6, 2.5, 5.55], az: side * -4, el: -7, fov: 58 })
 
 function HelmJob({ done }) {
-  const [wheel, setWheel] = useState(0)
   const [call, setCall] = useState(null)
   const [note, setNote] = useState('Wait for the call, then turn her through the wind.')
   const [o, setO] = useState({ speed: 0, pos: '' })
@@ -104,7 +103,6 @@ function HelmJob({ done }) {
     ctx.boat(() => start())
     ctx.tick((dt) => {
       const st = w.boat.state, out = w.sim.out
-      st.rudder = damp(st.rudder, ref.current.wheel * 30, 6, dt)
       if (w.cam.v?.look && Math.abs(out.twa) > 12) w.cam.v.tx = damp(w.cam.v.tx, out.twa > 0 ? 0.6 : -0.6, 1.2, dt) // the helm steps across to the new high side
       const err = wrap180(st.heading - to)
       if (stage === 1 && (to === 315 ? out.twa > 3 : out.twa < -3)) { stage = 2; setCall({ who: 'You', text: 'Lee-ho!' }); setNote('Through the wind. Start to straighten up before you think you need to.') }
@@ -118,17 +116,20 @@ function HelmJob({ done }) {
       ui += dt; if (ui > 0.2) { ui = 0; setO({ speed: out.speed, pos: out.pointOfSail, stage }) }
     })
   })
-  const set = (v) => { ref.current.wheel = v; setWheel(v) }
+  const s = o.stage || 0
   return (
     <>
-      {call ? <Call who={call.who} text={call.text} tone={call.tone} /> : null}
-      <div className="w3d-panel w3d-at-tl" style={{ maxWidth: 'min(18rem, max(9rem, calc(50% - 7.6rem)))', fontSize: '.8125rem', lineHeight: 1.4 }}>{note}</div>
+      <Goal title="Tack her from the helm: through the wind, steady on the mark" hold={0.3} doneText="On course and moving again. That is a tack from the helm." onDone={() => {}}
+        checks={[
+          { label: 'Crew ready, “Helm’s a-lee!”', ok: s >= 1, off: 'Wait for the crew’s “Yes!”' },
+          { label: 'Bow through the wind', ok: s >= 2, off: note },
+          { label: 'Steady on the new course', ok: s === 3, off: note },
+        ]}>{call && <div style={{ marginTop: '.3rem', fontWeight: 700, fontSize: '1.05em' }}><span style={{ opacity: 0.6, fontWeight: 500 }}>{call.who}: </span>“{String(call.text).replace(/[“”]/g, '')}”</div>}</Goal>
+      <Helm />
       <Panel at="br">
         <div style={{ display: 'flex', gap: '.6rem', alignItems: 'flex-end', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Readout label={o.pos || 'speed'} value={o.speed.toFixed(1)} unit="kn" />
-          <Slider label={typeof window !== 'undefined' && window.__world?.boat?.has?.('tiller') && !window.__world.boat.has('wheel') ? 'Tiller' : 'Wheel'} value={wheel} onChange={set} min={-1} max={1} step={0.02} left="port" right="starboard" format={(v) => (Math.abs(v) < 0.04 ? 'amidships' : Math.round(Math.abs(v) * 30) + '°')} />
-          <Btn onClick={() => set(0)}>Centre</Btn>
-          {o.stage === 3 && <Btn tone="pop" onClick={() => { set(0); again.current?.() }}>Tack back</Btn>}
+          {s === 3 && <Btn tone="pop" onClick={() => again.current?.()}>Tack back</Btn>}
         </div>
       </Panel>
     </>
@@ -155,6 +156,9 @@ function MainJob({ done }) {
     })
     w.boat.moving = true
     const g = { stage: 0, jam: { p: false, s: false }, to: 315, slack: 0, caught: false }
+    ctx.boat((b) => holdGrip(w, ctx, held, 'slack', { id: 'mainsheet', label: 'Mainsheet: take in the slack', verbs: ['', 'take in'],
+      at: (v) => { const d = b.anchor('a_mainsheet_deck', v || new THREE.Vector3()), m = b.anchor('a_mainsheet_boom', new THREE.Vector3()); return d && m ? d.lerp(m, 0.45) : false },
+      axis: () => new THREE.Vector3(0, -0.5, 1).applyQuaternion(b.group.quaternion).normalize(), enabled: () => g.stage === 2 || g.stage === 3 }))
     const spots = () => {
       const list = []
       if (g.stage === 1) for (const s of ['p', 's']) list.push({ id: 'tr' + s, at: { boat: [s === 'p' ? -0.75 : 0.75, 1.95, 0.85] }, side: s === 'p' ? 'l' : 'r', label: g.jam[s] ? 'Traveller line jammed' : 'Traveller line: slack', sub: g.jam[s] ? null : 'tap: take it up and jam it',
@@ -163,7 +167,7 @@ function MainJob({ done }) {
       w.spots.set(list)
       w.boat.lineGlow(g.stage === 1 ? 'traveller_line' : g.stage >= 2 && g.stage < 4 ? 'mainsheet' : null)
     }
-    const turn = () => { g.stage = 2; setUi({ stage: 2 }); setCall({ who: 'Skipper', text: 'Helm’s a-lee!' }); setNote('As the boom comes to the middle the sheet goes slack. Hold “Take in slack” so it cannot loop round a winch, or a neck.'); w.sim.course = g.to; spots() }
+    const turn = () => { g.stage = 2; setUi({ stage: 2 }); setCall({ who: 'Skipper', text: 'Helm’s a-lee!' }); setNote('As the boom comes to the middle the sheet goes slack. Drag the mainsheet in to take up the slack, so it cannot loop round a winch, or a neck.'); w.sim.course = g.to; spots() }
     const start = () => {
       g.stage = 0; g.jam = { p: false, s: false }; g.slack = 0; g.caught = false; setUi({ stage: 0 }); setCall(null); spots()
       ctx.after(2.5, () => { g.stage = 1; setUi({ stage: 1 }); setCall({ who: 'Skipper', text: 'Ready about?' }); setNote('Take up the slack in both traveller lines and jam them, so the car cannot crash across.'); spots() })
@@ -188,10 +192,13 @@ function MainJob({ done }) {
   })
   return (
     <>
-      {call && <Call who={call.who} text={call.text} tone={call.tone} />}
-      <div className="w3d-panel w3d-at-tl" style={{ maxWidth: 'min(18rem, max(9rem, calc(50% - 7.6rem)))', fontSize: '.8125rem', lineHeight: 1.4 }}>{note}</div>
+      <Goal title="Mainsheet through the tack: lines jammed, slack in, then the traveller" hold={0.3} doneText="Boom across, no loop of slack, traveller up. Done." onDone={() => {}}
+        checks={[
+          { label: 'Traveller lines jammed', ok: ui.stage >= 2, off: 'Tap the traveller lines before the turn.' },
+          { label: 'Settled on the new tack', ok: ui.stage >= 4, off: 'Drag the mainsheet in as the boom comes across: no loop of slack.' },
+          { label: 'Traveller up to windward', ok: ui.stage >= 5, off: 'Now tap the traveller car.' },
+        ]}>{call && <div style={{ marginTop: '.3rem', fontWeight: 700, fontSize: '1.05em' }}><span style={{ opacity: 0.6, fontWeight: 500 }}>{call.who}: </span>“{String(call.text).replace(/[“”]/g, '')}”</div>}{note && <div style={{ marginTop: '.3rem', fontSize: '.8125rem', lineHeight: 1.4, opacity: 0.85 }}>{note}</div>}</Goal>
       {(ui.stage === 2 || ui.stage === 3 || ui.stage === 5) && <Panel at="br">
-        {ui.stage !== 5 && <Hold held={held} name="slack">Take in slack (hold)</Hold>}
         {ui.stage === 5 && <Btn tone="pop" onClick={() => again.current?.()}>Tack back</Btn>}
       </Panel>}
     </>

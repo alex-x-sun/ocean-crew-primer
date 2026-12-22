@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useWorld } from '../../../world/Stage3D.jsx'
-import { Panel, Btn, Seg, Call, Hint } from '../../../world/ui.jsx'
+import { Panel, Btn, Seg, Call, Hint, Goal } from '../../../world/ui.jsx'
 import { Rope, sagPath } from '../../../world/rope.js'
 import { useTweens, fit, narrow, dispose } from './anchor.jsx'
 import { has } from '../../../boats.js'
@@ -77,13 +77,13 @@ export function Fire({ done }) {
     s.tri = { heat: true, fuel: true, oxygen: true }; s.held = false; s.shout = false
     setTri(s.tri); setNote(null); setCall(null); setWhere(w)
     const kill = (side, text, to) => {
-      s.tri = { ...s.tri, [side]: false }; setTri(s.tri); setNote(text)
+      s.tri = { ...s.tri, [side]: false, out: to === 0 }; setTri(s.tri); setNote(text)
       s.flame.size = to; s.held = true
       if (to === 0) { world.audio?.play('whoosh'); done?.() }
     }
     const spot = (id, label, fn, pulse = true) => ({ id, at: boatPt(s.at(id)), label, state: pulse ? 'pulse' : 'idle', side: s.at(id)[0] < 0 ? 'l' : 'r', onTap: () => { world.spots.update(id, { state: 'done' }); fn() } })
     const common = [
-      { id: 'shout', at: 'a_companionway', label: 'Shout “FIRE!”', state: 'pulse', side: 't', onTap: () => { s.shout = true; setCall('FIRE! FIRE! FIRE!'); setTimeout(() => setCall((c) => (c === 'FIRE! FIRE! FIRE!' ? null : c)), 2800); world.spots.update('shout', { state: 'done' }); setNote('Everyone knows, everyone is on deck in a life jacket. Now: fuel, air, heat.'); world.crew.add({ id: 'c1', at: 'a_seat_s1', pose: 'stand' }); world.crew.add({ id: 'c2', at: 'a_seat_p1', pose: 'stand', color: 0x2f5f8a }) } },
+      { id: 'shout', at: 'a_companionway', label: 'Shout “FIRE!”', state: 'pulse', side: 't', onTap: () => { s.shout = true; s.tri = { ...s.tri, shout: true }; setTri(s.tri); setCall('FIRE! FIRE! FIRE!'); setTimeout(() => setCall((c) => (c === 'FIRE! FIRE! FIRE!' ? null : c)), 2800); world.spots.update('shout', { state: 'done' }); setNote('Everyone knows, everyone is on deck in a life jacket. Now: fuel, air, heat.'); world.crew.add({ id: 'c1', at: 'a_seat_s1', pose: 'stand' }); world.crew.add({ id: 'c2', at: 'a_seat_p1', pose: 'stand', color: 0x2f5f8a }) } },
       spot('radio', 'VHF radio', () => setNote('Call for help by every means you have, early. A fire you have put out is an easy call to cancel.'), false),
     ]
     const ext = (id) => spot(id, 'Extinguisher', () => {
@@ -106,9 +106,11 @@ export function Fire({ done }) {
   const out = !tri.heat || !tri.fuel || !tri.oxygen
   return (
     <>
-      <Hint at={narrow() ? 'tc' : 'bc'}>{out && S.current.flame?.size === 0 ? 'Out. Keep watching it: fires re-light.' : 'Fire below. Take away its fuel, its air, or its heat.'}</Hint>
-      {call && <Call who="You" text={call} tone="alarm" at="tc" />}
-      <Panel at={narrow() ? 'br' : 'tr'}>
+      <Goal key={where} title="Fire below: raise the alarm and put it out" doneText="Out. Keep watching it: fires re-light." hold={0.3}
+        checks={[{ label: 'Shouted “Fire!”', ok: !!tri.shout, off: 'tell everyone first: tap the companionway to shout' },
+          { label: 'Fire out', ok: !!tri.out, off: out ? 'knocked down, not out: take away another side of the triangle' : 'take away its fuel, its air or its heat: tap the gear below' }]} onDone={done} />
+      {call && <Call who="You" text={call} tone="alarm" at="tl" />}
+      <Panel at="br">
         {INBOARD() && <Seg label="Where" options={[{ id: 'galley', label: 'Galley' }, { id: 'engine', label: 'Engine' }]} value={where} onChange={(v) => S.current.start(v)} />}
         <div style={{ display: 'flex', gap: '.35rem', margin: '.4rem 0' }}>
           {['heat', 'fuel', 'oxygen'].map((k) => <span key={k} className="w3d-lbl" style={{ padding: '.2rem .45rem', border: '1px solid var(--w3d-ink, #1d1b18)', background: tri[k] ? '#f2a81d' : 'transparent', opacity: tri[k] ? 1 : 0.45, textDecoration: tri[k] ? 'none' : 'line-through' }}>{k}</span>)}
@@ -126,6 +128,7 @@ export function Flood({ done }) {
   const [kind, setKind] = useState('seacock')
   const [note, setNote] = useState(null)
   const [level, setLevel] = useState(0.25)
+  const [fs, setFs] = useState({})
   const S = useRef({ level: 0.25 })
 
   useBelow(world, { place: 'sea', wind: { from: 0, kn: 8 }, boat: { heading: 60, sails: 'down', heel: 0 }, cam: { target: [0, 0.3, -0.5], az: 110, el: 48, r: 18 } }, (place, at) => {
@@ -149,7 +152,7 @@ export function Flood({ done }) {
   S.current.start = (k) => {
     const s = S.current
     if (!s.at) return
-    setKind(k); setNote(null)
+    setKind(k); setNote(null); setFs({})
     s.sprayH?.remove(); s.level = 0.25; s.found = false
     const cocks = COCKS()
     s.bad = k === 'seacock' ? cocks[Math.floor(Math.random() * cocks.length)] : 'hole'
@@ -167,19 +170,19 @@ export function Flood({ done }) {
         else if (s.leak && !s.found) setNote('You are holding your own, no more. Somebody has to find where it is coming in.')
       } },
       ...cocks.map((c) => ({ id: c, at: boatPt(s.at(c)), label: GEAR[c][2], state: 'pulse', side: s.at(c)[0] < 0 ? 'l' : 'r', onTap: () => {
-        if (c !== s.bad) { world.spots.update(c, { state: 'done', sub: 'dry' }); return }
-        if (!s.found) { s.found = true; s.sprayH.object.visible = true; world.spots.update(c, { state: 'on', sub: 'the hose has come off: tap to close it' }); setNote('Found it. Close the seacock.'); return }
+        if (c !== s.bad) { world.spots.update(c, { state: 'done', sub: 'dry' }); setNote('Dry here: not this one. Keep looking.'); return }
+        if (!s.found) { s.found = true; setFs((f) => ({ ...f, found: true })); s.sprayH.object.visible = true; world.spots.update(c, { state: 'on', sub: 'the hose has come off: tap to close it' }); setNote('Found it. Close the seacock.'); return }
         if (!s.leak) return
-        s.leak = false; s.sprayH.remove(); world.audio?.play('click')
+        s.leak = false; setFs((f) => ({ ...f, stopped: true })); s.sprayH.remove(); world.audio?.play('click')
         world.interior.get(c)?.getObjectByName('lever')?.rotation.set(0, 0, 0)
         world.spots.update(c, { state: 'done', sub: 'closed' }); setNote('Lever across the pipe: closed. It has stopped. Now pump her dry.')
       } })),
       { id: 'radio', at: boatPt(s.at('radio')), label: 'VHF radio', state: 'idle', side: 'r', onTap: () => setNote('Raise the alarm early, and get the liferaft ready, while you still have the time.') },
     ]
     if (k === 'hole') spots.push({ id: 'hole', at: { boat: [s.hole[0], 0.7, s.hole[2]] }, label: 'Look forward', state: 'pulse', side: 'l', onTap: () => {
-      if (!s.found) { s.found = true; s.sprayH.object.visible = true; world.spots.update('hole', { label: 'A hole, and no valve', sub: 'tap to drive in a wooden bung', state: 'on' }); setNote('Found it: she has hit something. There is no seacock to close here.'); return }
+      if (!s.found) { s.found = true; setFs((f) => ({ ...f, found: true })); s.sprayH.object.visible = true; world.spots.update('hole', { label: 'A hole, and no valve', sub: 'tap to drive in a wooden bung', state: 'on' }); setNote('Found it: she has hit something. There is no seacock to close here.'); return }
       if (!s.leak) return
-      s.leak = false; s.sprayH.remove(); world.audio?.play('thunk')
+      s.leak = false; setFs((f) => ({ ...f, stopped: true })); s.sprayH.remove(); world.audio?.play('thunk')
       world.interior.add('bung', [s.hole[0], 0.2, s.hole[2]], { id: 'bung', scale: 2.2 })
       world.spots.update('hole', { label: 'Bung driven in', sub: 'a cushion braced against it would do too', state: 'done' }); setNote('Plugged, more or less. Now pump, and keep pumping.')
     } })
@@ -187,8 +190,11 @@ export function Flood({ done }) {
   }
   return (
     <>
-      <Hint at={narrow() ? 'tc' : 'bc'}>Water is coming in. Pump, find it, stop it.</Hint>
-      <Panel at={narrow() ? 'br' : 'tr'}>
+      <Goal key={kind} title="Water coming in: pump, find it, stop it" doneText="Dry, and the leak is stopped. Watch that fitting all the way home." hold={0.3}
+        checks={[{ label: 'Found the leak', ok: !!fs.found, off: 'tap the pump to hold the level, and check each seacock in turn' },
+          { label: 'Stopped it', ok: !!fs.stopped, off: kind === 'hole' ? 'no valve here: tap it again to drive in a bung' : 'tap that seacock again to close it' },
+          { label: 'Pumped dry', ok: !!fs.stopped && level <= 0.03, off: 'now pump her dry: keep tapping the pump' }]} onDone={done} />
+      <Panel at="br">
         <Seg label="What happened" options={[{ id: 'seacock', label: 'A fitting failed' }, { id: 'hole', label: 'Hull holed' }]} value={kind} onChange={(v) => S.current.start(v)} />
         <div style={{ margin: '.45rem 0 .2rem', height: '.5rem', border: '1px solid var(--w3d-ink, #1d1b18)' }}><div style={{ width: Math.round(level * 100) + '%', height: '100%', background: '#2f86ce' }} /></div>
         <div className="w3d-lbl">Water in the bilge</div>
@@ -333,7 +339,12 @@ export function Liferaft({ done }) {
 
   return (
     <>
-      {call && <Call who={call.who} text={call.text} at="tc" tone={/Abandon ship/.test(call.text) ? 'alarm' : 'call'} />}
+      <Goal title="Abandon ship, in the right order" doneText="Away in the raft, together, with the grab bags." hold={0.3}
+        checks={[{ label: 'Raft over the side', ok: stage !== 'ready', off: 'get ready first (Mayday, grab bags, painter made fast), then launch to leeward' },
+          { label: 'Inflated', ok: ['inflated', 'boarded', 'away'].includes(stage), off: 'pull the painter hard, at its full length' },
+          { label: 'Everyone aboard', ok: ['boarded', 'away'].includes(stage), off: 'board from the lee side, strongest first' },
+          { label: 'Painter cut', ok: stage === 'away', off: 'last of all: cut the painter' }]} onDone={done} />
+      {call && <Call who={call.who} text={call.text} at="tl" tone={/Abandon ship/.test(call.text) ? 'alarm' : 'call'} />}
       <Panel at="br">
         <div style={{ maxWidth: '18rem', minHeight: '3.9em' }}>{note || (stage === 'ready' ? 'Get ready first. Tap what has to happen before the raft goes over, then choose the side.' : '')}</div>
       </Panel>

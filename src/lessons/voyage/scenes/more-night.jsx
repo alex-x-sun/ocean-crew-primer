@@ -2,8 +2,8 @@
    Nothing here is marked. Turn things and the world shows what the rule means. */
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Panel, Slider, Btn, Seg, Hint } from '../../../world/ui.jsx'
-import { useScene, useLive, wrap180, pv } from './_sailing.jsx'
+import { Panel, Btn, Seg, Hint, Goal } from '../../../world/ui.jsx'
+import { useScene, useLive, wrap180, pv, grip } from './_sailing.jsx'
 
 const D2R = Math.PI / 180
 const RED = 0xff2a1a, GREEN = 0x22ff66, WHITE = 0xffffff
@@ -172,28 +172,49 @@ export function ReadLights({ done }) {
     world.cam.go(view(K), { dur: 1.2 })
   }
   const litRef = useRef(false)
+  const hdgRef = useRef(232), kindRef = useRef('ship'), turnRef = useRef(null)
+  const [asp, setAsp] = useState({})
   const world = useScene((world, ctx) => {
     world.reset({ place: 'sea', time: 'night', wind: { from: 250, kn: 7 }, boat: { heading: 0, sails: 'down', engine: true }, cam: view(KINDS.ship), orbit: false })
     ownLights(world, ctx, () => 'motor')
     darkness(world, ctx, () => (litRef.current ? 1.25 : 0.13))
     ctx.ready(() => mk(world, 'ship', 232))
+    // take her by the bow and swing her round: the grip rides ahead of her stem
+    const R = () => (KINDS[kindRef.current].d > 200 ? 46 : 12)
+    grip(world, ctx, { id: 'her-heading', kind: 'turn', near: 5000, gauge: false,
+      centre: (o) => { const [x, z] = spot(KINDS[kindRef.current]); return (o || new THREE.Vector3()).set(x, 4, z) },
+      normal: () => new THREE.Vector3(0, 1, 0),
+      at: (o) => { const [x, z] = spot(KINDS[kindRef.current]), a = hdgRef.current * D2R; return (o || new THREE.Vector3()).set(x + Math.sin(a) * R(), 4, z - Math.cos(a) * R()) },
+      value: () => hdgRef.current / 360, set: (v) => turnRef.current?.(((Math.round(v * 360) % 360) + 360) % 360),
+      label: 'Her bow', verbs: ['turn her to port', 'turn her to starboard'], sound: 'click' })
     ctx.off(() => { h.current = null })
   })
   const live = useLive(() => {
     const s = h.current?.seen?.() || []
     const [t, n] = readSay(s)
-    if (t) { seenSet.current.add(t); if (seenSet.current.size >= 3) done?.() }
+    if (t) seenSet.current.add(t)
     return { t, n }
   }, 5)
-  const turn = (v) => { setHdg(v); h.current?.set({ heading: v }) }
-  const pick = (k) => { setKind(k); world.audio?.play('click'); mk(world, k, hdg) }
+  const turn = (v) => {
+    setHdg(v); hdgRef.current = v; h.current?.set({ heading: v })
+    const [x, z] = spot(KINDS[kindRef.current]), a = wrap180(Math.atan2(-x, z) / D2R - v) // where we lie, seen from her: 0 = dead ahead of her
+    const k = Math.abs(a) < 12 ? 'ahead' : Math.abs(a) > 140 ? 'astern' : a > 25 && a < 110 ? 'green' : a < -25 && a > -110 ? 'red' : null
+    if (k) setAsp((s) => (s[k] ? s : { ...s, [k]: true }))
+  }
+  turnRef.current = turn
+  const pick = (k) => { setKind(k); kindRef.current = k; world.audio?.play('click'); mk(world, k, hdg) }
   const dark = () => { const n = !lit; setLit(n); litRef.current = n }
   return (
     <>
-      <Hint>A vessel off your starboard bow. Turn her with the slider and read her lights.</Hint>
+      <Goal title="Swing her round by the bow and read her lights from every side" hold={0.6} doneText="Red, green, both, or only white: her lights tell you which way she is going." onDone={done}
+        checks={[
+          { label: 'Coming at you', ok: !!asp.ahead, off: 'Drag her bow round until she points straight at you: red and green together.' },
+          { label: 'Her red side', ok: !!asp.red, off: 'Turn her until you see only her port (red) light.' },
+          { label: 'Her green side', ok: !!asp.green, off: 'Turn her until you see only her starboard (green) light.' },
+          { label: 'Going away', ok: !!asp.astern, off: 'Turn her stern to you: one white light.' },
+        ]} />
       <Panel at="br" className="w3d-fade" style={{ maxWidth: 'min(27rem, 94vw)' }}>
         <Seg label="Out there" value={kind} onChange={pick} options={Object.keys(KINDS).map((id) => ({ id, label: KINDS[id].label }))} />
-        <Slider label="Her heading" value={hdg} onChange={turn} min={0} max={359} step={1} format={(v) => String(Math.round(v)).padStart(3, '0') + '°'} />
         <div className="w3d-name"><div className="w3d-name-t">{live.t || '…'}</div><div className="w3d-name-s">{live.n} {KINDS[kind].note}</div></div>
         <Btn on={lit} onClick={dark}>{lit ? 'Back to night' : 'Lift the dark'}</Btn>
       </Panel>

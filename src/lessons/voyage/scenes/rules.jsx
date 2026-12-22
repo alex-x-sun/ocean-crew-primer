@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useScene } from './_kit.jsx'
-import { Wheel } from './_sailing.jsx'
-import { Panel, Btn, Hint, Seg } from '../../../world/ui.jsx'
+import { Helm } from './_sailing.jsx'
+import { Panel, Btn, Hint, Seg, Goal } from '../../../world/ui.jsx'
 import { Note, RAIN_CSS } from './lookout.jsx'
 import { KN, MAP_CSS, MiniMap, bearing, chase, clamp, dirOf, noFog, onBoat, trail, wrap180 } from './_trouble.jsx'
 
@@ -15,7 +15,7 @@ const RUST = 0xd0683a, INK = 0x14213d
 /** One meeting between the learner's boat and another vessel, on a collision course until somebody does something.
  *  run = { own: heading, other: { heading, tack, k = her speed / ours, kind }, role: 'give' | 'stand', tags: [own, other],
  *          T: seconds to the meeting point, auto(ctx): optional script that steers the learner's boat (replays), lines: { … } } */
-function useMeeting(run, n, { setLine, done, el = 44, api }) {
+function useMeeting(run, n, { setLine, done, el = 44, api, setG }) {
   useScene((world, s) => {
     world.reset({ place: 'sea', wind: WIND, boat: { heading: run.own, sails: 'up', speed: 5.6 }, sim: { autoTrim: true, autoHelm: run.auto ? true : false, heel: 0.7 },
       cam: { target: [0, 1, 0], az: 180, el, r: 90, frame: 'world' }, orbit: false, follow: false })
@@ -24,8 +24,8 @@ function useMeeting(run, n, { setLine, done, el = 44, api }) {
     // the learner's own course, drawn on the water ahead: it swings as they steer
     if (!run.auto) world.fx.arrow({ flat: true, from: [0, -9], dir: 0, len: 46, width: 0.7, color: INK, rel: 'boat' })
     else world.fx.arrow({ flat: true, from: [-26, -34], dir: 180, len: 16, width: 2.2, color: INK, label: 'WIND', rel: 'boat' })
-    setLine(null)
-    let other = null, phase = 'run', minRng = 1e9, actedAt = 0, wobbled = false, t = 0, aiOn = false
+    setLine(null); setG?.({ phase: 'run', acted: false, early: false, wobbled: false })
+    let other = null, phase = 'run', minRng = 1e9, actedAt = 0, wobbled = false, t = 0, aiOn = false, passed = false
     const h0 = run.own, o = run.other
     const myTrail = trail(world, INK, { gap: 4 }), herTrail = trail(world, RUST, { gap: 4 })
     const look = chase(world, () => other?.state, { topEl: Math.max(el, 56), start: run.auto ? 'top' : 'chase' })
@@ -50,33 +50,35 @@ function useMeeting(run, n, { setLine, done, el = 44, api }) {
       if (phase !== 'run') return
       t += dt
       const dev = Math.abs(wrap180(b.heading - h0))
-      if (!actedAt && dev > 14) actedAt = rng
+      if (!actedAt && dev > 14) { actedAt = rng; setG?.((g) => ({ ...g, acted: true, early: rng > 5 * L })) }
       run.auto?.({ world, rng, L, t, b, other, h0 })
       if (run.role === 'stand') {
         // she is the give-way boat: from nine lengths she steers for a point well astern of us, and holds that until clear
         if (rng < 9 * L) aiOn = true
         if (aiOn && !o.rude) {
           const [fx, fz] = dirOf(b.heading)
-          let want = bearing(p.x, p.z, b.x - fx * 3.4 * L, b.z - fz * 3.4 * L)
+          // once she is abaft our stern she has done her part: back to her own course, and the gap opens
+          if (!passed && (p.x - b.x) * fx + (p.z - b.z) * fz < -1.2 * L) passed = true
+          let want = passed ? o.heading : bearing(p.x, p.z, b.x - fx * 3.4 * L, b.z - fz * 3.4 * L)
           const twa = wrap180(world.wind.from - want)
           if (Math.abs(twa) < 44) want = world.wind.from - Math.sign(twa || 1) * 44 // she cannot sail straight into the wind either
           p.heading += clamp(wrap180(want - p.heading), -22 * dt, 22 * dt)
           const tk = wrap180(world.wind.from - p.heading) >= 0 ? 'starboard' : 'port'
           if (tk !== p.tack) other.set({ tack: tk })
         }
-        if (dev > 16 && !wobbled && rng > 1.5 * L && !run.auto) { wobbled = true; setLine(run.lines.turned) }
+        if (dev > 16 && !wobbled && rng > 1.5 * L && !run.auto) { wobbled = true; setLine(run.lines.turned); setG?.((g) => ({ ...g, wobbled: true })) }
       }
       if (rng < minRng) minRng = rng
       if (rng < 1.55 * L) {
         // too close: everybody lets fly and stops. Nothing touches.
-        phase = 'close'; look.top()
+        phase = 'close'; look.top(); setG?.((g) => ({ ...g, phase: 'close' }))
         other.set({ speed: 0 })
         world.sim.off(); world.boat.moving = false
         world.boat.set({ speed: 0, luff: 1, rudder: 0 }, { dur: 0.4 })
         world.audio?.play('flog')
         setLine(run.lines.close)
       } else if (t > 6 && rng > minRng + 2.2 * L) {
-        phase = 'clear'; look.top()
+        phase = 'clear'; look.top(); setG?.((g) => ({ ...g, phase: 'clear' }))
         if (run.role === 'give') setLine(run.auto ? run.lines.clear : actedAt > 5 * L ? run.lines.early : run.lines.late)
         else setLine(wobbled ? run.lines.turned : run.lines.held)
         world.audio?.play('bell')
@@ -92,15 +94,23 @@ function Meeting({ runs, done, hint, el }) {
   const [line, setLine] = useState(null)
   const run = runs.find((r) => r.id === id)
   const api = useRef({})
-  useMeeting(run, n, { setLine, done, el, api })
+  const [g, setG] = useState({ phase: 'run' })
+  useMeeting(run, n, { setLine, done, el, api, setG })
+  const give = run.role === 'give', close = g.phase === 'close'
   return (
     <>
-      <Hint>{run.hint || hint}</Hint>
+      {run.auto ? <Hint>{run.hint || hint}</Hint> : give
+        ? <Goal key={'g' + id + n} title="You give way: turn early and keep well clear" doneText="Clear. She never had to wonder."
+            checks={[{ label: 'Turned early, and plainly', ok: !!g.early, off: close ? 'too close: both boats stopped. Run it again' : g.acted ? 'that was late: next time turn sooner' : 'turn the wheel now, a big turn she can see' },
+              { label: 'Passed clear', ok: g.phase === 'clear', off: close ? 'too close: both boats stopped. Run it again' : 'keep going until she is past' }]} onDone={done} />
+        : <Goal key={'g' + id + n} title="You stand on: hold your course and speed" doneText="Held steady. She kept clear of you."
+            checks={[{ label: 'Course held', ok: !g.wobbled && !close, off: close ? 'too close: both boats stopped. Run it again' : 'you turned: a stand-on boat must be predictable. Run it again' },
+              { label: 'She has passed clear', ok: g.phase === 'clear', off: 'hands steady, and watch her alter' }]} onDone={done} />}
       <MiniMap key={id + n} api={api} you={run.tags[0].replace('YOU · ', '')} her={run.tags[1]} />
       <style>{MAP_CSS}</style>
       <Panel at="br" className="trb-ctl">
         <div className="flex flex-col gap-2 items-center">
-          {!run.auto && <Wheel />}
+          {!run.auto && <Helm />}
           <div className="flex gap-1.5 items-center flex-wrap justify-center">
             {runs.length > 1 && <Seg options={runs.map((r) => ({ id: r.id, label: r.label }))} value={id} onChange={(v) => { setId(v); setN(0) }} />}
             <Btn onClick={() => setN(n + 1)}>Again</Btn>
@@ -203,6 +213,7 @@ export function WhoYouMeet({ done }) {
   const [id, setId] = useState('ship')
   const [n, setN] = useState(0)
   const [over, setOver] = useState(false)
+  const [pass, setPass] = useState({})
   const api = useRef({})
   const who = WHO.find((w) => w.id === id)
   useScene((world, s) => {
@@ -211,8 +222,8 @@ export function WhoYouMeet({ done }) {
     world.boat.moving = true
     world.fx.windStreaks(true, { density: 0.8 })
     world.fx.arrow({ flat: true, from: [0, -9], dir: 0, len: 46, width: 0.7, color: INK, rel: 'boat' })
-    setOver(false)
-    let v = null, t = 0, tacked = false, topped = false, minRng = 1e9
+    setOver(false); setPass({})
+    let v = null, saidNear = false, t = 0, tacked = false, topped = false, minRng = 1e9
     const net = who.net ? trail(world, RUST, { gap: 6, max: 60, dashed: true, width: 0.7 }) : null
     const gear = []
     // over the learner's shoulder, turned towards the visitor, so she grows from a dot on the horizon into what she is
@@ -234,6 +245,7 @@ export function WhoYouMeet({ done }) {
       const b = world.boat.state, p = v.state
       const rng = Math.hypot(p.x - b.x, p.z - b.z)
       if (rng < minRng) minRng = rng
+      if (!saidNear && rng < (who.kind === 'ship' ? 60 : 22)) { saidNear = true; setPass((q) => ({ ...q, near: true })) }
       if (net) {
         net(p.x, p.z); gear.push([p.x, p.z]); if (gear.length > 70) gear.shift()
         if (gear.slice(0, -8).some(([x, z]) => Math.hypot(x - b.x, z - b.z) < 7)) setOver(true)
@@ -243,17 +255,18 @@ export function WhoYouMeet({ done }) {
         if (!tacked && rng < 75) { tacked = true; v.set({ tack: 'port' }); world.audio?.play('flog') }
       }
       // once she has gone by, pull up and show both tracks
-      if (!topped && t > 8 && rng > minRng + 45) { topped = true; look.top(); world.audio?.play('bell'); done?.() }
+      if (!topped && t > 8 && rng > minRng + 45) { topped = true; look.top(); world.audio?.play('bell'); setPass((q) => ({ ...q, clear: !q.near })); done?.() }
     })
   }, [id, n])
   return (
     <>
-      <Hint>Pick a vessel and sail past her. You have the wheel.</Hint>
+      <Goal key={'g' + id + n} title={`Pass the ${who.label.toLowerCase()} safely`} doneText="Past and clear."
+        checks={[{ label: 'Kept well clear', ok: !over && !!pass.clear, off: over ? 'you crossed her gear: run it again and go wide' : pass.near ? 'too close for comfort: give her more room' : 'steer to pass well clear of her' }]} onDone={done} />
       <MiniMap key={id + n} api={api} you="YOU" her={who.label.toUpperCase()} />
       <style>{MAP_CSS}</style>
       <Panel at="br" className="trb-ctl">
         <div className="flex flex-col gap-2 items-center">
-          <Wheel />
+          <Helm />
           <Seg options={WHO.map((w) => ({ id: w.id, label: w.label }))} value={id} onChange={(x) => { setId(x); setN(0) }} />
           <Btn onClick={() => setN(n + 1)}>Again</Btn>
         </div>

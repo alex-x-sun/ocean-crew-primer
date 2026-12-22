@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useWorld } from '../../../world/Stage3D.jsx'
 import { Rope } from '../../../world/rope.js'
-import { Btn, Call, Hint, Panel, Readout } from '../../../world/ui.jsx'
+import { Btn, Call, Hint, Panel, Readout, Goal } from '../../../world/ui.jsx'
 import { bt } from '../../../boats.js'
 
 // Shared by the deck, tack and gybe scenes: a scene effect with safe timers, the turns of rope and the
@@ -85,6 +85,17 @@ export function winchGear(world, anchor, color = 0xf4f1ea) {
   return api
 }
 
+/** A grip that stands in for a hold button: while it is dragged past a small dead band, `held.current` is `name`;
+ *  let go and it springs back. `spec` is the rest of a world.grab spec (at, axis, label, verbs, enabled…). */
+export function holdGrip(w, ctx, held, name, spec) {
+  let v = 0
+  const off = () => { v = 0; if (held.current === name) held.current = null }
+  const g = w.grab?.add?.({ kind: 'pull', spring: true, rest: 0, min: 0, max: 1, travel: 0.7, gauge: false, value: () => v,
+    set: (x) => { v = x; if (x > 0.1) held.current = name; else if (held.current === name) held.current = null }, onEnd: off, ...spec }) || null
+  ctx.own(() => { off(); try { g?.remove() } catch { /* the world was reset first */ } })
+  return g
+}
+
 /** A button that does its thing for as long as it is held (pointer, Space or Enter). `held` is a ref the tick reads. */
 export function Hold({ held, name, children, tone = 'pop', disabled }) {
   const [down, setDown] = useState(false)
@@ -137,6 +148,17 @@ export function HeadsailJob({ kind, done }) {
       st.mainsheet = w.sim.bestSheet(w.sim.twaOf(st.heading)); st.jibsheet = w.sim.bestSheet(w.sim.twaOf(st.heading), 'jib')
       g.gear = { s: winchGear(w, 'a_winch_primary_s'), p: winchGear(w, 'a_winch_primary_p') }
       ctx.own(() => { g.gear.s.remove(); g.gear.p.remove() })
+      // hands on the new sheet: drag its tail to haul hand over hand; then swing the handle round to grind (back to ease)
+      const newWinch = (dy, dz) => (v) => { const p = boat.local('a_winch_primary_' + other(g.work), v || new THREE.Vector3()); if (!p) return false; p.y += dy; p.z += dz; boat.inner.updateWorldMatrix(true, false); return p.applyMatrix4(boat.inner.matrixWorld) }
+      const bdir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(boat.group.quaternion).normalize()
+      holdGrip(w, ctx, held, 'tail', { id: 'tail', at: newWinch(0.34, 0.95), axis: () => bdir(0, 0.25, 1), label: 'New sheet: haul it in', verbs: ['', 'haul'],
+        enabled: () => g.released && g.phase !== 'done' && !g.tailed && g.turnsLazy >= 3 })
+      let gv = 0
+      const gg = w.grab?.add?.({ id: 'grind', kind: 'turn', centre: newWinch(0.16, 0), normal: () => bdir(0, 1, 0), radius: 0.5, gauge: false, value: () => gv,
+        set: (x) => { const d = x - gv; gv = x; if (Math.abs(d) > 1e-4) { g.gripHeld = d > 0 ? 'grind' : 'ease'; g.gripT = w.time; held.current = g.gripHeld } },
+        onEnd: () => { if (g.gripHeld) { if (held.current === g.gripHeld) held.current = null; g.gripHeld = null } },
+        label: 'Winch handle: grind', verbs: ['ease', 'grind'], enabled: () => g.handle && g.phase !== 'done' })
+      ctx.own(() => { try { gg?.remove() } catch { /* reset first */ } })
       w.crew.add({ id: 'helm', at: 'a_helm', pose: 'helm', look: 0, color: 0x2f6fb0 })
       if (kind === 'gybe') w.crew.add({ id: 'main', at: 'a_companionway', pose: 'tail', look: 0, color: 0x3f8f4e })
       // the learner's own body: at the working winch until the sheet is let go, then across to the new one
@@ -223,7 +245,7 @@ export function HeadsailJob({ kind, done }) {
       fresh() {
         if (!g.released || g.phase === 'done') return
         if (g.turnsLazy < 3) { g.turnsLazy++; play('creak'); spots(); return }
-        if (!g.tailed) { if (!g.hard) { note('Pull the slack in by hand first: hold “Tail”. The self-tailer comes when it goes hard.'); return } g.tailed = true; play('click'); spots(); return }
+        if (!g.tailed) { if (!g.hard) { note('Pull the slack in by hand first: drag the tail of the new sheet. The self-tailer comes when it goes hard.'); return } g.tailed = true; play('click'); spots(); return }
         if (!g.handle) { g.handle = true; play('thunk'); spots(); return }
         A.tidy()
       },
@@ -262,6 +284,7 @@ export function HeadsailJob({ kind, done }) {
     ctx.tick((dt) => {
       const boat = w.boat, st = boat.state, sim = w.sim, o = sim.out
       if (!g.gear || !sim.active) return
+      if (g.gripHeld && w.time - g.gripT > 0.25) { if (held.current === g.gripHeld) held.current = null; g.gripHeld = null } // the handle has stopped going round
       const twa = o.twa, a = Math.abs(twa)
       // somebody else is on the mainsheet: in a gybe they centre the boom first, and ease it once she is through
       let main = sim.bestSheet(twa)
@@ -319,17 +342,19 @@ export function HeadsailJob({ kind, done }) {
   const trimWord = nums.trim < -0.25 ? 'lifting: more sheet' : nums.trim > 0.3 ? 'stalled: ease a touch' : 'flying'
   return (
     <>
-      {ui.call && <Call who={ui.who} text={ui.call} tone={ui.tone} at="tc" />}
-      {!ui.call && p === 'sail' && <Hint>You are on the {bt('headsail')} sheets. Listen for the calls.</Hint>}
-      {ui.note && <div className="w3d-panel w3d-at-tl" style={{ maxWidth: 'min(19rem, max(9rem, calc(50% - 7.6rem)))', fontSize: '.8125rem', lineHeight: 1.4 }}>{ui.note}</div>}
+      <Goal title={`Your winches through the ${kind}: old sheet off on the call, new sheet in fast`} hold={0.3} doneText={`${bt('headsail')} drawing on the new side. That is the whole job.`} onDone={() => {}}
+        checks={[
+          { label: 'New winch loaded, “Yes!”', ok: p !== 'sail' && p !== 'ready', off: p === 'ready' ? 'Tap the glowing points to get ready, then shout “Yes!”' : 'Listen for the skipper’s call.' },
+          { label: `Old sheet off on “${kind === 'gybe' ? 'Gybe' : 'Lee'}-ho!”`, ok: !!ui.released, off: p === 'ho' ? 'Now: tap the old winch and throw the turns off.' : 'Hold it. Not until the call.' },
+          { label: 'Slack in by hand', ok: !!ui.tailed || p === 'done', off: (ui.lazy ?? 0) < 3 ? 'Tap the new winch: three turns on, clockwise, before you pull.' : ui.hard ? 'It has gone hard: tap the new winch, fourth turn, into the self-tailer.' : 'Drag the tail of the new sheet: hand over hand, before she fills.' },
+          { label: 'Tell tales flying', ok: p === 'done', off: ui.handle ? 'Swing the handle round and round until she stops lifting (backwards eases). Then tap the winch: handle away.' : 'Tap the new winch: handle on.' },
+        ]}>{ui.call && <div style={{ marginTop: '.3rem', fontWeight: 700, fontSize: '1.05em' }}><span style={{ opacity: 0.6, fontWeight: 500 }}>{ui.who}: </span>“{String(ui.call).replace(/[“”]/g, '')}”</div>}{ui.note && <div style={{ marginTop: '.3rem', fontSize: '.8125rem', lineHeight: 1.4, opacity: 0.85 }}>{ui.note}</div>}</Goal>
       <Panel at="br">
         <div style={{ display: 'flex', gap: '.5rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Readout label="Speed" value={nums.speed.toFixed(1)} unit="kn" />
           {nums.dead > 0.3 && <Readout label="Sail not driving" value={nums.dead.toFixed(1)} unit="s" />}
           {(ui.tailed || p === 'done') && <Readout label="Tell tales" value={trimWord} />}
           {p === 'ready' && <Btn tone="pop" onClick={() => A.yes?.()}>Shout “Yes!”</Btn>}
-          {ui.released && p !== 'done' && !ui.tailed && <Hold held={held} name="tail" disabled={(ui.lazy ?? 0) < 3}>{ui.hard ? 'It has gone hard' : 'Tail (hold)'}</Hold>}
-          {ui.handle && p !== 'done' && <><Hold held={held} name="grind">Grind (hold)</Hold><Hold held={held} name="ease" tone={null}>Ease</Hold></>}
           {p === 'done' && <Btn tone="pop" onClick={() => A.again?.()}>{KINDS[kind].again}</Btn>}
         </div>
       </Panel>

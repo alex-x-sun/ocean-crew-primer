@@ -598,3 +598,85 @@ html:has(.study), body:has(.study) { background: var(--s-paper, #f1ece1); }
 @media (max-width: 1023.98px) { .s-crossed { left: .75rem; right: .75rem; top: 2.6rem; max-width: none; transform: none; flex-wrap: wrap; gap: .1rem .5rem; white-space: normal; animation-name: s-crossed-m; } }
 @keyframes s-crossed-m { 0% { opacity: 0; transform: translateY(-8px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .s-crossed { animation: none; } }
+
+/* ---------- hands on: grips (world.grab), the goal line, the helm ---------- */
+.w3d-grips { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
+.w3d-grip { position: absolute; left: 0; top: 0; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; padding: 0; border: 0; background: none; pointer-events: auto; cursor: grab;
+  touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; color: var(--w3d-ink, #1d1b18); font: inherit; will-change: transform; }
+.w3d-grip:focus { outline: none; }
+.w3d-grip-knob { position: absolute; left: 50%; top: 50%; width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; border-radius: 50%; background: var(--color-flag, #f2c230); border: 2px solid var(--w3d-ink, #1d1b18);
+  box-shadow: 0 2px 0 var(--w3d-ink, #1d1b18), 0 0 0 3px color-mix(in srgb, #fff 55%, transparent); transform: rotate(var(--w3d-grip-rot, 0deg)); transition: width .12s, height .12s, margin .12s, background .15s; }
+.w3d-grip-a { position: absolute; top: 50%; width: .42rem; height: .42rem; margin-top: -.21rem; border: solid var(--w3d-ink, #1d1b18); border-width: 2.5px 2.5px 0 0; }
+.w3d-grip-a0 { left: .3rem; transform: rotate(-135deg); } .w3d-grip-a1 { right: .3rem; transform: rotate(45deg); }
+/* a thing that turns: the arrows chase each other round the rim */
+.w3d-grip-turn .w3d-grip-knob { transform: rotate(var(--w3d-grip-spin, 0deg)); border-style: solid; }
+.w3d-grip-turn .w3d-grip-a0 { left: 50%; top: .12rem; margin: 0 0 0 -.1rem; transform: rotate(45deg); }
+.w3d-grip-turn .w3d-grip-a1 { left: 50%; right: auto; top: auto; bottom: .12rem; margin: 0 0 0 -.32rem; transform: rotate(-135deg); }
+.w3d-grip-turn .w3d-grip-knob::after { content: ''; position: absolute; inset: .5rem; border-radius: 50%; background: var(--w3d-ink, #1d1b18); }
+.w3d-grip:hover .w3d-grip-knob, .w3d-grip:focus-visible .w3d-grip-knob { width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; }
+.w3d-grip:focus-visible .w3d-grip-knob { box-shadow: 0 2px 0 var(--w3d-ink, #1d1b18), 0 0 0 3px #fff, 0 0 0 6px var(--w3d-ink, #1d1b18); }
+.w3d-grip-drag { cursor: grabbing; z-index: 3; }
+.w3d-grip-drag .w3d-grip-knob { width: 2.3rem; height: 2.3rem; margin: -1.15rem 0 0 -1.15rem; box-shadow: 0 0 0 var(--w3d-ink, #1d1b18), 0 0 0 5px color-mix(in srgb, #fff 70%, transparent); }
+.w3d-grip-in .w3d-grip-knob { background: var(--color-pop, #b8dc8c); }
+.w3d-grip-fresh .w3d-grip-knob::before, .w3d-grip-pulse .w3d-grip-knob::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--color-flag, #f2c230); animation: w3d-grip-ring 1.5s ease-out infinite; }
+@keyframes w3d-grip-ring { from { transform: scale(.8); opacity: .95; } to { transform: scale(2.1); opacity: 0; } }
+.w3d-grip-label { position: absolute; left: calc(50% + 1.35rem); top: 50%; transform: translateY(-50%); white-space: nowrap; font-family: var(--w3d-mono); font-size: .625rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  padding: .12rem .4rem; background: color-mix(in srgb, var(--w3d-card, #fbf6ee) 94%, transparent); border: 1px solid var(--w3d-ink, #1d1b18); pointer-events: none; }
+.w3d-grip-flip .w3d-grip-label { left: auto; right: calc(50% + 1.35rem); }
+/* the gauge: only while a hand (or the keyboard) is on the grip */
+.w3d-grip-gauge { position: absolute; left: 50%; top: calc(100% + .3rem); transform: translateX(-50%); display: none; align-items: center; gap: .4rem; padding: .25rem .5rem; white-space: nowrap; pointer-events: none;
+  background: var(--w3d-card, #fbf6ee); border: 1px solid var(--w3d-ink, #1d1b18); box-shadow: 2px 2px 0 color-mix(in srgb, var(--w3d-ink, #1d1b18) 85%, transparent);
+  font-family: var(--w3d-mono); font-size: .5938rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.w3d-grip-drag .w3d-grip-gauge, .w3d-grip:focus-visible .w3d-grip-gauge { display: inline-flex; }
+.w3d-grip-drag .w3d-grip-label { display: none; }
+.w3d-grip-track { position: relative; width: 6.5rem; height: .5rem; border: 1.5px solid var(--w3d-ink, #1d1b18); background: #fff; border-radius: 1rem; }
+.w3d-grip-zone { position: absolute; top: -1.5px; bottom: -1.5px; background: #7fc24a; border: 1.5px solid var(--w3d-ink, #1d1b18); border-radius: 1rem; box-sizing: border-box; }
+.w3d-grip-thumb { position: absolute; top: 50%; width: .3rem; height: 1rem; margin: -.5rem 0 0 -.15rem; background: var(--w3d-ink, #1d1b18); border-radius: 2px; }
+.w3d-grip-out .w3d-grip-thumb { background: var(--color-rust, #d0683a); }
+.w3d-grip-in .w3d-grip-gauge { background: color-mix(in srgb, var(--color-pop, #b8dc8c) 55%, var(--w3d-card, #fbf6ee)); }
+.w3d-grip-v0:empty, .w3d-grip-v1:empty { display: none; }
+.w3d-grip-v0::before { content: '◀ '; } .w3d-grip-v1::after { content: ' ▶'; }
+@media (pointer: coarse) { .w3d-grip { width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; } .w3d-grip-knob { width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; } .w3d-grip-label { left: calc(50% + 1.5rem); } }
+/* a quick ring where something was touched */
+.w3d-flash { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.w3d-flash i { position: absolute; left: -1.4rem; top: -1.4rem; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 3px solid var(--color-pop, #8fc95a); animation: w3d-flash .7s ease-out both; }
+.w3d-flash-good i { border-color: #6fb13c; background: color-mix(in srgb, #b8dc8c 35%, transparent); }
+.w3d-flash-off i { border-color: var(--color-rust, #d0683a); border-style: dashed; animation-name: w3d-flash-off; }
+@keyframes w3d-flash { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes w3d-flash-off { 0% { transform: translateX(0) scale(.8); opacity: 1; } 25% { transform: translateX(-5px) scale(.9); } 50% { transform: translateX(5px) scale(.9); } 75% { transform: translateX(-3px) scale(.9); } 100% { transform: scale(1); opacity: 0; } }
+
+/* the goal of a `do` step: one line, always there, ticking as it comes true */
+.w3d-hint.w3d-goal { flex-direction: column; align-items: stretch; gap: .25rem; padding: .4rem .75rem .45rem; white-space: normal; overflow: visible; max-width: min(34rem, calc(100% - 1.5rem)); width: max-content;
+  text-transform: none; letter-spacing: 0; font-family: inherit; font-size: .8125rem; line-height: 1.3; border-width: 1.5px; box-shadow: 2px 3px 0 color-mix(in srgb, var(--w3d-ink) 85%, transparent); background: var(--w3d-card, #fbf6ee); transition: background .25s; z-index: 4; }
+.w3d-goal-top { display: flex; align-items: baseline; gap: .5rem; }
+.w3d-goal-k { font-family: var(--w3d-mono); font-size: .625rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: var(--w3d-ink, #1d1b18); color: #fbf6ee; padding: .1rem .4rem; flex: none; align-self: center; }
+.w3d-goal-title { font-family: var(--s-serif, Georgia, serif); font-weight: 650; font-size: 1rem; line-height: 1.25; }
+.w3d-goal-mark { display: none; }
+.w3d-goal-checks { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: 0; padding: 0; list-style: none; font-family: var(--w3d-mono); font-size: .6563rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.w3d-goal-checks li { display: inline-flex; align-items: center; gap: .35rem; opacity: .8; transition: opacity .2s; }
+.w3d-goal-checks i { display: inline-grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; border: 1.5px solid var(--w3d-ink, #1d1b18); font-style: normal; font-size: .7rem; line-height: 1; background: #fff; transition: background .2s, transform .2s; }
+.w3d-goal-checks li.ok { opacity: 1; } .w3d-goal-checks li.ok i { background: var(--color-pop, #b8dc8c); transform: scale(1.12); }
+.w3d-goal-off { font-size: .78rem; color: #8a3d1c; border-left: 3px solid var(--color-rust, #d0683a); padding-left: .45rem; animation: w3d-fadein .25s ease-out both; }
+.w3d-goal-holding { background: color-mix(in srgb, var(--color-pop, #b8dc8c) 35%, var(--w3d-card, #fbf6ee)) !important; }
+.w3d-goal-met { background: var(--color-pop, #b8dc8c) !important; animation: w3d-goal-pop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.w3d-goal-met .w3d-goal-mark { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--w3d-ink, #1d1b18); color: #fbf6ee; font-size: .85rem; flex: none; align-self: center; }
+.w3d-goal-met .w3d-goal-k { background: none; color: var(--w3d-ink, #1d1b18); padding: 0; }
+@keyframes w3d-goal-pop { 0% { scale: .92; } 55% { scale: 1.06; } 100% { scale: 1; } }
+
+/* the helm, docked: bottom left of the picture in every scene */
+.w3d-helm-dock { position: absolute; padding: .45rem .7rem .4rem; background: color-mix(in srgb, var(--w3d-card, #fbf6ee) 92%, transparent); border: 1px solid var(--w3d-ink, #1d1b18); box-shadow: 2px 3px 0 color-mix(in srgb, var(--w3d-ink) 85%, transparent); backdrop-filter: blur(3px); z-index: 2; }
+.w3d-helm .w3d-wheel-box input { cursor: grab; } .w3d-helm .w3d-wheel-box input:active { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .w3d-grip-knob::before, .w3d-goal-met, .w3d-flash i { animation: none !important; } }
+@media (max-width: 1023.98px) {
+  /* phones: the goal is the line above the picture (where the hint was), the helm is the first thing under it */
+  .s-stage-3d .w3d-hint.w3d-goal { font-size: .78rem; padding: .3rem .55rem .35rem; text-transform: none; letter-spacing: 0; width: auto; max-width: none; }
+  .s-stage-3d .w3d-goal-title { font-size: .9rem; }
+  .s-stage-3d .w3d-ui > .w3d-hint.w3d-goal { border-width: 1.5px; border-color: var(--w3d-ink, #1d1b18); background: var(--w3d-card, #fbf6ee); padding: .35rem .55rem .4rem; margin: 0 10px .3rem; align-items: stretch; box-shadow: none; }
+  .s-stage-3d .w3d-ui > .w3d-helm-dock { order: 0 !important; position: static; box-shadow: none; backdrop-filter: none; background: var(--w3d-card, #fbf6ee); margin: .4rem 10px 0; padding: .4rem .6rem; min-width: 0; align-items: center; }
+  .s-stage-3d .w3d-ui > .w3d-helm-dock .w3d-wheel-box { flex: none; }
+  .s-stage-3d .w3d-ui > .w3d-helm-dock .w3d-wheel-ends { flex-wrap: wrap; justify-content: center; gap: .1rem .6rem; max-width: 100%; }
+  .s-stage-3d .w3d-ui > .w3d-helm-dock .w3d-lbl { text-align: center; }
+  .s-stage-3d .w3d-ui > .w3d-hint.w3d-goal { grid-column: 1 / -1; }
+}
+/* a scene's own bottom-left card stands on top of the docked helm, never under it */
+@media (min-width: 1024px) { .w3d-ui:has(> .w3d-helm-dock) > .w3d-at-bl:not(.w3d-helm-dock) { bottom: calc(.75rem + 11.6rem); } }
