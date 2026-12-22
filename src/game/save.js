@@ -1,6 +1,6 @@
 // What the game remembers between visits. Nothing here is a score: it is a logbook.
 const KEY = 'ocean-crew-primer:game:v1'
-const blank = () => ({ done: {}, stamps: [], items: {}, scrapes: 0, miles: 0, best: {}, log: [], assist: true, hints: {}, burgee: null })
+const blank = () => ({ done: {}, stamps: [], items: {}, scrapes: 0, miles: 0, best: {}, log: [], assist: true, hints: {}, burgee: null, chapters: {}, level: 'helm', mode: 'cruise', handed: {}, avoid: true }) // level/mode/handed/avoid: src/game/levels.js
 let cache = null
 const subs = new Set()
 export function load() {

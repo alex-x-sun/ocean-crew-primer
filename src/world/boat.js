@@ -501,7 +501,7 @@ export class Boat {
     this.sails.update({
       boom: st.boom, mainFill: v.mainFill, mainHoist: st.main, reef: st.reef, mainTwist: v.mainTwist, mainDepth: v.mainDepth * (1.15 - 0.3 * st.halyardTension), mainDraughtPos: 0.5 - 0.12 * st.halyardTension, mainLuff: v.mainLuff,
       jibAngle: v.jibAngle, jibFill: v.jibFill, jibOut: st.jib, staysailOut: st.staysail, jibTwist: v.jibTwist, jibDepth: v.jibDepth, jibLuff: v.jibLuff,
-      tales: this.telltales, leech: v.leech, eye: this._eye,
+      tales: this.telltales, leech: v.leech, eye: this._eye, kite: v.kite,
     }, t, dt)
     this._batch?.update()
     if (this._foam) { this._foam.visible = this.world.env?.place !== 'studio' && !(this.world.env?.xray > 0.5); this._foam.material.uniforms.uT.value = t; this._foam.material.uniforms.uK.value = 0.34 + 0.4 * Math.min(1, (this.moving ? st.speed : 0) / 6) }

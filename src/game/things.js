@@ -320,12 +320,14 @@ export function rival({ hull = 0x1c2f4f, sail = 0xf4efe2, stripe = 0xc9342c, nam
 // ---- weather and wildlife ------------------------------------------------------------------------------------
 /** A squall: a dark patch of wind and rain that marches across the water. Inside `r` the wind is `kn` knots (not "more": that many),
  *  from `from` degrees if given. You see it coming: dark water, a grey curtain, a hard edge. Spawn it with heading/speed, or give it a path. */
+/** The chart look sets this: weather then shows as ink on the water, not as volumes in the sky. */
+export const lookFlags = { chart: false }
 export function squall({ r = 220, kn = 28, from, heading = 180, speed = 9, path } = {}) {
   const group = new THREE.Group()
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: 0x0d2233, transparent: true, opacity: 0.38, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.35; shadow.renderOrder = 1; group.add(shadow)
   const rim = new THREE.Mesh(new THREE.RingGeometry(r * 0.96, r * 1.03, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false })); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.4; group.add(rim)
-  const curtain = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.92, 260, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x5b6b7a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: true })); curtain.position.y = 130; group.add(curtain)
-  const cloud = new THREE.Group(); cloud.position.y = 270; group.add(cloud)
+  const curtain = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.92, 260, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x5b6b7a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: true })); curtain.position.y = 130; curtain.visible = !lookFlags.chart; group.add(curtain)
+  const cloud = new THREE.Group(); cloud.position.y = 270; cloud.visible = !lookFlags.chart; group.add(cloud)
   const cm = new THREE.MeshBasicMaterial({ color: 0x66727e, transparent: true, opacity: 0.82, fog: true, depthWrite: false })
   for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, d = i ? r * 0.55 : 0; const c = new THREE.Mesh(new THREE.SphereGeometry(r * (0.42 + hash(i, 3) * 0.2), 7, 5), cm); c.position.set(Math.cos(a) * d, hash(i, 5) * 30, Math.sin(a) * d); c.scale.y = 0.38; cloud.add(c) }
   // rain streaks: short lines falling inside the curtain

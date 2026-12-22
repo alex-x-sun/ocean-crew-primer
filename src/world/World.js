@@ -171,7 +171,7 @@ export class World {
       if (this._fi % skip) { this.time += dt; for (const t of this._ticks.slice()) t.fn(dt, this.time) } else this.step(dt)
       return
     }
-    this.step(Math.min(raw, 0.05))
+    this.step(Math.min(raw, 0.05) * (this.timeScale ?? 1)) // timeScale: the game slows time for a beat at a handover
   }
   /** Picture quality: 'high' | 'mid' | 'low', or 'auto' (the default: start high and step down if frames run slow).
    *  A level the person chose is kept (and remembered); only 'auto' adapts. Reading gives the level in force now. */

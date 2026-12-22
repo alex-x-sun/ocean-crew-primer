@@ -16,7 +16,7 @@
 // Conventions as in docs/3d.md: metres, Y up, north = −Z, east = +X.
 // Everything is analytic (heightAt is a pure function), so the chart, the sea's colour and the grounding test agree.
 import * as THREE from 'three'
-import { lighthouse, wreck, gulls } from './things.js'
+import { lighthouse, wreck, gulls, mark } from './things.js'
 
 export const MAP_SIZE = 3400
 const BASE = -32 // open-water seabed
@@ -53,6 +53,9 @@ const BASINS = [
 const SHOALS = [
   { id: 'reef', a: [-900, -160], b: [520, -330], w: 55, top: -0.5, rough: 1.5, gaps: [{ t: 0.53, w: 75 }] }, // The Teeth; the gap is "the Gate"
   { id: 'bar', a: [-1220, 150], b: [-880, 560], w: 70, top: -0.9, rough: 0.35, gaps: [] }, // the sandbar
+  // the Sound: two sandbanks with a 60 m channel between them, on the way from the Gate to Skerry Light (east of the straight line, which stays clear)
+  { id: 'soundW', a: [265, -462], b: [180, -952], w: 22, top: -0.7, rough: 0.3, gaps: [] },
+  { id: 'soundE', a: [355, -478], b: [270, -968], w: 22, top: -0.7, rough: 0.3, gaps: [] },
 ]
 // Breakwaters: stone moles, 9 m wide. They close the harbour but for a 70 m mouth facing north.
 const MOLES = [
@@ -148,7 +151,21 @@ export const PLACES = {
   garden: { x: -700, z: -760, name: 'the Rock Garden', kind: 'danger' },
   islet: { x: -520, z: -1060, name: 'Stepping Stone', kind: 'landmark' },
   north: { x: -200, z: -700, name: 'North mark', kind: 'mark' },
+  // spots the later voyages use
+  gullLee: { x: -940, z: -850, name: 'the lee of Gull Island', kind: 'mark' }, // 250 m off the north-east shore: in the island's shadow when the wind is south-west
+  committee: { x: 6, z: 534, name: 'the committee boat', kind: 'mark' }, // 150 m north-east of the fairway buoy
+  marigold: { x: 118, z: -80, name: 'the Marigold', kind: 'mark' }, // 200 m south of the Teeth, east of the Gate: upwind of the reef in a southerly
+  pilot: { x: 1140, z: -400, name: 'the pilot cutter', kind: 'mark' }, // east of the shipping lane, level with the wreck
+  soundS: { x: 310, z: -440, name: 'the Sound, south end', kind: 'gap', heading: 350 },
+  soundN: { x: 225, z: -990, name: 'the Sound, north end', kind: 'gap', heading: 350 },
 }
+/** The Sound: a buoyed channel 60 m wide between two sandbanks. Buoyed for a vessel bound north to Skerry Light: red cans to port (west), green cones to starboard (east). */
+export const SOUND = (() => {
+  const a = { x: 310, z: -470 }, b = { x: 225, z: -960 }, L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L
+  const buoys = []
+  for (let i = 0; i < 4; i++) { const t = i / 3, cx = a.x + (b.x - a.x) * t, cz = a.z + (b.z - a.z) * t; buoys.push({ x: cx + uz * 28, z: cz - ux * 28, side: 'port' }, { x: cx - uz * 28, z: cz + ux * 28, side: 'starboard' }) }
+  return { a, b, width: 60, heading: 350, buoys }
+})()
 export const LANES = [{ id: 'lane', a: { x: 960, z: -1650 }, b: { x: 960, z: 1650 }, width: 230 }]
 export const COURSES = {
   race: ['raceStart', 'outer', 'west', 'fairway', 'raceStart'], // a triangle off the harbour
@@ -449,13 +466,14 @@ export function buildMap(world) {
   fix(gulls({ n: 11, r: 40 }), PLACES.reef.x, PLACES.reef.z, 0, 0) // gulls work the shallows: where they wheel, there is not much water
   fix(gulls({ n: 8, r: 34 }), PLACES.bar.x, PLACES.bar.z, 0, 0)
   fix(gulls({ n: 7, r: 30 }), -420, -215, 0, 0)
+  for (const o of SOUND.buoys) fix(mark(o.side === 'port' ? { shape: 'can', colour: 'red', lit: true, seed: o.x } : { shape: 'cone', colour: 'green', lit: true, seed: o.x }), o.x, o.z, 0, 0)
   const ctx = { world }
   return {
     group, size: MAP_SIZE, heightAt, depthAt, depthTexture,
-    places: PLACES, spawn: { x: -102, z: 800, heading: 0 }, lanes: LANES, rocks: ROCKS, courses: COURSES,
+    places: PLACES, spawn: { x: -102, z: 800, heading: 0 }, lanes: LANES, sound: SOUND, rocks: ROCKS, courses: COURSES,
     islands: ISLANDS, shoals: SHOALS, moles: MOLES, // for the chart
     fixtures,
-    update(dt, t) { for (const f of fixtures) f.update?.(dt, t, ctx); foam.material.opacity = 0.62 + 0.16 * Math.sin(t * 1.3); foam.position.y = 0.3 + 0.1 * Math.sin(t * 0.9); puffs.material.uniforms.uT.value = t; if (world.env?.haze) { far.material.color.copy(world.env.haze).lerp(_hz.set(0x3f5f86), 0.38); far.material.opacity = 0.8 } puffs.material.uniforms.uH.value = world.renderer?.domElement?.height || 800 },
+    update(dt, t) { for (const f of fixtures) f.update?.(dt, t, ctx); foam.material.opacity = 0.62 + 0.16 * Math.sin(t * 1.3); foam.position.y = 0.3 + 0.1 * Math.sin(t * 0.9); puffs.material.uniforms.uT.value = t; if (world.env?.haze) { far.material.color.copy(world.env.haze).lerp(_hz.set(0x3f5f86), 0.38); far.material.opacity = 0.8 * (1 - Math.min(1, (world.env.fogK || 0) * 2.5)); far.visible = far.material.opacity > 0.01 } puffs.material.uniforms.uH.value = world.renderer?.domElement?.height || 800 },
     dispose() {
       fixtures.forEach((f) => f.dispose?.())
       group.removeFromParent()

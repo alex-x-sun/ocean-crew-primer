@@ -8,6 +8,10 @@ import { createInput } from './input.js'
 import * as store from './save.js'
 import Hud from './hud.jsx'
 import './game.css'
+import { installChartLook } from './chart/look.js'
+import { SheetFrame, useSheetClip } from './chart/Sheet.jsx'
+import './chart/sheet.css'
+import { lookFlags } from './things.js'
 
 // The archipelago, the things in it and the passages are content modules; a stand-in covers any that is missing.
 const found = import.meta.glob('./{map,things,quests}.js')
@@ -32,6 +36,8 @@ function Play() {
   if (!uiRef.current) uiRef.current = createUi()
   const ui = uiRef.current
   const act = useRef({})
+  const [look, setLook] = useState(null)
+  useSheetClip(world, look)
 
   useEffect(() => {
     if (!world) return
@@ -47,16 +53,44 @@ function Play() {
       const map = content.buildMap(world)
       g = createGame(world, ui, { map, QUESTS: content.QUESTS, things: content.things, roam: content.roam, roamTick: content.roamTick })
       offs.push(installAlive(g)) // crew, burgee, cat's paws, shallows, the long view
-      g.sailing.assist = store.load().assist !== false
-      ui.set({ assist: g.sailing.assist })
+      // the living chart: sea, land and sky are redrawn as ink on the page (src/game/chart)
+      const lk = installChartLook(world)
+      lookFlags.chart = true
+      lk.restyle(map.group)
+      for (const p of Object.values(map.places || {})) if (p.name && p.kind !== 'mark') lk.label(p.name, p.x, p.z + 26, { kind: p.kind === 'reef' || p.kind === 'lane' || p.kind === 'rock' ? 'water' : 'place', size: p.kind === 'harbour' || p.kind === 'village' ? 15 : 12 })
+      { // the compass rose goes where a chart puts it: in the widest piece of open deep water
+        let best = null, bs = -1
+        const half = map.size / 2, pl = Object.values(map.places || {})
+        for (let x = -half + 300; x <= half - 300; x += 100) for (let z = -half + 300; z <= half - 300; z += 100) {
+          let sc = Math.min(map.depthAt(x, z), map.depthAt(x + 200, z), map.depthAt(x - 200, z), map.depthAt(x, z + 200), map.depthAt(x, z - 200)) > 15 ? 1 : 0
+          if (!sc) continue
+          sc = Math.min(600, ...pl.map((p) => Math.hypot(p.x - x, p.z - z))) - Math.hypot(x, z) * 0.12
+          if (sc > bs) { bs = sc; best = [x, z] }
+        }
+        if (best) lk.rose(best[0], best[1], 190)
+      }
+      { // soundings: a depth figure every 170 m or so, where there is water to sound
+        const pts = [], half = map.size / 2
+        for (let x = -half + 85; x < half; x += 170) for (let z = -half + 85; z < half; z += 170) {
+          const xx = x + 52 * Math.sin(z * 0.9 + x * 0.31), zz = z + 52 * Math.cos(x * 1.3 - z * 0.17), d = map.depthAt(xx, zz)
+          if (d > 0.6) pts.push({ x: xx, z: zz, t: d < 10 ? d.toFixed(1).replace('.0', '') : String(Math.round(Math.min(d, 60))) })
+        }
+        lk.soundings(pts)
+      }
+      let trackN = 0
+      offs.push(world.onTick(() => { if (g.track.length < trackN) lk.track.reset(); trackN = g.track.length; lk.track.add(g.boat.x, g.boat.z) }, ORDER.spots))
+      offs.push(() => lk.dispose())
+      setLook(lk)
 
       // ---- what the keys do
       const panel = (p) => ui.set((s) => ({ panel: s.panel === p ? null : p }))
       let deck = false
       Object.assign(act.current, {
         panel,
-        reef: () => { const n = g.sailing.reef(); g.toast(n ? n + (n > 1 ? ' reefs' : ' reef') + ' in: less sail, less heel' : 'Reefs shaken out: full sail'); world.audio?.play('flog') },
-        assist: () => { g.sailing.assist = !g.sailing.assist; store.save({ assist: g.sailing.assist }); ui.set({ assist: g.sailing.assist }); g.toast(g.sailing.assist ? 'Crew trim on: the lever is power' : 'Crew trim off: the lever is the mainsheet') },
+        // the ropes (levels fork): each says whose job it is when the level has not handed it over yet
+        reef: () => { const n = g.sailing.reef(); if (n == null) return; g.toast(n ? n + (n > 1 ? ' reefs' : ' reef') + ' in: less sail, less heel' : 'Reefs shaken out: full sail'); world.audio?.play('flog') },
+        assist: () => { const L = g.LEVELS, i = L.findIndex((l) => l.id === g.level); g.setLevel(L[(i + 1) % L.length].id) }, // T: the next level up, round to the wheel alone
+        kite: () => g.sailing.kite('toggle'), pole: () => g.sailing.kite('gybe'), heave: () => g.sailing.heave(),
         look: () => { if (g._marker) { lookT = 3.2; idle = 9 } else g.toast('Nothing marked just now.') },
         cam: () => { deck = !deck; ui.set({ deck }); world.cam.go(deck ? 'helm' : chase, { dur: 0.8 }); idle = 0 },
         full: () => { const el = document.querySelector('.game-root'); if (document.fullscreenElement) document.exitFullscreen?.(); else el?.requestFullscreen?.().catch(() => {}) },
@@ -77,6 +111,12 @@ function Play() {
       offs.push(world.onTick((dt) => {
         if (!dt) return
         const cam = world.cam, v = cam.v, st = world.boat.state
+        if (g.overview) return // the chart has the camera (chart/Overview.jsx)
+        if (g.cut && g.swoop) { // cast off from the chart: come down onto the boat in one move
+          g.cut = false; g.swoop = false; deck = false; pull = 0; opened = true; idle = 9; ui.set({ deck: false })
+          cam.orbit = true; cam.follow = true; cam.followHeading = true
+          cam.go(chase, { dur: calm ? 0.3 : 3.2 })
+        }
         if (g.cut) {
           g.cut = false; deck = false; pull = 0; ui.set({ deck: false })
           if (!opened && !calm) { // the opening shot: from high off the quarter down to the helm, while she is already sailing
@@ -128,14 +168,14 @@ function Play() {
   }, [world, ui])
 
   if (!game) return <div className="w3d-loading" role="status"><span className="w3d-loading-dot" aria-hidden="true" />Making sail…</div>
-  return <Hud game={game} ui={ui} actions={{ panel: (p) => act.current.panel(p), reef: () => act.current.reef(), assist: () => act.current.assist(), cam: () => act.current.cam(), full: () => act.current.full() }} />
+  return <Hud game={game} ui={ui} look={look} actions={{ panel: (p) => act.current.panel(p), reef: () => act.current.reef(), assist: () => act.current.assist(), kite: () => act.current.kite(), pole: () => act.current.pole(), heave: () => act.current.heave(), cam: () => act.current.cam(), full: () => act.current.full() }} />
 }
 
 export default function Game() {
   useEffect(() => { document.documentElement.classList.add('game-on'); return () => document.documentElement.classList.remove('game-on') }, [])
   return (
-    <div className="game-root">
+    <SheetFrame>
       <Stage3D className="game-stage"><Play /></Stage3D>
-    </div>
+    </SheetFrame>
   )
 }

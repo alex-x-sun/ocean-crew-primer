@@ -2,6 +2,21 @@
 // clear of, and something to show for it afterwards. Nothing here is a test and nothing fails: a passage is only
 // ever "not done yet". The shape of a passage is set out in docs/game.md.
 import * as T from './things.js'
+import { CHAPTERS, EXISTING, CARDS } from './script/voyages-script.js'
+import { setHost } from './voyages/kit.js'
+import bread from './voyages/bread.js'
+import sheet from './voyages/sheet.js'
+import eggs from './voyages/eggs.js'
+import lee from './voyages/lee.js'
+import lampoil from './voyages/lampoil.js'
+import regatta from './voyages/regatta.js'
+import leeshore from './voyages/leeshore.js'
+import doctor from './voyages/doctor.js'
+import fog from './voyages/fog.js'
+import pilot from './voyages/pilot.js'
+import wing from './voyages/wing.js'
+import kite from './voyages/kite.js'
+import islands from './voyages/islands.js'
 
 const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180
 const bell = (game) => game.world.audio?.play('bell')
@@ -216,7 +231,7 @@ export const QUESTS = [
         { label: 'Crossed square (heading about east)', ok: !!f.crossed && sq > 0.6, off: f.crossed ? 'You went across at a slant, which keeps you in the lane longer. It still counts on the way back: sail out west and cross again at right angles.' : 'Keep your heading at right angles to the lane, even if the tide of ships tempts you to dodge along it.' },
         { label: 'Fish aboard at the village pier', ok: !!f.fish, off: f.crossed ? (game.near('village', 70) ? 'Slow down and stop at the pier (hold Space to luff).' : 'Into the cove: the village pier.') : 'After the lane.' },
       ] } },
-    reward: { stamp: 'the lane', item: 'Farland pennant', text: 'Mackerel for the harbour, and the village pennant.' },
+    reward: { stamp: 'the lane', item: 'Farland pennant', items: ['Farland pennant', 'Chart: eastern sheet'], text: 'Mackerel for the harbour, the village pennant, and the eastern sheet of the chart.' },
   },
   // 6 ---------------------------------------------------------------------------------------------------------
   {
@@ -246,7 +261,7 @@ export const QUESTS = [
         { label: 'Tacked on a shift' + (f.used ? ' (' + f.used + ')' : ''), ok: !!f.used || !!f.done, off: f.shiftT == null ? 'Sail close-hauled and wait for it: the wind will move.' : vmgOff > 60 && b.pointOfSail === 'close-hauled' ? 'You are close-hauled but pointing ' + Math.round(vmgOff) + '° off the mark: headed. Tack and the other board points nearly at it.' : 'When the bows fall away from the mark with the sails still full, that is a header: tack.' },
         { label: 'North mark', ok: !!f.done, off: upwindHelp(game, 'north') },
       ] } },
-    reward: { stamp: 'windshift', item: 'Tell-tale ribbons', text: 'New tell-tales for the shrouds: watch them and you will see the next shift coming.' },
+    reward: { stamp: 'windshift', item: 'Tactical compass', text: 'A tactical compass: watch the heading on each tack and you will see the next shift as it comes.' },
   },
   // 7 ---------------------------------------------------------------------------------------------------------
   {
@@ -279,7 +294,7 @@ export const QUESTS = [
         { label: 'In Quiet Cove', ok: !!f.in || game.near('cove', 80), off: b.depth < 4.5 ? 'Shoaling: keep to the blue water. The cove opens to the south-east.' : upwindHelp(game, 'cove') + ' The cove is on the south-east side of Gull Island.' },
         { label: 'Stopped, out of the wind', ok: !!f.in, off: game.near('cove', 160) ? 'Luff up and let her stop (hold Space).' : 'Get there first.' },
       ] } },
-    reward: { stamp: 'squall', item: 'Storm jib', text: 'A storm jib for the sail locker. You reefed ' + 'when it counted.' },
+    reward: { stamp: 'squall', item: 'Storm jib', items: ['Storm jib', 'Barometer'], text: 'A storm jib and a barometer. You reefed ' + 'when it counted.' },
   },
   // 8 ---------------------------------------------------------------------------------------------------------
   {
@@ -377,6 +392,22 @@ export const QUESTS = [
     reward: { stamp: 'last light', item: 'Harbour master\'s lantern', text: 'The harbour master hangs a lantern out for you. Every stamp in the book is a thing you can now do.' },
   },
 ]
+
+// ---- the campaign (the voyages thread's script, ./script/voyages-script.js) -----------------------------------------
+// Twenty-three passages in four chapters; each chapter hands one more job to the player (helm, mainsheet, reefing, the whole boat).
+// The ten above take their chapter, level, order and (where it changed) `requires` from the script's EXISTING table;
+// the thirteen new ones each have a module in ./voyages. QUESTS is in playing order, and QUESTS.chapters carries the chapter list.
+for (const e of EXISTING) {
+  const q = QUESTS.find((x) => x.id === e.id)
+  if (!q) continue
+  q.chapter = e.chapter; q.level = e.level; q.order = e.order
+  if (e.requires) q.requires = e.requires
+}
+QUESTS.push(bread, sheet, eggs, lee, lampoil, regatta, leeshore, doctor, fog, pilot, wing, kite, islands)
+for (const q of QUESTS) q.card = q.card || CARDS.find((c) => c.id === q.id) || null
+QUESTS.sort((a, b) => (a.order || 99) - (b.order || 99))
+QUESTS.chapters = CHAPTERS
+setHost(QUESTS)
 
 // Free sailing puts the same bottles and landmarks out (runtime.js).
 export { roam, roamTick }

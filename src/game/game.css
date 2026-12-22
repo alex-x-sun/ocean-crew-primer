@@ -194,3 +194,15 @@ html.game-on, html.game-on body { overflow: hidden; height: 100%; }
   .game-root .w3d-helm-dock { left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
   .game-lever { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
 } }
+
+/* ---- levels (levels fork): functional only, the design thread owns the look */
+.game-ladder { display: flex; flex-direction: column; gap: .35rem; margin: .5rem 0; }
+.game-ladder-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; } .game-ladder-row .lbl { min-width: 3.2rem; } .game-ladder-row .w3d-btn { padding: .25rem .55rem; font-size: .78rem; }
+.game-ladder .game-note { margin: 0; max-width: 60ch; }
+.game-keysnow { position: absolute; left: 50%; bottom: 5.6rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .9rem; font-size: .74rem; pointer-events: none; max-width: 70vw; }
+.game-keynow { opacity: .8; white-space: nowrap; } .game-keynow kbd { margin-right: .15rem; }
+.game-keynow.lit { opacity: 1; font-weight: 700; } .game-keynow.lit kbd { background: #F2C230; color: #14213D; border-color: #14213D; animation: game-lit 1s ease-in-out infinite alternate; }
+@keyframes game-lit { to { box-shadow: 0 0 0 4px rgba(242, 194, 48, .45); } }
+.game-handover { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .6rem .9rem; background: rgba(250, 246, 236, .92); border: 1.5px solid #14213D; border-radius: 6px; color: #14213D; text-align: center; max-width: min(34rem, 84vw); pointer-events: none; }
+.game-lvl { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .game-keynow.lit kbd { animation: none; } }

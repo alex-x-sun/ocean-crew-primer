@@ -9,7 +9,7 @@
 //   env.setDepth(fn | null, { x = 0, z = 0, size = 3000, res = 256 })
 //                                       fn(x, z) → metres of water (≤ 0 = land). The sea takes its colour from it: ink blue over deep
 //                                       water, teal, turquoise, sand in the shallows, foam on the shore. null = deep everywhere.
-//   env.setGusts([{ x, z, r, s }])      up to 6 cat's paws: dark ruffled patches (centre, radius in metres, strength 0..1). The caller moves them.
+//   env.setGusts([{ x, z, r, s }])      up to 6 cat's paws: dark ruffled patches (centre, radius in metres, strength 0..1; below 0 = a calm: a glassy patch, as in the lee of land). The caller moves them.
 //   env.dockCleats                      Vector3[]: tops of the four pontoon cleats ('dock' only, else [])
 //   env.dock = { edgeX, deckY, z0, z1 } where the pontoon is
 //   env.sunDir                          unit vector towards the sun
@@ -93,6 +93,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 
+const _fogC = new THREE.Color()
 export class Env {
   constructor(world) {
     this.world = world
@@ -283,7 +284,7 @@ export class Env {
             float a3 = q.x * 2.3 - q.y * 1.1 - uTime * 1.9 + sin(q.y * 0.83);
             float g1 = cos(a1) * 0.55 * near, g2 = cos(a2) * 0.4 * near, g3 = cos(a3) * 0.7 * mid;
             vec2 gr = wd * (g1 + g2 * 0.93 + g3 * 0.9) + ws * (g2 * 0.36 - g3 * 0.43 + 0.25 * cos(q.y * 4.4 + sin(q.x * 2.0) - uTime) * near);
-            float rip = uRip * (1.0 + 1.6 * gust);
+            float rip = uRip * max(0.06, 1.0 + (gust > 0.0 ? 1.6 : 1.1) * gust);
             dx += rip * gr.x * 1.9; dz += rip * gr.y * 1.9;
             // two drifting layers of soft chop break the regularity (this is what catches the light)
             if (uDetail > 0.0) {
@@ -300,7 +301,7 @@ export class Env {
           float seaCam = distance(cameraPosition, vSeaW);
           seaGust = 0.0;
           for (int i = 0; i < ${NG}; i++){ vec4 g = uGust[i]; seaGust += g.w * (1.0 - smoothstep(g.z * 0.45, g.z, distance(vSeaXZ, g.xy))); }
-          seaGust = clamp(seaGust * (0.65 + 0.5 * noise(vSeaXZ * 0.09 + uWindV * uTime * 0.4)), 0.0, 1.0);
+          seaGust = clamp(seaGust * (0.65 + 0.5 * noise(vSeaXZ * 0.09 + uWindV * uTime * 0.4)), -1.0, 1.0);
           seaNw = seaN(vSeaXZ, seaCam, seaGust, seaHt);
           float seaFade = 1.0 - smoothstep(uFade.x, uFade.y, seaDist);
           vec4 diffuseColor = vec4(uMid2, uSeaOpacity * seaFade);
@@ -333,7 +334,7 @@ export class Env {
           float sunUp = clamp(L.y * 2.2 + 0.25, 0.0, 1.0);
           float sh = mix(1.0, seaShadow, 0.28);
           body += uScatter * (0.03 + 0.13 * ndv * ndv + crest * crest * (0.07 + 0.42 * back) * (1.0 - kTurq)) * (0.35 + 0.65 * sunUp) * sh;
-          body *= (0.52 + 0.58 * sunUp * sh) * (1.0 - 0.30 * seaGust);
+          body *= (0.52 + 0.58 * sunUp * sh) * (1.0 - (seaGust > 0.0 ? 0.30 : 0.16) * seaGust);
           // the sky in the water
           float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
           fres = mix(fres, 0.34, flatK * 0.55) * (1.0 - 0.3 * kSand);
@@ -373,6 +374,22 @@ export class Env {
     const sea = (this.sea = new THREE.Mesh(g, mat))
     sea.name = 'sea'; sea.receiveShadow = true; sea.renderOrder = 1; sea.frustumCulled = false
     this.group.add(sea)
+  }
+  /** Sea fog, 0 (clear) … 1 (about 75 m of visibility): the scene fog, the sea's haze and the sky all close in to the same grey. `env.visibility` is the result in metres. */
+  setFog(k) { this.fogK = Math.min(1, Math.max(0, k || 0)) }
+  _fogApply(fog) {
+    const k = this.fogK || 0, T = TIMES[this.time], P = PLACES[this.place], S = this._skyU, U = this._seaU
+    this._skyColours(); this._seaColours() // from the clear-weather colours, every frame the fog is about (a handful of uniforms)
+    this._fogWas = k > 0.001
+    if (!this._fogWas) { this.visibility = Infinity; return }
+    const q = Math.pow(k, 1.5), far = 1 / ((1 - q) / Math.max(fog.far, 300) + q / 75), c = Math.pow(k, 0.6)
+    _fogC.set(T.haze).lerp(_c.set(T.stars ? 0x27303c : 0xd9dddd), 0.8)
+    fog.far = Math.min(fog.far, far); fog.near = Math.min(fog.near, far * 0.06); fog.color.lerp(_fogC, c)
+    S.uZenith.value.lerp(_fogC, c * 0.92); S.uMid.value.lerp(_fogC, c); S.uHorizon.value.lerp(_fogC, c); S.uCloudCol.value.lerp(_fogC, c); S.uCloudShade.value.lerp(_fogC, c)
+    S.uAlpha.value.x += (1 - S.uAlpha.value.x) * c; S.uAlpha.value.y += (1 - S.uAlpha.value.y) * c; S.uStars.value *= 1 - c
+    this.haze.lerp(_fogC, c)
+    if (U) { U.uHazeCol.value.lerp(_fogC, c); U.uSkyZ.value.lerp(_fogC, c); U.uSkyM.value.lerp(_fogC, c); U.uSkyH.value.lerp(_fogC, c); U.uHazeD.value = Math.min(P.hazeD, far * 0.5); U.uGlint.value = T.glint * (1 - c) }
+    this.visibility = far
   }
   _seaColours() {
     if (!this._seaU) return
@@ -430,7 +447,7 @@ export class Env {
   /** Cat's paws on the water: [{ x, z, r, s }], at most six. */
   setGusts(list) {
     const g = this._seaU.uGust.value
-    for (let i = 0; i < NG; i++) { const p = list && list[i]; if (p) g[i].set(p.x, p.z, Math.max(p.r || 40, 1), clamp(p.s ?? 1, 0, 1)); else g[i].set(0, 0, 1, 0) }
+    for (let i = 0; i < NG; i++) { const p = list && list[i]; if (p) g[i].set(p.x, p.z, Math.max(p.r || 40, 1), clamp(p.s ?? 1, -1, 1)); else g[i].set(0, 0, 1, 0) }
   }
 
   // ---------- places ----------
@@ -503,6 +520,7 @@ export class Env {
       } else this._skyColours()
     }
     if (under) { fog.near = 8; fog.far = 60 + d * 4.5 }
+    if ((this.fogK > 0.001 || this._fogWas) && !under) this._fogApply(fog)
     this.sun.target.position.set(f.x, 0, f.z)
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 110)
   }

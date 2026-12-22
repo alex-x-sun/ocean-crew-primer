@@ -3,14 +3,18 @@ import * as THREE from 'three'
 import { D2R, ORDER } from '../world/const.js'
 import { Sailing, clamp, damp, wrap180, wrap360 } from './sailing.js'
 import { createRace } from './race.js'
+import { installFleet } from './fleet.js'
+import { installCargo } from './cargo.js'
+import { installFog } from './fog.js'
 import * as store from './save.js'
 import { STORY, CHEERS } from './story.js'
+import { LEVELS, MODES, resolve, rank, levelOf, modeOf, handoverLines, KEYS } from './levels.js' // LEVELS (levels fork)
 
 const _v = new THREE.Vector3()
 
 /** A tiny store the HUD subscribes to (slow things only; per-frame numbers go straight to the DOM). */
 export function createUi() {
-  let state = { quest: null, checks: [], met: false, reward: null, say: null, toasts: [], panel: null, race: null, assist: true, deck: false, ready: false, quests: [], next: null }
+  let state = { quest: null, checks: [], met: false, reward: null, say: null, toasts: [], panel: null, race: null, assist: true, deck: false, ready: false, quests: [], next: null, ctl: null, handover: null }
   const subs = new Set()
   return {
     get: () => state,
@@ -26,15 +30,16 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     _leaving: [], _bursts: [], kick: { fov: 0, roll: 0, look: 0 }, // kick: short camera impulses the picture decays by itself (Game.jsx)
   }
   const sailing = (game.sailing = new Sailing(world, game))
-  const snap = (game.boat = { x: 0, z: 0, heading: 0, speed: 0, heel: 0, twa: 0, awa: 0, pointOfSail: '', tack: '', reef: 0, luffing: 0, stalled: 0, depth: 99, aground: false })
+  const snap = (game.boat = { x: 0, z: 0, heading: 0, speed: 0, heel: 0, twa: 0, awa: 0, pointOfSail: '', tack: '', reef: 0, luffing: 0, stalled: 0, depth: 99, aground: false , weatherHelm: 0, vmg: 0, hoveTo: false, goosewing: false, kite: 'down', broach: false, shadow: 0, gust: 0, leeway: 0 })
   world.scene.add(map.group)
 
   // ---- the objective marker: a ring on the water and a column of light
   const mk = new THREE.Group()
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 48), new THREE.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.9, depthWrite: false, fog: false }))
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 48), new THREE.MeshBasicMaterial({ color: 0xa3327a, transparent: true, opacity: 0.9, depthWrite: false, fog: false }))
   ring.rotation.x = Math.PI / 2
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.5, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }))
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.5, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xa3327a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false }))
   mk.add(ring, beam); mk.visible = false; mk.renderOrder = 5
+  game._beacon = { ring, beam } // fog.js fades it with the visibility
   world.scene.add(mk)
 
   // rings that spread on the water when something is rounded, reached or picked up
@@ -74,6 +79,7 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     get heading() { return snap.heading }, get speed() { return snap.speed },
     get wind() { return sailing.want },
     set wind(w) { sailing.want = { ...sailing.want, ...w } },
+    heaveTo(on) { return sailing.heaveTo(on) }, kite(what) { return sailing.flyKite(what) }, goosewing(on) { return sailing.goosewing(on) }, windAt(x, z, t) { return sailing.aero.windAt(x, z, t) }, // PHYSICS
     shiftWind(by, secs = 8) { sailing.want = { ...sailing.want, from: wrap360(sailing.want.from + by), rate: Math.max(0.5, Math.abs(by) / Math.max(1, secs)) } },
     gust({ kn = 6, secs = 14, x, z, r } = {}) {
       const g = { kn, secs, t0: game.t + (x == null ? 2.5 : 0), x, z, r }
@@ -133,9 +139,57 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     if (dt) th.update?.(dt, t, game, h)
   }
 
+  // ================= LEVELS (levels fork): who holds which rope, the mode, and the moment a rope is handed over =================
+  // game.level 'helm'|'trim'|'reef'|'foredeck' ; game.mode 'cruise'|'sport'|'acro' ; game.assists { mainsheet, reef, jib, kite: 'auto'|'manual' } ; game.aids
+  const NEED = { helm: 'helm', trim: 'mainsheet', reef: 'reef', foredeck: 'jib' } // the control that must be used once at a handover
+  function applyControls() {
+    const c = resolve(game.quest, store.load(), game._pick)
+    sailing.setControls(c)
+    game.level = c.level; game.mode = c.mode; game.assists = c.assists; game.aids = c.aids; game.roam = !game.quest
+    ui.set({ ctl: { level: c.level, mode: c.mode, questLevel: game.quest ? c.questLevel : null, assists: c.assists, keys: c.keys, roam: !game.quest }, assist: c.assists.mainsheet === 'auto' })
+    return c
+  }
+  game.LEVELS = LEVELS; game.MODES = MODES
+  /** Take more (or fewer) of the ropes yourself. Any time, in mid-passage too; kept for the next passages. */
+  game.setLevel = (id) => {
+    if (!LEVELS.some((l) => l.id === id)) return
+    game._pick = id
+    store.save((s) => ({ level: id, handed: { ...(s.handed || {}), [id]: true } }))
+    applyControls()
+    const L = levelOf(id); game.toast('Level: ' + L.name + '. ' + L.text)
+  }
+  /** 'cruise' | 'sport' | 'acro', or 'free' for free roam in the mode already chosen. */
+  game.setMode = (id) => {
+    if (id === 'free') return game.freeSail()
+    if (!['cruise', 'sport', 'acro'].includes(id)) return
+    store.save({ mode: id }); applyControls()
+    const M = modeOf(id); game.toast(M.name + ': ' + M.text)
+  }
+  /** The moment a control is handed over: time slows for a beat, its keys light up, the line is spoken, and it stays lit until it has been used once. */
+  game.handover = (level) => {
+    if (!NEED[level]) return
+    store.save((s) => ({ handed: { ...(s.handed || {}), [level]: true } }))
+    if (rank(resolve(game.quest, store.load(), game._pick).level) < rank(level)) game._pick = level // from here on it is in the player's hands
+    const c = applyControls(), need = NEED[level]
+    sailing.used[need] = false
+    game._handover = { level, need }
+    world.timeScale = 0.3; clearTimeout(game._slowT); game._slowT = setTimeout(() => { world.timeScale = 1 }, 2400) // a beat of real time
+    world.audio?.play('bell', { gain: 0.7 }); game.kick.fov = 1
+    handoverLines(level).forEach((l, i) => game.after(i * 4.5 + 0.01, () => game.say(l.who, l.text, 5)))
+    const lit = level === 'helm' ? ['helm'] : KEYS.filter((k) => k.ctl && levelOf(level).gives.includes(k.ctl) && !levelOf(LEVELS[rank(level) - 1].id).gives.includes(k.ctl)).map((k) => k.id)
+    ui.set({ handover: { level, need, lit, name: levelOf(level).name, text: levelOf(level).text, held: c.assists[need] !== 'auto' || need === 'helm' } })
+  }
+  function handoverTick() {
+    const h = game._handover
+    if (!h) return
+    if (h.need === 'helm' && Math.abs(world.boat.state.rudder) > 6) sailing.used.helm = true
+    if (sailing.used[h.need]) { game._handover = null; ui.set({ handover: null }); world.audio?.play('chime', { gain: 0.6 }); game.burst(snap.x, snap.z, { r: 22 }); game.toast(h.level === 'helm' ? 'She answers. The wheel is yours.' : 'Yours now: ' + levelOf(h.level).short.replace('+ ', '') + '.') }
+  }
+  // ================= end LEVELS =================
+
   // ---- passages
   const available = (q) => (q.requires || []).every((id) => store.load().done[id])
-  const listing = () => QUESTS.map((q) => ({ id: q.id, title: q.title, blurb: q.blurb, kind: q.kind, done: !!store.load().done[q.id], open: available(q), requires: (q.requires || []).map((id) => QUESTS.find((x) => x.id === id)?.title || id), best: store.load().best[q.id] }))
+  const listing = () => QUESTS.map((q) => ({ id: q.id, title: q.title, blurb: q.blurb, kind: q.kind, chapter: q.chapter, level: q.level, order: q.order, icon: q.chartIcon, card: q.card || null, finale: !!q.finale, done: !!store.load().done[q.id], open: available(q), requires: (q.requires || []).map((id) => QUESTS.find((x) => x.id === id)?.title || id), best: store.load().best[q.id] }))
   const nextOpen = () => QUESTS.find((q) => available(q) && !store.load().done[q.id]) || null
 
   function end() {
@@ -148,6 +202,44 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     game._timers.length = 0; game._hit.clear(); game.flag = {}; game.race_?.dispose(); game.race_ = null
     game.marker(null); sailing.gusts.length = 0
     game.quest = null
+    game._handover = null; clearTimeout(game._slowT); world.timeScale = 1 // LEVELS (levels fork)
+  }
+  // ---- beats and chapters (the voyages thread's script): a scripted line fires once per passage, on its condition;
+  //      the passages are grouped in chapters, and each chapter opens by handing one more job to the player.
+  QUESTS.game = game
+  const sayFor = (text) => Math.max(4, Math.min(9, 2.4 + text.length * 0.055))
+  /** game.beat(id, cond, line?): when `cond` holds for the first time this passage, say the line (quest.beats[id], or the one given). True the moment it fires. */
+  game.beat = (id, ...rest) => {
+    const cond = rest.length ? rest[0] : true, line = rest[1] // (an undefined condition is false, not "no condition")
+    if (!cond || game._beats[id]) return false
+    game._beats[id] = true
+    const l = line || game.quest?.beats?.[id]
+    if (l?.text) game.say(l.who || 'Bow', l.text, sayFor(l.text))
+    return true
+  }
+  game.beaten = (id) => !!game._beats[id]
+  /** game.speak(who, text): like say, but queued: lines spoken in a row follow each other instead of talking over one another. */
+  game.speak = (who, text) => {
+    const at = Math.max(game.t, game._sayFree || 0), secs = sayFor(text)
+    game._sayFree = at + secs + 0.3
+    if (at <= game.t) game.say(who, text, secs); else game.after(at - game.t, () => game.say(who, text, secs))
+  }
+  /** Hand a level over now: the levels engine's moment (game.handover: the bell, the lit keys, the chapter's lines) if it is there, else just the lines. Later speech queues behind it. */
+  game.hand = ({ level, lines }) => {
+    if (typeof game.handover === 'function') { try { game.handover(level) } catch (e) { console.error(e) } game._sayFree = Math.max(game._sayFree || 0, game.t + Math.max(0, lines.length - 1) * 1.6 + 5.3) }
+    else lines.forEach((l) => game.speak(l.who, l.text))
+  }
+  const chapterOf = (q) => (QUESTS.chapters || []).find((c) => c.id === q?.chapter) || null
+  game.chapters = () => { const all = listing(); return (QUESTS.chapters || []).map((c) => { const qs = all.filter((q) => q.chapter === c.id); return { id: c.id, title: c.title, level: c.level, quests: qs, open: qs.some((q) => q.open), done: qs.length > 0 && qs.every((q) => q.done), handed: !!store.load().chapters?.[c.id]?.handover } }) }
+  game.chapter = () => chapterOf(game.quest)
+  function handover(q) { // the first passage of a chapter (or one that `introduces` a level): the crew hand the job over, once
+    game.intro = null
+    const c = chapterOf(q)
+    if (!c) return
+    const first = QUESTS.filter((x) => x.chapter === c.id).sort((a, b) => (a.order || 0) - (b.order || 0))[0]
+    if (!(q.introduces || first === q) || store.load().chapters?.[c.id]?.handover) return
+    store.save((s) => ({ chapters: { ...(s.chapters || {}), [c.id]: { ...(s.chapters || {})[c.id], handover: true } } }))
+    game.intro = { level: q.introduces || c.level, lines: c.handover || [] } // a scripted passage (./voyages) hands over at its own moment; else just after the start, below
   }
   game.start = (id) => {
     end()
@@ -156,11 +248,19 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     const wind = q?.wind || { from: 250, kn: 12 }
     world.env.set?.({ time: q?.time || 'day' })
     sailing.start({ x: s.x, z: s.z, heading: s.heading ?? 0, wind })
-    game.t = 0; game.stats = { tacks: 0, gybes: 0, bumps: 0 }; game._seenT = [0, 0]; game._close = {}; game.track.length = 0; game.running = true; game.quest = q; game._hold = 0; game._met = false
+    game.t = 0; game.stats = { tacks: 0, gybes: 0, bumps: 0 }; game._seenT = [0, 0]; game._close = {}; game.track.length = 0; game.running = true; game.quest = q; game._hold = 0; game._met = false; game._beats = {}; game._sayFree = 0
+    handover(q)
+    // LEVELS (levels fork): the voyage that introduces a level starts one below it, until the handover (its own call, or ours a few seconds out)
+    game._pick = null
+    { const sv = store.load(), intro = q?.introduces
+      if (intro && !(sv.handed || {})[intro] && rank(sv.level) < rank(intro) && rank(intro) > 0) game._pick = LEVELS[rank(intro) - 1].id
+      applyControls(); ui.set({ handover: null })
+      if (intro && !(sv.handed || {})[intro] && q.handover !== 'manual') game.after(6, () => { if (!(store.load().handed || {})[intro]) game.handover(intro) }) }
     snapshot()
     game.free = null
-    ui.set({ quest: q ? { id: q.id, title: q.title, goal: q.goal.title, kind: q.kind } : null, checks: [], met: false, reward: null, say: null, race: null, panel: null, quests: listing(), next: null })
+    ui.set({ quest: q ? { id: q.id, title: q.title, goal: q.goal.title, kind: q.kind, level: q.level || null, chapter: q.chapter || null } : null, checks: [], met: false, reward: null, say: null, race: null, panel: null, quests: listing(), next: null })
     if (q) { try { game._cleanup = q.setup(game) || null } catch (e) { console.error('[game] setup of ' + q.id, e) } }
+    if (game.intro) { const I = game.intro; game.intro = null; game.after(8, () => game.hand(I)) } // a passage that does not speak its own opening
     game.cut = true
   }
   // Free sailing: bottles and landmarks are out, the beacon stands on the nearest passage not yet made, and sailing up to it starts it.
@@ -192,8 +292,9 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
       times: !(s.times || {})[q.id] || time < s.times[q.id] ? { ...(s.times || {}), [q.id]: time } : s.times }))
     sailing.miles = 0
     if (q.reward?.stamp) game.stamp(q.reward.stamp)
-    if (q.reward?.item && first) game.give(q.reward.item)
-    game.log('Passage made: ' + q.title + '.')
+    if (first) for (const it of q.reward?.items || (q.reward?.item ? [q.reward.item] : [])) game.give(it)
+    game.log(q.logText ? q.logText(game) : 'Passage made: ' + q.title + '.')
+    { const c = chapterOf(q); if (c && QUESTS.filter((x) => x.chapter === c.id).every((x) => store.load().done[x.id]) && !store.load().chapters?.[c.id]?.done) store.save((s) => ({ chapters: { ...(s.chapters || {}), [c.id]: { ...(s.chapters || {})[c.id], done: true } } })) }
     world.audio?.play('chime'); world.audio?.play('bell', { gain: 0.6, rate: 0.75 })
     game.burst(snap.x, snap.z, { r: 40, color: 0xb8dc8c }); game.kick.fov = 1
     const n = nextOpen()
@@ -204,6 +305,10 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     const st = world.boat.state, o = world.sim.out
     snap.x = st.x; snap.z = st.z; snap.heading = st.heading; snap.speed = st.speed; snap.heel = st.heel; snap.twa = o.twa; snap.awa = o.awa
     snap.pointOfSail = o.pointOfSail; snap.tack = o.tack; snap.reef = st.reef; snap.luffing = o.luffing; snap.stalled = o.stalled; snap.depth = sailing.depth; snap.aground = sailing.aground
+    snap.weatherHelm = o.weatherHelm; snap.vmg = o.vmg; snap.hoveTo = o.hoveTo; snap.goosewing = o.goosewing; snap.kite = o.kite; snap.broach = o.broach; snap.leeway = o.leeway; snap.shadow = sailing.air.shadow; snap.gust = sailing.air.gust // PHYSICS
+    // LEVELS (levels fork): boat.vmg (above) is along the wind, + upwind; vmgMark is knots made good toward the marked objective (null when nothing is marked)
+    { const m = game._marker?.target; snap.vmgMark = m ? st.speed * Math.cos(wrap180(Math.atan2(m.x - st.x, -(m.z - st.z)) / D2R - st.heading) * D2R) : null; if (snap.vmg == null) snap.vmg = st.speed * Math.cos(o.twa * D2R) }
+    snap.level = game.level; snap.mode = game.mode
   }
 
   // ---- the loop
@@ -223,6 +328,7 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     trackT -= dt
     if (trackT <= 0) { trackT = 1.5; game.track.push(snap.x, snap.z); if (game.track.length > 1600) game.track.splice(0, 2); look() }
     feel(dt)
+    handoverTick() // LEVELS (levels fork)
     acc += dt
     if (acc > 0.125) {
       acc = 0
@@ -309,7 +415,9 @@ export function createGame(world, ui, { map, QUESTS, things, roam, roamTick }) {
     out.behind = _v.z > 1; out.x = _v.x * 0.5 + 0.5; out.y = -_v.y * 0.5 + 0.5; out.dist = game.dist(m.target); out.label = m.label
     return out
   }
-  ui.set({ quests: listing(), assist: sailing.assist })
+  applyControls() // LEVELS (levels fork)
+  ui.set({ quests: listing() })
+  installFleet(game); installCargo(game); installFog(game) // other vessels and the ghost, the hold, fog: each wraps game.start to clear itself
   return game
 }
 

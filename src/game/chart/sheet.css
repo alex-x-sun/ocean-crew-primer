@@ -1,0 +1,253 @@
+/* ============================================================
+   The chart sheet: the game page as one sheet of a paper chart.
+   Light, like the lesson plates: cream paper, one ink frame, serif
+   titles, mono caps notes. The chart panel carries the neat line and
+   scale border of a real chart; the 3D sea is drawn inside it, and
+   anything tall (masts, islands) may stand out over the margin.
+
+   Loaded after game.css and overrides it. Layout comes from five
+   lengths on .cs: --pad (page margin), --head (header height),
+   --side (margin column, 0 on small screens), --ct (room above the
+   panel for masts), --cb (room below the panel for thumb controls).
+   ============================================================ */
+.game-root.cs {
+  --ink: #0f2236; --paper: #f1ece1; --card: #fbf8f1; --muted: #5b6b7b; --magenta: #a3327a; --blue: #2f6f93; --red: #c8102e; --ok: #2c7a64;
+  --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace; --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --pad: 12px; --head: 54px; --side: clamp(15rem, 22vw, 19.5rem); --ct: 46px; --cb: 0px; --gap: 24px;
+  --cl: calc(var(--pad) + var(--side) + var(--gap)); --ctop: calc(var(--pad) + var(--head) + var(--ct)); --cr: calc(var(--pad) + 16px); --cbot: calc(var(--pad) + 16px + var(--cb));
+  background-color: var(--paper); color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.cs .lbl, .cs .w3d-lbl { font-family: var(--mono); text-transform: uppercase; letter-spacing: .16em; font-size: .625rem; font-weight: 500; color: var(--muted); }
+.cs-frame { position: absolute; inset: var(--pad); border: 1px solid var(--ink); pointer-events: none; }
+
+/* ---- header: wordmark, sheet note, tools ---- */
+.cs-head { position: absolute; left: var(--pad); right: var(--pad); top: var(--pad); height: var(--head); display: flex; align-items: flex-end; gap: .9rem; padding: 0 16px 8px 20px; z-index: 4; pointer-events: none; }
+.cs-head > * { pointer-events: auto; }
+.cs-word { font-family: var(--serif); font-weight: 650; font-size: 1.35rem; line-height: 1.1; white-space: nowrap; color: inherit; text-decoration: none; }
+.cs-word i { font-weight: 500; }
+.cs-sheetno { margin-bottom: .25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cs-head-r { margin-left: auto; display: flex; gap: .5rem; align-items: center; }
+.cs .game-top { position: static; display: flex; gap: .5rem; }
+.cs .game-menu-btn { height: 2.2rem; min-width: 2.2rem; padding: 0 .75rem; gap: .5rem; border: 1px solid var(--ink); border-radius: 0; background: var(--card); box-shadow: none; color: var(--ink);
+  font: 600 .6875rem/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; transition: background-color .12s, transform .08s; }
+.cs .game-menu-btn:hover { background: #fff; } .cs .game-menu-btn:active { transform: translateY(1px); }
+.cs .game-menu-btn kbd { margin: 0; }
+.cs.game-root kbd { font: 600 .625rem var(--mono); border: 1px solid currentColor; border-radius: 0; padding: 0 .3em; opacity: .6; }
+
+/* ---- the margin: title block, orders, the crew's word, the plan ---- */
+.cs-side { position: absolute; left: calc(var(--pad) + 20px); top: calc(var(--pad) + var(--head) + 6px); bottom: calc(var(--pad) + 18px); width: calc(var(--side) - 12px);
+  display: flex; flex-direction: column; gap: .9rem; z-index: 3; min-height: 0; pointer-events: none; }
+.cs-side > * { pointer-events: auto; }
+.cs-side > :empty { display: none; }
+.cs-h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, .8rem + 1.7vw, 2.45rem); line-height: 1.03; letter-spacing: -.018em; margin: .35rem 0 0; text-wrap: balance; }
+.cs-blurb { font-family: var(--serif); font-size: .98rem; line-height: 1.42; margin: .7rem 0 0; }
+.cs-plan { list-style: none; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--ink); }
+.cs-plan li { display: grid; grid-template-columns: 4.1rem 1fr; gap: .6rem; padding: .42rem 0; border-bottom: 1px dashed rgba(15,34,54,.35); align-items: baseline; }
+.cs-plan li:last-child { border-bottom: 1px solid var(--ink); }
+.cs-plan b { font-family: var(--serif); font-weight: 500; font-size: .95rem; line-height: 1.28; }
+.cs-plan .lbl { font-size: .5625rem; letter-spacing: .12em; }
+
+/* orders: the goal card, written into the margin as a ticked list */
+.cs-orders .w3d-hint.w3d-goal { position: static; transform: none; width: auto; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; animation: none; gap: .4rem; }
+.cs-orders .w3d-goal-top { align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.cs-orders .w3d-goal-k { background: none; color: var(--muted); padding: 0; font: 500 .625rem var(--mono); letter-spacing: .16em; }
+.cs-orders .w3d-goal-title { font-family: var(--serif); font-weight: 600; font-size: 1.02rem; line-height: 1.25; flex-basis: 100%; }
+.cs-orders .w3d-goal-checks { list-style: none; margin: .1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; font: 500 .6875rem/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.cs-orders .w3d-goal-checks li { display: flex; gap: .55rem; align-items: center; padding: .1rem .2rem; margin: 0 -.2rem; color: var(--ink); }
+.cs-orders .w3d-goal-checks li i { flex: none; width: .95rem; height: .95rem; border: 1px solid var(--ink); border-radius: 0; background: var(--card); display: grid; place-items: center; font-style: normal; font-size: .7rem; line-height: 1; color: var(--ok); }
+.cs-orders .w3d-goal-checks li.ok { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(15,34,54,.4); }
+.cs-orders .w3d-goal-off { font-family: var(--serif); font-style: italic; font-size: .95rem; line-height: 1.35; color: var(--ink); border-left: 2px solid var(--magenta); padding: .05rem 0 .05rem .7rem; margin-top: .2rem; background: none; }
+.cs-orders .w3d-goal-met .w3d-goal-title { color: var(--ok); }
+.cs-orders .game-free { position: static; transform: none; border: 0; background: none; box-shadow: none; padding: 0; white-space: normal; font: 500 .6875rem/1.5 var(--mono); letter-spacing: .08em; }
+.cs-orders .game-race { margin-top: .2rem; font-family: var(--mono); }
+
+/* the crew's word: a note in the margin, in the hand that annotates charts */
+.cs-calls { min-height: 3.4rem; }
+.cs-calls .game-call { position: static; transform: none; max-width: none; display: block; background: none; color: var(--ink); box-shadow: none; border: 0; border-left: 2px solid var(--magenta); border-radius: 0; padding: .05rem 0 .1rem .75rem;
+  font: italic 500 1.05rem/1.35 var(--serif); animation: cs-note .3s ease-out; }
+.cs-calls .game-call b { display: block; font: 500 .625rem var(--mono); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--magenta); margin-bottom: .1rem; }
+@keyframes cs-note { from { opacity: 0; transform: translateX(-6px); } }
+
+/* the plan: the whole archipelago as an inset, the way a chart carries a harbour plan in its corner */
+.cs-inset { margin-top: auto; }
+.cs-inset .game-mini { position: static; width: 100%; max-width: 11.5rem; height: auto; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: .35rem; }
+.cs-inset .game-chart-mini { height: auto; aspect-ratio: 1; border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 2px; margin: 3px; width: calc(100% - 6px); filter: saturate(.55) sepia(.12); }
+@media (max-height: 800px) { .cs-inset .game-mini { max-width: 8.5rem; } }
+@media (max-height: 680px) { .cs-inset { display: none; } }
+
+/* ---- the chart panel: neat line and scale border ---- */
+.cs-chart { position: absolute; left: var(--cl); top: var(--ctop); right: var(--cr); bottom: var(--cbot); border: 1.5px solid var(--ink); pointer-events: none; z-index: 0; }
+.cs-chart::before { content: ''; position: absolute; inset: 0; opacity: .6;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 24px, transparent 24px 48px) top / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 24px, var(--ink) 24px 48px) bottom / 100% 4px no-repeat,
+    repeating-linear-gradient(0deg, var(--ink) 0 24px, transparent 24px 48px) left / 4px 100% no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 24px, var(--ink) 24px 48px) right / 4px 100% no-repeat; }
+.cs-chart::after { content: ''; position: absolute; inset: 4px; border: 1px solid var(--ink); }
+.cs-coord { position: absolute; font: 500 .5625rem/1 var(--mono); letter-spacing: .1em; color: var(--muted); background: var(--paper); padding: 2px 5px; z-index: 1; }
+.cs-coord-t { left: 64px; top: -6px; } .cs-coord-l { left: -6px; top: 64px; writing-mode: vertical-rl; transform: rotate(180deg); padding: 5px 2px; }
+
+/* the picture is taller than the panel: the shader keeps the sea under the top neat line, masts and hills run up over it */
+.cs.game-root .w3d { position: absolute; inset: 0; height: auto; min-height: 0; }
+.cs.game-root .w3d-view { inset: auto; left: calc(var(--cl) + 5px); right: calc(var(--cr) + 5px); bottom: calc(var(--cbot) + 5px); top: calc(var(--ctop) - var(--ct) - 6px); overflow: hidden; z-index: 1; }
+.cs.game-root .w3d-ui { inset: auto; left: calc(var(--cl) + 6px); right: calc(var(--cr) + 6px); top: calc(var(--ctop) + 6px); bottom: calc(var(--cbot) + 6px); z-index: 2; }
+.cs .w3d-loading { z-index: 5; }
+
+/* ---- on the chart: instruments as notes, not boxes ---- */
+/* wind rose, heading-up. The hatched wedge is where she will not sail */
+.cs .game-rose { right: 14px; top: 14px; width: 150px; }
+.cs .game-rose svg { width: 128px; height: 128px; background: rgba(241,236,225,.82); border: 0; border-radius: 50%; box-shadow: none; overflow: visible; color: var(--ink); }
+.cs .game-rose-ring circle { stroke-width: 1; } .cs .game-rose-ring text { font-family: var(--mono); font-weight: 500; font-size: 9px; }
+.cs .game-rose-wind path:first-child { fill: url(#cs-nogo); opacity: 1; stroke: var(--magenta); stroke-width: .7; }
+.cs .game-rose-wind path:nth-child(2) { stroke: var(--ink); stroke-width: 2.6; }
+.cs .game-rose-obj circle { fill: var(--card); stroke: var(--magenta); stroke-width: 2; } .cs .game-rose-obj path { stroke: var(--magenta); }
+.cs .game-rose-text { font: 500 .625rem/1.5 var(--mono); letter-spacing: .12em; text-shadow: none; color: var(--muted); margin-top: 2px; }
+.cs .game-rose-text b { font: 500 1.05rem/1.2 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cs .game-rose-text em { background: none; color: var(--magenta); padding: 0; margin-top: 4px; font: italic 500 .8rem/1.25 var(--serif); letter-spacing: 0; text-transform: none; }
+.cs .game-rose-text > * { background: rgba(241,236,225,.7); align-self: center; padding: 0 .3rem; }
+
+/* speed, heading, heel: written along the bottom of the chart */
+.cs .game-inst { left: 16px; bottom: 14px; transform: none; gap: 14px; text-shadow: none; align-items: flex-end; }
+.cs .game-speed { background: rgba(241,236,225,.7); padding: 0 .2rem; }
+.cs .game-speed b { font: 500 2.6rem/1 var(--serif); letter-spacing: -.02em; }
+.cs .game-speed small { font: 500 .625rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.cs .game-small { font: 500 .625rem/1.6 var(--mono); letter-spacing: .12em; color: var(--ink); background: rgba(241,236,225,.7); padding: .1rem .3rem .3rem; }
+.cs .game-depth { border-radius: 0; font: 600 .75rem var(--mono); letter-spacing: .08em; background: var(--red); color: #fff; }
+.cs .game-depth[data-zone="amber"] { background: var(--card); color: var(--ink); border: 1px solid var(--ink); }
+
+/* trim: a ruled scale with a pointer, flapping to the left, stalled to the right */
+.cs .game-trim { bottom: 14px; width: min(320px, 40%); }
+.cs .game-trim-bar { height: 9px; border: 1px solid var(--ink); border-radius: 0; background: var(--card); box-shadow: none; }
+.cs .game-trim-bar .l { border-radius: 0; background: repeating-linear-gradient(90deg, rgba(47,111,147,.55) 0 1px, transparent 1px 5px); }
+.cs .game-trim-bar .g { background: var(--ink); opacity: .16; }
+.cs .game-trim-bar .s { border-radius: 0; background: repeating-linear-gradient(135deg, rgba(163,50,122,.6) 0 1px, transparent 1px 4px); }
+.cs .game-trim-needle { top: -7px; width: 3px; height: 21px; margin-left: -1.5px; border: 0; border-radius: 0; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.cs .game-trim-ends { font: 500 .5625rem var(--mono); letter-spacing: .12em; text-shadow: none; color: var(--muted); margin-top: 5px; }
+.cs .game-trim-ends span { background: rgba(241,236,225,.7); padding: 0 .25rem; }
+.cs .game-trim-ends span:nth-child(2) { font: italic 500 .85rem/1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cs .game-trim[data-state="luff"] .game-trim-ends span:nth-child(2), .cs .game-trim[data-state="irons"] .game-trim-ends span:nth-child(2) { color: var(--blue); }
+.cs .game-trim[data-state="stall"] .game-trim-ends span:nth-child(2) { color: var(--magenta); }
+
+/* the objective: a chart label with a leader, magenta as charts print what matters to the navigator */
+.cs .game-ptr { background: var(--paper); border: 1px solid var(--magenta); color: var(--magenta); border-radius: 0; box-shadow: none; font: 600 .625rem var(--mono); letter-spacing: .12em; padding: .22rem .45rem; }
+
+/* wheel and sheet: drawn instruments, no boxes */
+.cs.game-root .w3d-helm-dock { left: 12px; bottom: 84px; background: rgba(241,236,225,.78); border: 0; box-shadow: none; }
+.cs .game-lever { right: 12px; bottom: 12px; background: rgba(241,236,225,.78); border: 0; box-shadow: none; width: 56px; padding: .3rem; }
+.cs .game-lever input { accent-color: var(--ink); height: 112px; }
+.cs .game-lever-end { font: 500 .5625rem var(--mono); letter-spacing: .12em; opacity: 1; color: var(--muted); }
+.cs .game-btns { right: 80px; bottom: 12px; }
+.cs .game-round { background: var(--card); border: 1px solid var(--ink); box-shadow: none; color: var(--ink); font: 600 .5625rem var(--mono); letter-spacing: .1em; }
+.cs .game-round:active { background: var(--ink); color: var(--card); }
+
+/* passing notes, first-run hints, the start gun */
+.cs .game-toasts { bottom: 96px; }
+.cs .game-toast { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; font: italic 500 .9rem var(--serif); padding: .25rem .7rem; }
+.cs .game-hintcap { background: var(--paper); border: 1px dashed var(--ink); border-radius: 0; color: var(--ink); font: 500 .625rem var(--mono); letter-spacing: .12em; box-shadow: none; }
+.cs .game-hintcap kbd { box-shadow: none !important; border-radius: 0; background: var(--card); }
+.cs .game-hintcap.steer { left: 150px; bottom: 120px; } .cs .game-hintcap.sheet { right: 84px; bottom: 60px; }
+.cs .game-count { text-shadow: none; } .cs .game-count b { font: 500 6rem/1 var(--serif); }
+.cs .game-count small, .cs .game-count span { font: 500 .6875rem var(--mono); letter-spacing: .16em; background: var(--paper); padding: 0 .4rem; }
+.cs .game-lost { border: 1px solid var(--ink); box-shadow: none; background: var(--card); }
+
+/* ---- sheets laid over the chart: passages, the big chart, logbook, settings, the reward page ---- */
+.cs .game-panel { inset: 0; left: 0; top: 0; transform: none; width: auto; max-height: none; background: var(--paper); border: 0; box-shadow: none; z-index: 5; animation: cs-sheet .28s ease-out; }
+.cs .game-panel.wide { width: auto; }
+@keyframes cs-sheet { from { opacity: 0; } }
+.cs .game-panel-head { border-bottom: 1px solid var(--ink); padding: .6rem .9rem; }
+.cs .game-tabs button { font: 600 .6875rem var(--mono); letter-spacing: .14em; border: 1px solid transparent; padding: .5rem .8rem; }
+.cs .game-tabs button.on { background: var(--ink); color: var(--card); }
+.cs .game-panel-body { padding: 1rem 1.1rem 1.2rem; }
+.cs .w3d-btn { border-radius: 0; box-shadow: none; }
+.cs .game-pass { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.4rem; }
+.cs .game-pass-chart { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; margin: 4px; background: #dfe9e8; max-height: calc(100vh - 13rem); aspect-ratio: 1; }
+.cs .game-pass-chart canvas { filter: saturate(.5) sepia(.14); }
+.cs .game-pin { background: var(--paper); border: 1.3px solid var(--ink); box-shadow: none; font: 600 .75rem var(--mono); width: 28px; height: 28px; }
+.cs .game-pin.done { background: var(--ink); color: var(--card); } .cs .game-pin.locked { background: var(--paper); opacity: .45; }
+.cs .game-pin.on { outline: 1.5px solid var(--magenta); outline-offset: 3px; }
+.cs .game-pass-card h3 { font: 600 2rem/1.05 var(--serif); letter-spacing: -.015em; margin: .35rem 0 .5rem; }
+.cs .game-pass-card p { font-family: var(--serif); font-size: 1rem; line-height: 1.45; }
+.cs .game-pass-card .lbl { color: var(--muted); font: 500 .625rem var(--mono); letter-spacing: .16em; }
+.cs .game-pass-list button { border-radius: 0; background: var(--card); font: 500 .625rem var(--mono); letter-spacing: .1em; }
+.cs .game-pass-list li.on button { background: var(--ink); color: var(--card); } .cs .game-pass-list li.done button { background: transparent; }
+.cs .game-chart-big { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; filter: saturate(.55) sepia(.12); }
+.cs .game-logpage { background: repeating-linear-gradient(transparent 0 27px, rgba(47,111,147,.18) 27px 28px); }
+.cs .game-stamp { color: var(--magenta); } .cs .game-stamp:nth-child(even) { color: var(--blue); }
+.cs .game-flag { border: 1px solid var(--ink); border-radius: 0; background: var(--card); }
+.cs .game-reward { background: rgba(241,236,225,.72); }
+.cs .game-reward-card { background: var(--card); border: 1px solid var(--ink); box-shadow: none; outline: 1px solid var(--ink); outline-offset: 4px; }
+.cs .game-reward-card h2 { font: 600 1.9rem/1.1 var(--serif); letter-spacing: -.015em; }
+.cs .game-reward-card .lbl { color: var(--muted); letter-spacing: .16em; }
+.cs .game-reward-card p { font-family: var(--serif); font-size: 1rem; line-height: 1.45; }
+
+/* ---- the chart from above: choosing a passage (chart/Overview.jsx) ---- */
+.cs-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 2.25rem; padding: 0 .9rem; border: 1px solid var(--ink); border-radius: 0; background: var(--card); color: var(--ink); cursor: pointer;
+  font: 600 .6875rem/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; transition: background-color .12s, transform .08s; }
+.cs-btn:active:not(:disabled) { transform: translateY(1px); } .cs-btn:disabled { opacity: .35; cursor: default; }
+.cs-btn.on { background: var(--ink); color: var(--card); }
+@media (hover: hover) { .cs-btn:hover:not(:disabled) { background: #fff; } .cs-btn.on:hover:not(:disabled) { background: #000; } }
+.cs-ov { position: absolute; inset: 0; pointer-events: none; animation: cs-sheet .5s ease-out .5s both; }
+.cs-ov > * { pointer-events: auto; }
+.cs-ov-tabs { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.cs-ov-tabs .cs-btn { height: 2rem; padding: 0 .7rem; }
+.cs-ov-tally { position: absolute; left: 12px; bottom: 10px; background: var(--paper); padding: 2px 6px; }
+.cs-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; border: 0; padding: 0; background: none; color: var(--ink); cursor: pointer; will-change: transform; }
+.cs-mark svg { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; background: var(--paper); border-radius: 50%; box-shadow: 0 0 0 1px rgba(15,34,54,.35); transition: scale .15s, box-shadow .15s; }
+.cs-mark span { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); font: 600 .5625rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; background: var(--paper); padding: 2px 4px; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.cs-mark.on { z-index: 2; } .cs-mark.on svg { scale: 1.3; box-shadow: 0 0 0 1.5px var(--magenta), 0 0 0 5px rgba(163,50,122,.14); } .cs-mark.on span { opacity: 1; top: 24px; }
+@media (hover: hover) { .cs-mark:hover { z-index: 3; } .cs-mark:hover svg { scale: 1.2; } .cs-mark:hover span { opacity: 1; } }
+.cs-mark.locked svg { opacity: .38; box-shadow: none; outline: 1px dashed rgba(15,34,54,.5); }
+.cs-mark.done svg { box-shadow: 0 0 0 1.5px var(--ok); }
+.cs-mark.done::after { content: '✓'; position: absolute; left: 8px; top: -20px; font: 700 .7rem var(--mono); color: var(--ok); background: var(--paper); border-radius: 50%; width: 13px; height: 13px; display: grid; place-items: center; }
+.cs-ov-boat { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.cs-ov-boat svg { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; }
+.cs-ov-btns { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .9rem; }
+/* while the chart is up, the instruments are put away */
+html.cs-overview .cs .game-rose, html.cs-overview .cs .game-inst, html.cs-overview .cs .game-trim, html.cs-overview .cs .game-ptr, html.cs-overview .cs .w3d-helm-dock, html.cs-overview .cs .game-lever,
+html.cs-overview .cs .game-btns, html.cs-overview .cs .game-hints, html.cs-overview .cs .game-toasts, html.cs-overview .cs .game-count, html.cs-overview .cs .w3d-goal, html.cs-overview .cs .game-free, html.cs-overview .cs .game-call,
+html.cs-overview .cs .w3d-spots, html.cs-overview .cs .cs-inset { display: none !important; }
+html.cs-overview .cs .w3d-canvas { cursor: default; }
+
+/* ---- small screens: no margin column; the chart is nearly the whole page ---- */
+@media not ((min-width: 1024px) and (min-height: 560px)) {
+  .game-root.cs { --pad: 6px; --head: 38px; --side: 0px; --gap: 6px; --ct: 30px; --cr: calc(var(--pad) + 6px); --cbot: calc(var(--pad) + 6px + var(--cb)); }
+  .cs-side { display: none; }
+  .cs-head { padding: 0 8px 5px 10px; gap: .5rem; }
+  .cs-word { font-size: 1.05rem; }
+  .cs-sheetno { display: none; }
+  .cs .game-menu-btn { height: 1.9rem; padding: 0 .55rem; }
+  .cs .game-menu-t { display: none; }
+  .cs-coord { display: none; }
+  /* the goal and the crew's word sit on the chart, as notes */
+  .cs.game-root .w3d-goal { top: 6px; border: 1px solid var(--ink); border-radius: 0; background: rgba(241,236,225,.9); box-shadow: none; }
+  .cs .w3d-goal-k { background: none !important; color: var(--muted) !important; padding: 0 !important; }
+  .cs .game-call { background: var(--paper); color: var(--ink); border: 0; border-left: 2px solid var(--magenta); border-radius: 0; box-shadow: none; font: italic 500 .9rem/1.3 var(--serif); }
+  .cs .game-call b { color: var(--magenta); }
+  .cs .game-mini { display: none; }
+  .cs .game-panel { inset: -4px; }
+  .cs-ov-card { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(241,236,225,.94); border: 1px solid var(--ink); padding: .6rem .75rem .7rem; }
+  .cs-ov-card .cs-h1 { font-size: 1.35rem; } .cs-ov-card .cs-plan { margin-top: .4rem; } .cs-ov-card .cs-plan li { padding: .22rem 0; } .cs-ov-card .cs-plan b { font-size: .85rem; } .cs-ov-btns { margin-top: .55rem; }
+  .cs-ov-tally { display: none; } .cs-ov-back { display: none; }
+  .cs .game-pass { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .cs .game-top { flex-direction: row; }
+  .cs .game-rose { right: 4px; top: 118px; width: 96px; } .cs .game-rose svg { width: 78px; height: 78px; }
+  .cs .game-inst { top: 118px; left: 8px; bottom: auto; } .cs .game-speed b { font-size: 2rem; }
+  .cs .game-call { top: 96px; }
+  .cs .game-trim { bottom: 148px; left: 70px; right: 70px; width: auto; }
+  .cs.game-root .w3d-helm-dock { left: 4px; bottom: 6px; }
+  .cs .game-lever { right: 4px; bottom: 6px; } .cs .game-btns { right: 4px; bottom: 170px; }
+  .cs .game-hintcap.steer { left: 8px; bottom: 150px; } .cs .game-hintcap.sheet { right: 66px; bottom: 60px; }
+  .cs .game-rotate { display: none; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .game-root.cs { --head: 30px; --ct: 14px; }
+  .cs-word { font-size: .95rem; }
+  .cs .game-rose { right: 6px; top: 4px; width: 92px; } .cs .game-rose svg { width: 72px; height: 72px; }
+  .cs .game-inst { left: 150px; bottom: 30px; } .cs .game-trim { bottom: 6px; }
+  .cs.game-root .w3d-helm-dock { left: 4px; bottom: 4px; } .cs .game-lever { right: 4px; bottom: 4px; } .cs .game-btns { right: 64px; bottom: 4px; }
+  .cs-ov-card { right: auto; top: 46px; width: 40%; overflow: auto; } .cs-ov-card .cs-h1 { font-size: 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cs * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }

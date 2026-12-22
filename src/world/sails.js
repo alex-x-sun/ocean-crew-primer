@@ -10,6 +10,7 @@
 //       staysailOut 0..1 (only if A has inner_bot / inner_top: a cutter's staysail),
 //       tales: [{ side:'w'|'l', level:0|1|2, flow:'stream'|'lift'|'stall' }], leech: 'stream'|'stall',
 //       eye: camera position in the boat frame (the tell tale on the far side of the jib is drawn as seen through the cloth) }
+//       kite: null | { up 0..1 (hoisted), fill 0..1, side ±1 (the leeward side, like boom), twa (0..180), flog 0..1 }: a spinnaker on a pole }
 //   rig.point(sail, name, out)            'head'|'tack'|'clew'|'luff'|'leech'|'foot' → boat-frame position (edge names give the mid-point)
 //   rig.edge(sail, name)                  → Vector3[] along that edge (boat frame), for glows and labels
 //   rig.glow(sail, name | null)           a glowing line along an edge or a dot on a corner
@@ -171,6 +172,57 @@ export class SailRig {
   update(p, t, dt) {
     this.p = p
     this._main(p, t); this._jib(p, t); this._tales(p, t, dt); this._glowUpdate(t)
+    if (p.kite || this.kite) this._kite(p.kite, t)
+  }
+
+  // The spinnaker: a three-cornered balloon from the masthead, its tack on a pole squared to the wind, its clew flying to leeward.
+  _kite(k, t) {
+    if (!this.kite) {
+      if (!k) return
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256
+      const g = c.getContext('2d')
+      // the book's colours, in broad horizontal panels (canvas y runs down, v runs up the sail)
+      const bands = ['#f6f1e6', '#b23a2e', '#f6f1e6', '#27436b', '#f6f1e6', '#b23a2e', '#b23a2e']
+      bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, (i / bands.length) * 256, 64, 256 / bands.length + 1) })
+      g.strokeStyle = 'rgba(40,40,50,.25)'; g.lineWidth = 1
+      for (let i = 1; i < 14; i++) { g.beginPath(); g.moveTo(0, i * 18.3); g.lineTo(64, i * 18.3); g.stroke() }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+      this.kiteMat = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.75, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22 })
+      this.kite = new Cloth(12, 14, this.kiteMat); this.kite.mesh.name = 'spinnaker'
+      this.pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 8), new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.4, metalness: 0.6 }))
+      this.pole.geometry.rotateX(Math.PI / 2); this.pole.geometry.translate(0, 0, 0.5) // along +z, from the mast out
+      this.group.add(this.kite.mesh, this.pole)
+      this._kv = [V(), V(), V(), V(), V(), V()]
+    }
+    const up = k ? clamp(k.up ?? 1, 0, 1) : 0
+    this.kite.mesh.visible = this.pole.visible = up > 0.02
+    if (!k || up <= 0.02) return
+    const A = this.A, J = this.J, lee = k.side < 0 ? -1 : 1, a = clamp(k.twa ?? 140, 60, 180), fill = clamp(k.fill ?? 1, 0, 1), flog = clamp(k.flog ?? 0, 0, 1)
+    const [T, C, H, d, P, Q] = this._kv
+    const my = A.mast_base.y + 1.7, mz = A.mast_base.z
+    const th = clamp(a - 82, 8, 84) * D2R, ph = (104 - 0.38 * (a - 90)) * D2R
+    T.set(-lee * Math.sin(th) * J * 1.02, my + 0.5, mz - Math.cos(th) * J * 1.02) // the pole end, to windward
+    C.set(lee * Math.sin(ph) * J * 1.12, my + 0.9 + 0.8 * fill, mz - Math.cos(ph) * J * 1.12 - J * 0.25) // the clew, flying to leeward
+    H.copy(A.jib_head); H.y = Math.max(H.y, A.main_head.y * 0.96); H.z -= 0.25
+    d.set(lee * Math.sin(a * D2R), 0.22, Math.cos(a * D2R)).normalize() // where the wind blows to, in the boat's frame
+    const span = T.distanceTo(C), depth = span * (0.1 + 0.34 * fill), cols = this.kite.cols, rows = this.kite.rows
+    const fx = A.jib_tack.x, fy = A.jib_tack.y + 0.6, fz = (A.jib_tack.z + mz) / 2
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows, sh = Math.sin(Math.PI * Math.min(1, v * 1.08)) // shoulders: widest a third of the way up
+      P.copy(T).lerp(H, v); Q.copy(C).lerp(H, v)
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols, across = Math.sin(Math.PI * u), belly = across ** 0.75 * (0.25 + 0.75 * sh) * (1 - v * v * 0.55)
+        const wide = (u - 0.5) * span * 0.3 * sh * (0.4 + 0.6 * fill)
+        const fl = flog * (Math.sin(t * 13 + i * 1.7 + j * 0.9) * 0.22 + Math.sin(t * 21 + i * 0.6 - j * 1.3) * 0.12) * across * (1 - v * 0.5)
+        let x = P.x + (Q.x - P.x) * u + d.x * depth * belly + ((C.x - T.x) / span) * wide + d.x * fl - lee * fl * 0.6
+        let y = P.y + (Q.y - P.y) * u + d.y * depth * belly - (1 - fill) * across * (1 - v) * 1.6 + fl * 0.5
+        let z = P.z + (Q.z - P.z) * u + d.z * depth * belly + ((C.z - T.z) / span) * wide + d.z * fl
+        if (up < 1) { const s = up * up * (3 - 2 * up); x = fx + (x - fx) * s; y = fy + (y - fy) * s; z = fz + (z - fz) * s }
+        this.kite.put(i, j, x, y, z)
+      }
+    }
+    this.kite.done()
+    this.pole.position.set(0, my, mz); this.pole.lookAt(this.group.localToWorld(P.copy(T))); this.pole.scale.set(1, 1, Math.hypot(T.x, T.y - my, T.z - mz) * (up < 1 ? up : 1))
   }
 
   _main(p, t) {
@@ -324,5 +376,6 @@ export class SailRig {
   dispose() {
     this.group.traverse((o) => { o.geometry?.dispose() })
     for (const m of [this.mainMat, this.jibMat, this.stayMat].filter(Boolean)) { m.userData.plain.dispose(); m.userData.striped.dispose(); m.dispose() }
+    if (this.kiteMat) { this.kiteMat.map.dispose(); this.kiteMat.dispose(); this.pole.material.dispose() }
   }
 }

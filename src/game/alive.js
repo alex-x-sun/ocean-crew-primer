@@ -79,6 +79,7 @@ export function installAlive(game) {
     const w = world.wind, st = boat.state
     const dx = -Math.sin(w.from * D2R), dz = Math.cos(w.from * D2R) // the way the wind blows TO
     list.length = 0
+    for (const c of game.aero?.calms(st.x, st.z) || []) list.push(c) // the glassy lee of the land
     for (const g of game.sailing?.gusts || []) if (g.r) { const u = (game.t - g.t0) / g.secs; if (u > 0 && u < 1) list.push({ x: g.x, z: g.z, r: g.r, s: Math.min(1, 0.45 + g.kn / 14) * Math.sin(Math.PI * u) }) }
     for (const p of paws) {
       p.life -= dt

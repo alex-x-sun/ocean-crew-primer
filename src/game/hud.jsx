@@ -5,6 +5,8 @@ import * as THREE from 'three'
 import { Goal, Helm } from '../world/ui.jsx'
 import { ORDER } from '../world/const.js'
 import * as store from './save.js'
+import { Slot, SheetTitle } from './chart/Sheet.jsx'
+import { Overview } from './chart/Overview.jsx'
 
 const cx = (...a) => a.filter(Boolean).join(' ')
 const fmtT = (s) => (s == null ? '–' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'))
@@ -157,12 +159,39 @@ function Panel({ title, onClose, children, wide, tabs, tab, onTab }) {
 }
 
 const short = (text) => { // a call is a shout: first sentence, a handful of words
-  const first = String(text).split(/(?<=[.!?:])\s/)[0]
+  const first = String(text).split(/(?<=[.!?])\s/)[0]
   const w = first.split(/\s+/)
-  return w.length > 9 ? w.slice(0, 9).join(' ').replace(/[,;:]$/, '') + '…' : first
+  return w.length > 14 ? w.slice(0, 14).join(' ').replace(/[,;:]$/, '') + '…' : first
 }
 const KIND = { passage: 'A to B', pickup: 'Pick up', avoid: 'Keep clear', wind: 'Wind', race: 'Race' }
 const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+
+// ---------- LEVELS (levels fork): which ropes are yours, and how forgiving the sea is. Functional only: the design thread owns the look.
+function Ladder({ game, ctl, asks }) {
+  if (!ctl) return null
+  const L = game.LEVELS, M = game.MODES, lv = L.find((l) => l.id === ctl.level), md = M.find((m) => m.id === ctl.mode)
+  return (
+    <div className="game-ladder">
+      <div className="game-ladder-row" role="group" aria-label="Control level">
+        <span className="lbl">Level</span>
+        {L.map((l) => <button key={l.id} type="button" data-level={l.id} className={cx('w3d-btn', ctl.level === l.id && 'on')} aria-pressed={ctl.level === l.id} title={l.text} onClick={() => game.setLevel(l.id)}>{l.name}{asks === l.id ? ' ·' : ''}</button>)}
+      </div>
+      <div className="game-ladder-row" role="group" aria-label="Sailing mode">
+        <span className="lbl">Mode</span>
+        {M.map((m) => <button key={m.id} type="button" data-mode={m.id} className={cx('w3d-btn', (m.roam ? ctl.roam : ctl.mode === m.id) && 'on')} aria-pressed={m.roam ? !!ctl.roam : ctl.mode === m.id} title={m.text} onClick={() => game.setMode(m.id)}>{m.name}</button>)}
+      </div>
+      <p className="game-note"><b>{lv?.name}:</b> {lv?.text} <b>{md?.name}:</b> {md?.text}{asks ? ' This passage asks for ' + (L.find((l) => l.id === asks)?.name || asks) + ' (·); more by hand is always yours to choose.' : ''}</p>
+    </div>
+  )
+}
+const KEYHINT = { // the keys of each control; only the ones held at this level are shown
+  helm: ['Steer', ['A', 'D']], mainsheet: ['Mainsheet in / ease', ['W', 'S']], reef: ['Reef', ['R']], heave: ['Heave to', ['H']],
+  jib: ['Jib sheets port / starboard (both: ease)', ['Q', 'E']], kite: ['Kite up or down / gybe the pole', ['K', 'G']], luff: ['Luff and slow', ['Space']],
+}
+function KeysNow({ ctl, lit = [] }) {
+  if (!ctl) return null
+  return <div className="game-keysnow">{ctl.keys.map((k) => <span key={k} className={cx('game-keynow', lit.includes(k) && 'lit')}>{KEYHINT[k][1].map((c) => <kbd key={c}>{c}</kbd>)} {KEYHINT[k][0]}</span>)}</div>
+}
 
 // ---------- choosing a passage: the chart of the archipelago, with a pin for each
 function Passages({ game, s, current }) {
@@ -200,6 +229,7 @@ function Passages({ game, s, current }) {
           <h3>{x.title}</h3>
           <p>{x.open ? x.blurb : 'Not open yet. First: ' + x.requires.join(', ') + '.'}</p>
           {x.reward && <p className="game-pass-reward">{x.done ? <Stamp id={x.reward.stamp} /> : <span className="game-pass-q" aria-hidden="true">?</span>}<span><b>For the log:</b> {x.reward.item || 'a stamp'}</span></p>}
+          <Ladder game={game} ctl={s.ctl} asks={game.QUESTS.find((k) => k.id === x.id)?.level || null} />
           <div className="game-reward-btns">
             <button type="button" className="w3d-btn on" disabled={!x.open} onClick={() => game.start(x.id)}>{x.done ? 'Sail it again' : 'Set sail'} →</button>
             <button type="button" className="w3d-btn" onClick={() => game.freeSail()}>Just sail</button>
@@ -211,7 +241,7 @@ function Passages({ game, s, current }) {
   )
 }
 
-export default function Hud({ game, ui, actions }) {
+export default function Hud({ game, ui, actions, look }) {
   const s = useSyncExternalStore(ui.subscribe, ui.get)
   const sv = useSyncExternalStore(store.subscribe, store.load)
   const el = useRef({})
@@ -221,6 +251,10 @@ export default function Hud({ game, ui, actions }) {
   const [touch] = useState(coarse)
   const [hints, setHints] = useState(() => ({ steer: false, sheet: false, look: false, ...(store.load().hints || {}) }))
   const hintsRef = useRef(hints); hintsRef.current = hints
+  // LEVELS (levels fork): the keys held just now show for a while whenever the level, the mode or the passage changes
+  const [keysOn, setKeysOn] = useState(true)
+  const ctlKey = (s.ctl?.level || '') + (s.ctl?.mode || '') + (s.quest?.id || '')
+  useEffect(() => { setKeysOn(true); const tm = setTimeout(() => setKeysOn(false), 14000); return () => clearTimeout(tm) }, [ctlKey])
   const [lost, setLost] = useState(false)
   const [muted, setMuted] = useState(() => { try { return localStorage.getItem('ocean-crew-primer:mute') === '1' } catch { return false } })
 
@@ -287,7 +321,8 @@ export default function Hud({ game, ui, actions }) {
       const e = el.current, b = game.boat, sa = game.sailing, w = world.wind, st = world.boat.state
       // first-run hints go the moment the thing is done
       if (Math.abs(st.rudder) > 4) used('steer')
-      if (lever0 == null) lever0 = sa.lever; else if (Math.abs(sa.lever - lever0) > 0.06) used('sheet')
+      if (sa.ctl.assists.mainsheet !== 'manual') lever0 = null; else if (lever0 == null) lever0 = sa.lever; else if (Math.abs(sa.lever - lever0) > 0.06) used('sheet')
+      { const v = b.vmgMark ?? Math.abs(b.vmg || 0); put('vmg', (v >= 0 ? '' : '−') + Math.abs(v).toFixed(1)) }
       const az = world.cam?.v?.az; if (az0 == null) az0 = az; else if (world.cam?.dragged && Math.abs(az - 180) > 12) used('look')
       put('speed', Math.abs(b.speed).toFixed(1))
       put('pos', b.pointOfSail + (b.pointOfSail === 'in irons' ? '' : ' · ' + b.tack + ' tack'))
@@ -299,9 +334,10 @@ export default function Hud({ game, ui, actions }) {
       const t = Math.max(-1, Math.min(1, sa.trim))
       if (e.needle) e.needle.style.left = 50 + t * 46 + '%'
       const state = b.pointOfSail === 'in irons' ? 'irons' : t < -0.25 ? 'luff' : t > 0.3 ? 'stall' : 'good'
+      const mine = sa.ctl.assists.mainsheet === 'manual'; if (last.mine !== mine) { last.mine = mine; last.trim = null }
       if (last.trim !== state && e.trim) {
         last.trim = state; e.trim.dataset.state = state
-        e.trimText.textContent = state === 'irons' ? 'Too close to the wind: steer away' : state === 'luff' ? 'Flapping: sheet in' : state === 'stall' ? 'Over-sheeted: ease' : 'Sails drawing'
+        e.trimText.textContent = state === 'irons' ? 'Too close to the wind: steer away' : state === 'luff' ? (last.mine ? 'Flapping: sheet in' : 'Flapping: steer off the wind') : state === 'stall' ? (last.mine ? 'Over-sheeted: ease' : 'The crew are easing') : 'Sails drawing'
       }
       if (e.lever && !lever.current) e.lever.value = sa.lever
       // depth: shows under 6 m, red under 3 m, and the beep quickens as the bottom comes up
@@ -353,6 +389,7 @@ export default function Hud({ game, ui, actions }) {
   const q = s.quest
   const race = s.race
   const panel = s.panel
+  const held = (k) => !!s.ctl?.keys.includes(k) // LEVELS (levels fork): is this control in the player's hands at this level
   const TABS = [{ id: 'passages', label: 'Passages' }, { id: 'chart', label: 'Chart' }, { id: 'log', label: 'Logbook' }, { id: 'settings', label: 'Settings' }]
   const flags = Object.entries(sv.items).filter(([k, n]) => n > 0 && isFlag(k)).map(([k]) => k)
   const bottles = Object.entries(sv.items).filter(([k, n]) => n > 0 && /bottle/i.test(k)).length
@@ -361,18 +398,23 @@ export default function Hud({ game, ui, actions }) {
   const pre = race?.state === 'pre'
   return (
     <>
+      {panel !== 'passages' && <Slot name="title"><SheetTitle quest={q ? game.QUESTS.find((k) => k.id === q.id) : null} n={q ? game.QUESTS.findIndex((k) => k.id === q.id) + 1 : 0} of={game.QUESTS.length} next={s.next} /></Slot>}
+      <Slot name="goal">
       {q && !s.reward && (
         <Goal key={q.id} title={q.goal} checks={s.checks} done={s.met} hold={3600} doneText="Passage made.">
           {race && !pre && <div className="game-race"><b>{race.state === 'done' ? 'Finished' : fmtT(race.time)}</b><span className="game-race-pos">{race.position}<small>/{race.of}</small></span><span>mark {Math.min(race.leg + 1, race.total)} of {race.total}</span>{race.best != null && <span>best {fmtT(race.best)}</span>}</div>}
         </Goal>
       )}
       {!q && !s.reward && <div className="w3d-hint w3d-at-tc game-free"><span className="w3d-hint-dot" aria-hidden="true" />{s.next ? `Free sailing. Next: ${s.next.title}. Sail to its beacon, or just explore.` : 'Free sailing. The menu has passages for you.'}</div>}
+      </Slot>
       {pre && <div className="game-count" role="timer"><small>Start in</small><b key={race.clock}>{race.clock}</b><span>Be near the line, not over it</span></div>}
 
+      <Slot name="tools">
       <div className="game-top">
-        <button type="button" className="game-menu-btn" onClick={() => actions.panel('passages')} aria-label="Menu: passages, chart, logbook, settings"><span aria-hidden="true">☰</span><kbd>P</kbd></button>
+        <button type="button" className="game-menu-btn" onClick={() => actions.panel('passages')} aria-label="Menu: passages, chart, logbook, settings"><span aria-hidden="true">☰</span><span className="game-menu-t">Chart &amp; log</span><kbd>P</kbd></button>
         <button type="button" className="game-menu-btn" onClick={actions.full} aria-label="Full screen"><span aria-hidden="true">⛶</span></button>
       </div>
+      </Slot>
 
       <div className="game-rose" aria-hidden="true">
         <svg viewBox="-60 -60 120 120">
@@ -396,6 +438,7 @@ export default function Hud({ game, ui, actions }) {
 
       <div className="game-inst">
         <div className="game-speed"><b ref={r('speed')}>0.0</b><small>kn</small></div>
+        <div className="game-small" title="Knots made good toward the mark (along the wind when nothing is marked)"><span>VMG <b ref={r('vmg')}>0.0</b></span><span className="game-lvl">{s.ctl ? game.LEVELS.find((l) => l.id === s.ctl.level)?.name + ' · ' + game.MODES.find((m) => m.id === s.ctl.mode)?.name : ''}</span></div>
         <div className="game-small">
           <span ref={r('hdg')} />
           <span ref={r('heelBox')} className="game-heel"><svg viewBox="-12 -12 24 16" width="22" height="15" aria-hidden="true"><path d="M-11 3 H11" stroke="currentColor" strokeWidth="1" opacity=".5" /><g ref={r('heelg')} className="game-heel-g"><path d="M0 2 V-11 M-5 2 H5 L3 4 H-3 Z" stroke="currentColor" strokeWidth="1.6" fill="currentColor" strokeLinejoin="round" /></g></svg><span ref={r('heel')} /></span>
@@ -412,8 +455,8 @@ export default function Hud({ game, ui, actions }) {
       <div ref={r('ptr')} className="game-ptr" hidden><span ref={r('ptrArrow')} className="game-ptr-arrow" aria-hidden="true">➤</span><span ref={r('ptrText')} /></div>
 
       <Helm at="bl" value={arrow} />
-      <label className="game-lever">
-        <span className="w3d-lbl">Sheet</span>
+      <label className="game-lever" hidden={!held('mainsheet')} style={held('mainsheet') ? undefined : { display: 'none' }}>
+        <span className="w3d-lbl">Main</span>
         <span className="game-lever-end">in</span>
         <input ref={r('lever')} type="range" min="0" max="1" step="0.01" defaultValue="0.6" orient="vertical" aria-label="Sheet: up is in, down is eased"
           onPointerDown={() => { lever.current = true }} onPointerUp={() => { lever.current = false }} onPointerCancel={() => { lever.current = false }}
@@ -422,25 +465,34 @@ export default function Hud({ game, ui, actions }) {
       </label>
       {touch && (
         <div className="game-btns">
-          <button type="button" className="game-round" onClick={actions.reef} aria-label="Reef in or shake out">Reef</button>
+          {held('reef') && <button type="button" className="game-round" onClick={actions.reef} aria-label="Reef in or shake out">Reef</button>}
+          {held('heave') && <button type="button" className="game-round" onClick={actions.heave} aria-label="Heave to, or sail on">Heave</button>}
+          {held('jib') && ['jibP', 'jibS'].map((k) => <button key={k} type="button" className="game-round" aria-label={(k === 'jibP' ? 'Port' : 'Starboard') + ' jib sheet: hold'} onPointerDown={() => { game.input[k] = true }} onPointerUp={() => { game.input[k] = false }} onPointerLeave={() => { game.input[k] = false }} onPointerCancel={() => { game.input[k] = false }}>{k === 'jibP' ? 'Jib P' : 'Jib S'}</button>)}
+          {held('kite') && <button type="button" className="game-round" onClick={actions.kite} aria-label="Spinnaker: hoist or drop">Kite</button>}
           <button type="button" className="game-round" aria-label="Luff up and slow down: hold" onPointerDown={() => { game.input.brake = true }} onPointerUp={() => { game.input.brake = false }} onPointerLeave={() => { game.input.brake = false }} onPointerCancel={() => { game.input.brake = false }}>Luff</button>
           <button type="button" className="game-round" onClick={actions.cam} aria-label="Change the view">View</button>
         </div>
       )}
 
       {/* first run: three ghost hints, each gone the moment it has been done, and never back */}
-      {!panel && !s.reward && !(hints.steer && hints.sheet && hints.look) && (
+      {/* LEVELS (levels fork): the keys you hold just now, for a while after they change; and the handover */}
+      {!panel && !s.reward && !touch && (keysOn || s.handover) && <KeysNow ctl={s.ctl} lit={s.handover?.lit} />}
+      {!panel && !s.reward && s.handover && (
+        <div className="game-handover" role="status"><span className="lbl">Handed to you · {s.handover.name}</span><b>{s.handover.text}</b>
+          <span>{s.handover.lit.map((k) => <span key={k} className="game-keynow lit">{touch ? null : KEYHINT[k][1].map((c) => <kbd key={c}>{c}</kbd>)} {KEYHINT[k][0]}</span>)} · use it once</span></div>
+      )}
+      {!panel && !s.reward && !(hints.steer && (hints.sheet || !held('mainsheet')) && hints.look) && (
         <div className="game-hints" aria-hidden="true">
           {!hints.steer && <div className="game-hintcap steer">{touch ? <><i>◀ ▶</i> drag the wheel to steer</> : <><kbd>A</kbd><kbd>D</kbd> steer</>}</div>}
-          {!hints.sheet && <div className="game-hintcap sheet">{touch ? <>sheet in ▲ ease ▼</> : <><kbd>W</kbd> sheet in <kbd>S</kbd> ease</>}</div>}
+          {!hints.sheet && held('mainsheet') && <div className="game-hintcap sheet">{touch ? <>sheet in ▲ ease ▼</> : <><kbd>W</kbd> sheet in <kbd>S</kbd> ease</>}</div>}
           {!hints.look && <div className="game-hintcap look">{touch ? 'drag the sea to look round' : 'drag to look round'}</div>}
         </div>
       )}
       <div className="game-rotate" aria-hidden="true">Turn the phone sideways for a wider sea</div>
 
-      <div className="game-mini" onClick={() => actions.panel('chart')}><Chart game={game} /></div>
+      <Slot name="mini"><div className="game-mini" onClick={() => actions.panel('chart')}><Chart game={game} /><span className="lbl">Plan of the archipelago</span></div></Slot>
 
-      {call && <div key={call.id} className="game-call" role="status"><b>{call.who}</b>{call.text}</div>}
+      <Slot name="call">{call && <div key={call.id} className="game-call" role="status"><b>{call.who}</b>{call.text}</div>}</Slot>
       <div className="game-toasts" role="status">{s.toasts.map((t) => <div key={t.id} className="game-toast">{t.text}</div>)}</div>
 
       {s.reward && (
@@ -464,9 +516,9 @@ export default function Hud({ game, ui, actions }) {
         </div>
       )}
 
-      {panel && (
+      {panel === 'passages' && <Overview game={game} s={s} look={look} current={q?.id} tabs={TABS} onTab={(t) => ui.set({ panel: t })} onClose={() => actions.panel(null)} extra={(id) => <Ladder game={game} ctl={s.ctl} asks={game.QUESTS.find((k) => k.id === id)?.level || null} />} />}
+      {panel && panel !== 'passages' && (
         <Panel title="Menu" onClose={() => actions.panel(null)} wide tabs={TABS} tab={panel} onTab={(t) => ui.set({ panel: t })}>
-          {panel === 'passages' && <Passages game={game} s={s} current={q?.id} />}
           {panel === 'chart' && <><Chart game={game} big /><p className="game-note">Dotted orange: your track. Yellow ring: where you are bound. Fine blue lines from an upwind mark: the laylines, the two courses that just fetch it. Pale water is shallow.</p></>}
           {panel === 'log' && (
             <div className="game-logpage">
@@ -483,18 +535,16 @@ export default function Hud({ game, ui, actions }) {
           )}
           {panel === 'settings' && (
             <div className="game-settings">
-              <button type="button" className={cx('w3d-btn', s.assist && 'on')} aria-pressed={!!s.assist} onClick={actions.assist}>Crew trim: {s.assist ? 'on' : 'off'}</button>
-              <p className="game-note">On: the crew match the sails to the wind and your lever is simply power. Off: the lever is the mainsheet and the trim is yours.</p>
+              <Ladder game={game} ctl={s.ctl} asks={s.ctl?.questLevel} />
+              <button type="button" className={cx('w3d-btn', sv.avoid !== false && 'on')} aria-pressed={sv.avoid !== false} onClick={() => { store.save({ avoid: sv.avoid === false }); game.setMode(game.mode) }}>Cruise: steer off shoals for me: {sv.avoid !== false ? 'on' : 'off'}</button>
               <button type="button" className={cx('w3d-btn', !muted && 'on')} aria-pressed={!muted} onClick={flipSound}>Sound: {muted ? 'off' : 'on'}</button>
               <button type="button" className={cx('w3d-btn', s.deck && 'on')} onClick={actions.cam}>View: {s.deck ? 'from the helm' : 'chase'}</button>
               <button type="button" className="w3d-btn" onClick={actions.full}>Full screen</button>
               <QualityButton />
               <button type="button" className="w3d-btn" onClick={() => { const n = { steer: false, sheet: false, look: false }; setHints(n); store.save({ hints: n }); actions.panel(null) }}>Show the first hints again</button>
               <table className="game-keys"><tbody>
-                <tr><th>Steer</th><td><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd>, the wheel, or a gamepad stick</td></tr>
-                <tr><th>Sheet</th><td><kbd>W</kbd> in, <kbd>S</kbd> ease, or the lever</td></tr>
-                <tr><th>Reef</th><td><kbd>R</kbd></td></tr>
-                <tr><th>Luff and slow</th><td>hold <kbd>Space</kbd></td></tr>
+                {(s.ctl?.keys || []).map((k) => <tr key={k}><th>{KEYHINT[k][0]}</th><td>{KEYHINT[k][1].map((c) => <kbd key={c}>{c}</kbd>)}{k === 'helm' ? <> or <kbd>←</kbd> <kbd>→</kbd>, the wheel, or a gamepad stick</> : k === 'mainsheet' ? ', or the lever' : null}</td></tr>)}
+                <tr><th>Next level</th><td><kbd>T</kbd></td></tr>
                 <tr><th>View</th><td><kbd>C</kbd>, drag to look round, wheel or pinch to zoom</td></tr>
                 <tr><th>Chart, log, menu</th><td><kbd>M</kbd> <kbd>L</kbd> <kbd>P</kbd>, <kbd>Esc</kbd> to close</td></tr>
               </tbody></table>
