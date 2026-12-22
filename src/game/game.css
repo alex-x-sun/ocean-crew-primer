@@ -1,0 +1,196 @@
+/* Go sailing: the picture takes the page, the HUD lies over it in the book's ink-and-paper style. */
+html.game-on, html.game-on body { overflow: hidden; height: 100%; }
+.game-root { position: fixed; inset: 0; background: #dfeaf0; color: #14213D; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.game-root .w3d { height: 100%; min-height: 0; }
+.game-root .w3d-view { inset: 0; }
+.game-root .w3d-ui { inset: 0; }
+.game-root kbd { font: 600 .62rem "IBM Plex Mono", ui-monospace, monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 .28em; margin-left: .35em; opacity: .55; }
+.game-top { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; z-index: 3; }
+.game-menu-btn { display: inline-flex; align-items: center; gap: .1rem; height: 36px; min-width: 36px; padding: 0 .5rem; justify-content: center; font: 700 1rem/1 "IBM Plex Mono", ui-monospace, monospace; color: #14213D; background: rgba(251,248,240,.92); border: 1.5px solid #14213D; box-shadow: 2px 2px 0 rgba(20,33,61,.2); cursor: pointer; }
+.game-menu-btn:hover { background: #F2C230; }
+.game-root .w3d-btn { text-decoration: none; }
+
+.game-rose { position: absolute; right: 14px; top: 176px; width: 150px; text-align: center; pointer-events: none; }
+.game-rose svg { width: 132px; height: 132px; background: rgba(251,248,240,.9); border: 1.5px solid #14213D; border-radius: 50%; box-shadow: 3px 3px 0 rgba(20,33,61,.18); }
+.game-rose-ring, .game-rose-wind, .game-rose-obj { transform-origin: 0 0; transform-box: view-box; }
+.game-rose-text em { font-style: normal; background: #14213D; color: #fbf8f0; text-shadow: none; padding: .15rem .35rem; margin-top: 3px; border-radius: 2px; font-size: .58rem; line-height: 1.25; }
+.game-rose-text { margin-top: 4px; display: flex; flex-direction: column; font: 600 .68rem "IBM Plex Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 0 6px #fbf8f0, 0 0 3px #fbf8f0; }
+.game-rose-text b { font-size: .8rem; color: #2f6f8f; }
+
+.game-inst { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 14px; pointer-events: none; text-shadow: 0 0 8px rgba(251,248,240,.95), 0 0 3px #fbf8f0; }
+.game-speed b { font: 800 3rem/1 "Source Serif 4", Georgia, serif; font-variant-numeric: tabular-nums; }
+.game-speed small { font: 600 .8rem "IBM Plex Mono", monospace; margin-left: .25em; }
+.game-small { display: flex; flex-direction: column; font: 600 .66rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .05em; padding-bottom: .4rem; }
+.game-depth[data-zone="amber"] { background: #F2C230; color: #14213D; animation: none; }
+.game-heel { display: inline-flex; align-items: center; gap: .3em; } .game-heel-g { transform-origin: 0 3px; transform-box: view-box; transition: transform .2s linear; } .game-heel[data-hot="1"] { color: #c8102e; }
+.game-depth { font: 700 .8rem "IBM Plex Mono", monospace; background: #c8102e; color: #fff; padding: .25rem .5rem; border-radius: 3px; text-shadow: none; margin-bottom: .4rem; animation: game-pulse .7s ease-in-out infinite alternate; }
+@keyframes game-pulse { to { opacity: .6; } }
+
+.game-trim { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(340px, 44vw); pointer-events: none; }
+.game-trim-bar { position: relative; height: 12px; display: flex; border: 1.5px solid #14213D; border-radius: 7px; overflow: visible; background: #fbf8f0; box-shadow: 2px 2px 0 rgba(20,33,61,.18); }
+.game-trim-bar i { display: block; height: 100%; }
+.game-trim-bar .l { width: 36%; background: repeating-linear-gradient(90deg, #cfdfe6 0 5px, #fbf8f0 5px 9px); border-radius: 6px 0 0 6px; }
+.game-trim-bar .g { width: 30%; background: #b2d491; }
+.game-trim-bar .s { width: 34%; background: #e8b9a0; border-radius: 0 6px 6px 0; }
+.game-trim-needle { position: absolute; top: -5px; width: 6px; height: 20px; margin-left: -3px; background: #14213D; border: 1.5px solid #fbf8f0; border-radius: 3px; transition: left .12s linear; }
+.game-trim-ends { display: flex; justify-content: space-between; font: 600 .6rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; text-shadow: 0 0 6px #fbf8f0, 0 0 3px #fbf8f0; }
+.game-trim-ends span:nth-child(2) { font-size: .68rem; font-weight: 700; }
+.game-trim[data-state="luff"] .game-trim-ends span:nth-child(2), .game-trim[data-state="irons"] .game-trim-ends span:nth-child(2) { color: #1f5f80; }
+.game-trim[data-state="stall"] .game-trim-ends span:nth-child(2) { color: #a8431c; }
+
+.game-ptr { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: .35rem; font: 700 .66rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; background: #F2C230; border: 1.5px solid #14213D; border-radius: 3px; padding: .18rem .45rem; white-space: nowrap; pointer-events: none; box-shadow: 2px 2px 0 rgba(20,33,61,.25); }
+.game-ptr-arrow { display: none; font-size: .8rem; }
+.game-ptr[data-off="1"] .game-ptr-arrow { display: inline-block; }
+.game-ptr[data-off="1"] { transform: translate(-50%, -50%); }
+
+.game-lever { position: absolute; right: 16px; bottom: 16px; width: 64px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(251,248,240,.92); border: 1.5px solid #14213D; padding: .4rem .4rem; box-shadow: 3px 3px 0 rgba(20,33,61,.18); z-index: 2; }
+.game-lever input { writing-mode: vertical-lr; direction: rtl; -webkit-appearance: slider-vertical; appearance: slider-vertical; width: 34px; height: 120px; accent-color: #14213D; touch-action: none; }
+.game-lever-end { font: 600 .56rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+.game-btns { position: absolute; right: 92px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.game-round { width: 52px; height: 52px; border-radius: 50%; font: 700 .6rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; color: #14213D; background: rgba(251,248,240,.92); border: 1.5px solid #14213D; box-shadow: 2px 2px 0 rgba(20,33,61,.2); touch-action: none; -webkit-user-select: none; user-select: none; }
+.game-round:active { background: #F2C230; }
+.game-mini { position: absolute; right: 14px; top: 10px; width: 150px; height: 150px; border: 1.5px solid #14213D; background: #fbf8f0; box-shadow: 3px 3px 0 rgba(20,33,61,.18); cursor: pointer; }
+.game-chart-mini { width: 100%; height: 100%; display: block; }
+.game-chart-big { width: min(74vh, 100%); aspect-ratio: 1; display: block; margin: 0 auto; border: 1.5px solid #14213D; }
+
+.game-call { position: absolute; left: 50%; top: 118px; transform: translateX(-50%); max-width: min(420px, 86vw); display: inline-flex; gap: .5em; align-items: baseline; font: 600 .86rem/1.25 "Source Serif 4", Georgia, serif; background: #14213D; color: #fbf8f0; padding: .32rem .7rem .36rem; border-radius: 3px 3px 3px 0; box-shadow: 2px 2px 0 rgba(20,33,61,.25); pointer-events: none; animation: game-in .2s ease-out; z-index: 2; }
+.game-call b { font: 700 .56rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .08em; color: #F2C230; }
+.game-free { opacity: .9; }
+.game-count { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; text-shadow: 0 0 14px #fbf8f0, 0 0 4px #fbf8f0; color: #14213D; }
+.game-count small, .game-count span { font: 700 .7rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .1em; }
+.game-count b { font: 800 6rem/1 "Source Serif 4", Georgia, serif; font-variant-numeric: tabular-nums; animation: game-tick .9s ease-out; }
+@keyframes game-tick { from { transform: scale(1.35); opacity: .4; } }
+.game-race-pos { font-size: 1rem; font-weight: 800; } .game-race-pos small { font-size: .62rem; opacity: .7; }
+.game-hints { position: absolute; inset: 0; pointer-events: none; }
+.game-hintcap { position: absolute; display: inline-flex; align-items: center; gap: .35em; font: 600 .74rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .05em; color: #14213D; background: rgba(251,248,240,.82); border: 1.5px dashed #14213D; padding: .35rem .6rem; border-radius: 4px; animation: game-bob 1.6s ease-in-out infinite alternate; }
+.game-hintcap kbd { opacity: 1 !important; background: #fff; font-size: .78rem !important; padding: .1em .45em !important; margin: 0 !important; box-shadow: 0 2px 0 #14213D; }
+.game-hintcap i { font-style: normal; }
+.game-hintcap.steer { left: 190px; bottom: 70px; } .game-hintcap.sheet { right: 96px; bottom: 70px; } .game-hintcap.look { left: 50%; top: 46%; transform: translateX(-50%); border-style: dotted; opacity: .85; }
+@keyframes game-bob { to { margin-bottom: 6px; } }
+.game-rotate { display: none; }
+.game-lost { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fbf8f0; border: 1.5px solid #14213D; padding: 1rem 1.2rem; box-shadow: 6px 6px 0 rgba(20,33,61,.25); z-index: 9; display: flex; gap: .7rem; align-items: center; }
+.game-toasts { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.game-toast { font: 600 .74rem "IBM Plex Sans", sans-serif; background: rgba(20,33,61,.9); color: #fbf8f0; padding: .35rem .7rem; border-radius: 3px; animation: game-in .25s ease-out; }
+@keyframes game-in { from { opacity: 0; transform: translateY(6px); } }
+.game-race { display: flex; gap: .8rem; align-items: baseline; font: 600 .68rem "IBM Plex Mono", monospace; text-transform: uppercase; margin-top: .3rem; }
+.game-race b { font-size: 1rem; }
+
+.game-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 88vh; display: flex; flex-direction: column; background: #fbf8f0; border: 1.5px solid #14213D; box-shadow: 6px 6px 0 rgba(20,33,61,.25); z-index: 5; }
+.game-panel.wide { width: min(860px, 96vw); }
+.game-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.game-tabs button { font: 700 .72rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; padding: .45rem .7rem; background: none; border: 1.5px solid transparent; color: inherit; cursor: pointer; }
+.game-tabs button.on { background: #14213D; color: #fbf8f0; }
+.game-pass { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.game-pass-chart { position: relative; aspect-ratio: 1; border: 1.5px solid #14213D; background: #cfe2ea; }
+.game-pass-chart canvas { width: 100%; height: 100%; display: block; }
+.game-pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #14213D; background: #F2C230; color: #14213D; font: 800 .8rem "IBM Plex Mono", monospace; cursor: pointer; box-shadow: 2px 2px 0 rgba(20,33,61,.3); padding: 0; }
+.game-pin.done { background: #b2d491; } .game-pin.locked { background: #e9e3d3; border-style: dashed; opacity: .75; box-shadow: none; }
+.game-pin.on { outline: 3px solid #14213D; outline-offset: 2px; z-index: 1; }
+.game-pass-card h3 { font: 800 1.45rem "Source Serif 4", Georgia, serif; margin: .1rem 0 .35rem; }
+.game-pass-card p { margin: 0 0 .6rem; font-size: .9rem; line-height: 1.4; }
+.game-pass-card .lbl { font: 700 .62rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .1em; color: #a8431c; }
+.game-pass-reward { display: flex; align-items: center; gap: .6rem; } .game-pass-reward .game-stamp { width: 56px; } .game-pass-reward .game-stamp svg { width: 44px; height: 44px; } .game-pass-reward .game-stamp b { display: none; }
+.game-pass-q { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1.5px dashed #14213D; border-radius: 50%; font: 800 1rem "Source Serif 4", serif; opacity: .6; }
+.game-pass-list { list-style: none; margin: .9rem 0 0; padding: .6rem 0 0; border-top: 1px solid rgba(20,33,61,.25); display: flex; flex-wrap: wrap; gap: .3rem; }
+.game-pass-list button { font: 600 .66rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; background: #fff; border: 1px solid #14213D; padding: .22rem .45rem; cursor: pointer; color: inherit; }
+.game-pass-list li.on button { background: #14213D; color: #fbf8f0; } .game-pass-list li.locked button { opacity: .45; border-style: dashed; } .game-pass-list li.done button { background: #eef5e6; } .game-pass-list li.on.done button { background: #14213D; }
+.game-logpage { background: repeating-linear-gradient(#fbf8f0 0 27px, rgba(47,111,143,.16) 27px 28px); padding: .2rem .2rem .6rem; }
+.game-flags { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .9rem; } .game-flags .lbl { font: 700 .62rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .08em; width: 100%; }
+.game-flag { display: inline-flex; align-items: center; gap: .4rem; font: 600 .72rem "IBM Plex Sans", sans-serif; background: #fff; border: 1.5px solid #14213D; padding: .25rem .5rem; cursor: pointer; color: inherit; } .game-flag.on { background: #fdf3cf; box-shadow: 2px 2px 0 #F2C230; }
+.game-settings { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; } .game-settings .game-note { margin: 0 0 .3rem; max-width: 46ch; }
+.game-keys { border-collapse: collapse; font-size: .82rem; margin: .5rem 0; } .game-keys th { text-align: left; padding: .2rem 1rem .2rem 0; font: 700 .64rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; } .game-keys kbd { opacity: 1 !important; margin: 0 !important; }
+.game-panel-head { display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; border-bottom: 1.5px solid #14213D; }
+.game-panel-head h2 { font: 800 1.3rem "Source Serif 4", Georgia, serif; margin: 0; }
+.game-panel-body { padding: .9rem 1rem 1rem; overflow: auto; }
+.game-note { font-size: .78rem; opacity: .75; margin: .6rem 0 0; }
+.game-quests { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .5rem; }
+.game-quests button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: .15rem; background: #fff; border: 1.5px solid #14213D; padding: .55rem .7rem; cursor: pointer; font: inherit; color: inherit; }
+.game-quests button:hover:not(:disabled) { background: #fdf3cf; }
+.game-quests b { font: 700 1.05rem "Source Serif 4", Georgia, serif; }
+.game-quests span { font-size: .8rem; }
+.game-quests .lbl { font: 600 .62rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.game-quests li.done button { background: #eef5e6; }
+.game-quests li.on button { box-shadow: 3px 3px 0 #F2C230; }
+.game-quests li.locked button { opacity: .5; cursor: default; border-style: dashed; }
+.game-stamps { display: flex; flex-wrap: wrap; gap: .8rem; }
+.game-stamp { display: inline-flex; flex-direction: column; align-items: center; gap: .2rem; color: #a8431c; transform: rotate(-6deg); width: 84px; }
+.game-stamp:nth-child(even) { transform: rotate(5deg); color: #1f5f80; }
+.game-stamp svg { width: 70px; height: 70px; }
+.game-stamp.thump { animation: game-thump .55s cubic-bezier(.2,1.6,.4,1) .25s both; }
+@keyframes game-thump { 0% { transform: scale(2.6) rotate(-18deg); opacity: 0; } 60% { transform: scale(.92) rotate(-6deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); opacity: .92; } }
+.game-reward-item { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.game-stamp b { font: 700 .6rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+.game-logline { font: 600 .74rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; margin: .9rem 0 0; }
+.game-log { margin: .7rem 0 0; padding-left: 1.2rem; font-size: .82rem; }
+
+.game-reward { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(239,230,210,.45); z-index: 6; animation: game-in .35s ease-out; }
+.game-reward-card { width: min(440px, 92vw); background: #fbf8f0; border: 1.5px solid #14213D; box-shadow: 6px 6px 0 rgba(20,33,61,.25); padding: 1.2rem 1.3rem; text-align: center; }
+.game-reward-card .game-stamp { width: 120px; margin: 0 auto .4rem; } .game-reward-card .game-stamp svg { width: 104px; height: 104px; }
+.game-reward-card .lbl { font: 700 .66rem "IBM Plex Mono", monospace; letter-spacing: .12em; color: #3f7d3a; }
+.game-reward-card h2 { font: 800 1.6rem "Source Serif 4", Georgia, serif; margin: .15rem 0 .4rem; }
+.game-reward-card p { margin: 0 0 .5rem; font-size: .92rem; }
+.game-reward-line { font: 600 .68rem "IBM Plex Mono", monospace !important; text-transform: uppercase; opacity: .7; }
+.game-reward-btns { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
+
+/* the Helm sits bottom left here too */
+.game-root .w3d-helm-dock { left: 16px; bottom: 16px; }
+/* the goal card: top centre, clear of the buttons and the chart */
+.game-root .w3d-goal { max-width: min(520px, 46vw); }
+
+/* phones, upright: the picture is everything; goal on top, thumbs at the bottom corners, the hull left clear */
+@media (max-width: 720px) and (orientation: portrait) {
+  .game-root kbd { display: none; }
+  .game-top { left: 6px; top: auto; bottom: 178px; flex-direction: column; }
+  .game-mini { display: none; }
+  .game-root .w3d-goal { max-width: calc(100vw - 12px); top: 6px; padding: .3rem .5rem .35rem; }
+  .game-root .w3d-goal .w3d-goal-title { font-size: .86rem; } .game-root .w3d-goal-checks { font-size: .56rem; gap: .1rem .6rem; }
+  .game-rose { right: 4px; top: 128px; width: 96px; } .game-rose svg { width: 80px; height: 80px; } .game-rose-text { font-size: .54rem; } .game-rose-text b { font-size: .64rem; }
+  .game-inst { bottom: auto; top: 128px; left: 10px; transform: none; flex-direction: column; align-items: flex-start; gap: 0; } .game-speed b { font-size: 2.3rem; }
+  .game-call { top: 100px; font-size: .78rem; }
+  .game-trim { bottom: 150px; left: 64px; right: 64px; width: auto; transform: none; } .game-trim-ends span:first-child, .game-trim-ends span:last-child { display: none; } .game-trim-ends { justify-content: center; }
+  .game-lever { right: 6px; bottom: 10px; width: 56px; } .game-lever input { height: 104px; }
+  .game-btns { right: 6px; bottom: 178px; flex-direction: column; gap: 6px; } .game-round { width: 46px; height: 46px; font-size: .54rem; }
+  .game-toasts { bottom: 200px; width: 80vw; }
+  .game-root .w3d-helm-dock { left: 6px; bottom: 10px; }
+  .game-hintcap.steer { left: 8px; bottom: 150px; } .game-hintcap.sheet { right: 66px; bottom: 60px; } .game-hintcap.look { top: 40%; } .game-hintcap { font-size: .6rem; }
+  .game-rotate { display: block; position: absolute; left: 50%; bottom: 188px; transform: translateX(-50%); font: 600 .5rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; opacity: .55; white-space: nowrap; pointer-events: none; text-shadow: 0 0 4px #fbf8f0; }
+  .game-pass { grid-template-columns: 1fr; } .game-panel { max-height: 94vh; } .game-count b { font-size: 4.5rem; }
+}
+/* phones on their side: the best way to play. Instruments shrink to the corners */
+@media (max-height: 480px) and (orientation: landscape) {
+  .game-root kbd { display: none; }
+  .game-top { left: 6px; top: 6px; }
+  .game-root .w3d-goal { max-width: 56vw; top: 4px; padding: .25rem .5rem .3rem; } .game-root .w3d-goal .w3d-goal-title { font-size: .82rem; } .game-root .w3d-goal-checks { font-size: .54rem; }
+  .game-mini { width: 84px; height: 84px; right: 6px; top: 6px; }
+  .game-rose { right: 96px; top: 4px; width: 92px; } .game-rose svg { width: 76px; height: 76px; } .game-rose-text { font-size: .52rem; } .game-rose-text b { font-size: .62rem; }
+  .game-inst { bottom: 34px; gap: 8px; } .game-speed b { font-size: 2rem; } .game-trim { bottom: 6px; width: 34vw; } .game-trim-ends span:first-child, .game-trim-ends span:last-child { display: none; } .game-trim-ends { justify-content: center; }
+  .game-call { top: 74px; font-size: .76rem; }
+  .game-lever { right: 6px; bottom: 6px; width: 52px; padding: .25rem; } .game-lever input { height: 96px; } .game-lever .w3d-lbl { display: none; }
+  .game-btns { right: 66px; bottom: 6px; flex-direction: column; gap: 5px; } .game-round { width: 42px; height: 42px; font-size: .5rem; }
+  .game-root .w3d-helm-dock { left: 6px; bottom: 6px; transform: scale(.82); transform-origin: left bottom; }
+  .game-toasts { bottom: 84px; } .game-hintcap { font-size: .58rem; } .game-hintcap.steer { left: 150px; bottom: 30px; } .game-hintcap.sheet { right: 120px; bottom: 30px; } .game-hintcap.look { top: 44%; }
+  .game-panel { max-height: 96vh; width: 96vw; } .game-panel-head { padding: .3rem .6rem; } .game-pass-chart { max-height: 62vh; aspect-ratio: auto; height: 62vh; } .game-count b { font-size: 3.6rem; }
+}
+
+/* in the game the picture runs to the edge of the screen: no melting into the paper */
+.game-root .w3d-canvas, .game-root .w3d-night .w3d-canvas, .game-root.w3d-night .w3d-canvas { -webkit-mask-image: none !important; mask-image: none !important; }
+
+/* ---- weight: a check that comes true lands with a thump; the story beat on the reward page */
+@keyframes game-thump { 0% { transform: scale(.4); } 45% { transform: scale(1.55); } 100% { transform: scale(1.12); } }
+.game-root .w3d-goal li.ok i { animation: game-thump .45s cubic-bezier(.2, 1.4, .4, 1); }
+.game-root .w3d-goal li.ok { animation: game-flash .9s ease-out; }
+@keyframes game-flash { 0% { background: rgba(242, 194, 48, .45); } 100% { background: transparent; } }
+.game-reward-story { font-style: italic; opacity: .85; border-left: 2px solid rgba(20, 33, 61, .25); padding-left: .7em; }
+@media (prefers-reduced-motion: reduce) { .game-root .w3d-goal li.ok i, .game-root .w3d-goal li.ok { animation: none; } }
+
+/* touch devices: the page never scrolls, zooms or selects under a thumb, and the controls keep clear of notches and the home bar */
+.game-root { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.game-root input[type="text"], .game-root textarea { -webkit-user-select: text; user-select: text; }
+@supports (padding: max(0px, env(safe-area-inset-left))) {
+  .game-root .w3d-helm-dock { left: max(6px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); }
+  .game-lever { right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+@media (min-width: 721px) and (min-height: 481px) { @supports (padding: max(0px, env(safe-area-inset-left))) {
+  .game-root .w3d-helm-dock { left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
+  .game-lever { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+} }

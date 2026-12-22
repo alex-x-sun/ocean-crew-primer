@@ -1,7 +1,7 @@
 // Sound: a small synthesised set, no audio files. Quiet by design (this is a book, not an arcade).
 //
 //   install(world) → world.audio
-//   audio.play(name, { gain = 1, rate = 1 })   one shot: ratchet (one pawl click), click, thunk, whoosh, splash, flog, creak, bell, chime, horn, pop
+//   audio.play(name, { gain = 1, rate = 1 })   one shot: ratchet (one pawl click), click, thunk, whoosh, splash, flog, creak, bell, chime, horn, pop, crack
 //   audio.ratchet(rateHz)                      a winch's pawl clicks as a train, while grinding; ratchet(0) stops (it also stops by itself after 0.25 s without a call)
 //   audio.loop('flog', level 0..1)             a sail shaking; loop('flog', 0) stops
 //   audio.horn('short' | 'long')               one blast (about 1 s / 5 s)
@@ -134,6 +134,11 @@ class Audio {
         this._tone(t + 0.11, 0.8, { f0: 990 * rate, gain: 0.06 * G, attack: 0.01 })
         break
       case 'horn': this.horn('short', G); break
+      case 'crack': // a sail snapping full on the new tack
+        this._noise(t, 0.05, { type: 'highpass', f0: 1800 * rate, gain: 0.38 * G, attack: 0.001 })
+        this._noise(t + 0.012, 0.16, { type: 'bandpass', f0: 700 * rate, f1: 260, q: 0.8, gain: 0.3 * G, attack: 0.002 })
+        this._tone(t, 0.1, { f0: 170 * rate, f1: 80, gain: 0.2 * G, attack: 0.002 })
+        break
       case 'pop': // a lifejacket firing
         this._noise(t, 0.05, { type: 'highpass', f0: 1500, gain: 0.45 * G, attack: 0.001 })
         this._noise(t + 0.03, 0.6, { type: 'bandpass', f0: 3500, f1: 900, q: 0.7, gain: 0.2 * G, attack: 0.02 }) // gas rushing in

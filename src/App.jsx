@@ -10,6 +10,7 @@ import { BoatSwitch } from './components/BoatPicker.jsx'
 import { BOATS, BOAT_IDS, DEFAULT_BOAT, boatChosen, setBoat } from './boats.js'
 // The 3D bench (#/lab) is a development tool: it is not in the production bundle.
 const Lab = import.meta.env.DEV ? lazy(() => import('./world/lab/index.jsx')) : null
+const Game = lazy(() => import('./game/Game.jsx')) // "Go sailing": the open-water game, its own chunk
 import Stage3D from './world/Stage3D.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
 
@@ -156,6 +157,7 @@ function Outline({ current, onPick, onClose }) {
         })}
       </div>
       <div className="p-3 space-y-2">
+        <a href="#/sail" className="game-card" onClick={() => onClose?.()}><span className="lbl">THE OPEN WATER</span><b>Go sailing →</b><span>Passages to make, marks to round, things to fetch and to dodge.</span></a>
         <div className="sm:hidden flex items-center justify-between gap-2 px-1 text-[0.75rem] font-bold"><span>Your boat</span><BoatSwitch /></div>
         <div className="card px-3 py-2.5">
           <div className="lbl flex items-center text-[0.7188rem] font-extrabold tracking-wider">PROGRESS<span className="ml-auto font-bold">{done} / {core.length}</span></div>
@@ -351,6 +353,7 @@ function Screen({ lessonId, step }) {
           </a>
           <div className="ml-auto flex items-center gap-2">
             <BoatSwitch home />
+            <a href="#/sail" className="game-go" title="The open-water game">Go sailing</a>
             <GitHubLink />
             <SoundToggle />
             <FontSize />
@@ -500,6 +503,7 @@ export default function App() {
   const p = useProgress()
   const [a, b, c] = r.split('/')
   if (a === 'lab' && Lab) return <Suspense fallback={null}><Lab file={b} name={c} /></Suspense>
+  if (a === 'sail') return <Suspense fallback={null}><Game key={boat} /></Suspense>
   // No home page: an empty route (or an old #/home, #/print link) opens the next unfinished lesson.
   let id = a === 'l' && b ? decodeURIComponent(b) : null
   if (!id || !findLesson(id)) id = (coreLessons().find((l) => !isDone(p, l)) || allLessons()[0]).id

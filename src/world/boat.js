@@ -169,6 +169,39 @@ function vertexAlphaStrip(n) { // a ribbon of n cross-sections, 3 vertices each 
   return { mesh: m, put, done }
 }
 
+/** the wake: a wide ribbon lying on the waves (5 points across), drawn as dissolving foam with the two arms of the V */
+function wakeStrip(n) {
+  const M = 5, pos = new Float32Array(n * M * 3), dat = new Float32Array(n * M * 3), idx = []
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; idx.push(a, b, a + 1, a + 1, b, b + 1) }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('dat', new THREE.BufferAttribute(dat, 3)); g.setIndex(idx)
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    uniforms: { uCol: { value: new THREE.Color(0xffffff) }, uTime: { value: 0 } },
+    vertexShader: `attribute vec3 dat; varying vec3 vDat; varying vec2 vW;
+      void main(){ vDat = dat; vW = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec3 vDat; varying vec2 vW;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main(){
+        float u = abs(vDat.x), age = vDat.y;                       // 0 on the track .. 1 at the edge; 0 new .. 1 gone
+        float f = n(vW * 1.7 + uTime * 0.05) * 0.55 + n(vW * 4.6 - uTime * 0.11) * 0.3 + n(vW * 11.0) * 0.15;
+        float coreW = mix(0.6, 0.14, smoothstep(0.0, 0.45, age));   // the churned track is as wide as the hull, then a thin line
+        float core = (1.0 - smoothstep(coreW * 0.35, coreW, u)) * smoothstep(age * 0.7 + 0.14, age * 0.7 + 0.5, f) * (1.0 - age * 0.55);
+        float arm = smoothstep(0.6, 0.82, u) * (1.0 - smoothstep(0.86, 1.0, u)) * smoothstep(0.28, 0.6, f) * (1.0 - age) * smoothstep(0.0, 0.06, age) * 0.55;
+        float sheen = (1.0 - smoothstep(0.2, 0.95, u)) * 0.10 * (1.0 - age);   // water smoothed flat inside the V
+        float al = vDat.z * clamp(core * 0.85 + arm + sheen, 0.0, 1.0);
+        if (al < 0.004) discard;
+        gl_FragColor = vec4(uCol, al); }`,
+  })
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 2
+  /** cross-section i, point j (0..4): position, then across (-1..1), age (0..1), strength */
+  const put = (i, j, x, y, z, across, age, a) => { const k = (i * M + j) * 3; pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; dat[k] = across; dat[k + 1] = age; dat[k + 2] = a }
+  const done = () => { g.attributes.position.needsUpdate = true; g.attributes.dat.needsUpdate = true }
+  return { mesh: m, put, done, mat, M }
+}
+
 class Line { // one named piece of running rigging, possibly drawn as several ropes
   constructor(group, n, opts) { this.ropes = Array.from({ length: n }, () => new Rope({ maxPoints: 72, radialSegments: 6, ...opts })); this.ropes.forEach((r) => { r.mesh.castShadow = false; group.add(r.mesh) }); this.dim = false } // running rigging is too thin for a shadow to be worth a draw call
   path(i, pts, o) { this.ropes[i].mesh.visible = true; this.ropes[i].setPath(pts, o) }
@@ -193,8 +226,14 @@ export class Boat {
     this._tw = new Map()
     this._side = 1 // which side the sails were last on (+1 = starboard)
     this._float = { y: 0, pitch: 0, roll: 0 }
-    this._wake = vertexAlphaStrip(48); this._wakePts = []; this._wakeT = 0
+    this._wake = wakeStrip(48); this._wakePts = []; this._wakeT = 0
     world.scene.add(this._wake.mesh)
+    { // bow spray: a handful of droplets thrown up when the bow punches into a wave
+      const N = 90, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3).fill(-999), 3))
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.2, sizeAttenuation: true, transparent: true, opacity: 0.75, depthWrite: false }))
+      pts.frustumCulled = false; pts.renderOrder = 3; world.scene.add(pts)
+      this._spray = { pts, g, N, v: new Float32Array(N * 3), life: new Float32Array(N), next: 0, acc: 0 }
+    }
     this._bowWave = vertexAlphaStrip(10); this._bowWave2 = vertexAlphaStrip(10)
     this.group.add(this._bowWave.mesh, this._bowWave2.mesh)
     this.flow = new Airflow(this)
@@ -476,37 +515,78 @@ export class Boat {
     const going = this.moving && Math.abs(st.speed) > 0.3, end = st.speed < 0 ? -0.47 : 0.47 // going astern, the wash comes off the bow end
     this._wakeT += dt
     const h = st.heading * D2R, sx = st.x - Math.sin(h) * L * end, sz = st.z + Math.cos(h) * L * end
-    if (going && this._wakeT > 0.25) {
+    const LIFE = 15
+    if (pts.length && Math.hypot(pts[0].x - sx, pts[0].z - sz) > 30) pts.length = 0 // she was put somewhere else: no streak across the sea
+    if (going && this._wakeT > 0.32) {
       this._wakeT = 0
       pts.unshift({ x: sx, z: sz, t, hx: Math.cos(h), hz: Math.sin(h), s: st.speed })
       if (pts.length > 47) pts.pop()
     }
-    while (pts.length && t - pts[pts.length - 1].t > 14) pts.pop()
-    const n = 48, env = this.world.env
+    while (pts.length && t - pts[pts.length - 1].t > LIFE) pts.pop()
+    const n = 48, env = this.world.env, wt = this.world.time
     w.mesh.visible = pts.length > 1
     if (w.mesh.visible) {
+      const fc = env?._seaU?.uFoamCol?.value
+      if (fc) w.mat.uniforms.uCol.value.copy(fc).multiplyScalar(env.time === 'night' ? 0.5 : env.time === 'dusk' ? 0.9 : 1)
+      w.mat.uniforms.uTime.value = t
       const head = { x: sx, z: sz, t, hx: Math.cos(h), hz: Math.sin(h), s: st.speed }
       for (let i = 0; i < n; i++) {
         const p = i === 0 ? head : pts[Math.min(i - 1, pts.length - 1)], age = t - p.t, dead = i - 1 >= pts.length
-        const half = 0.25 + Math.min(1, age * 1.2) * this.dims.beam * 0.3 + age * 0.4
-        const y = (env?.seaHeight ? env.seaHeight(p.x, p.z, this.world.time) : 0) + 0.035
-        const a = dead ? 0 : clamp(Math.abs(p.s) / 5, p.s < 0 ? 0.3 : 0, 1) * 0.82 * Math.exp(-age * 0.21) * Math.min(1, 0.3 + age * 1.5)
-        w.put(i, p.x - p.hx * half, y, p.z - p.hz * half, p.x + p.hx * half, y, p.z + p.hz * half, a)
+        const half = 0.3 + Math.min(1, age * 1.2) * this.dims.beam * 0.34 + age * (0.22 + 0.075 * Math.abs(p.s)) // the V opens with speed
+        const a = dead ? 0 : clamp(Math.abs(p.s) / 5, p.s < 0 ? 0.3 : 0, 1) * Math.min(1, 0.3 + age * 1.5)
+        for (let j = 0; j < w.M; j++) {
+          const ac = j / (w.M - 1) * 2 - 1, x = p.x + p.hx * half * ac, z = p.z + p.hz * half * ac
+          w.put(i, j, x, (env?.seaHeight ? env.seaHeight(x, z, wt) : 0) + 0.05, z, ac, Math.min(1, age / LIFE), a)
+        }
       }
       w.done()
     }
+    this._sprayUpdate(dt, t, going, h)
     // bow wave: two foam strips peeling off the stem and running aft along the waterline
     const sp = clamp((this.moving ? st.speed : 0) / 7, 0, 1), B = this.dims.beam
     for (const [strip, s] of [[this._bowWave, -1], [this._bowWave2, 1]]) {
       strip.mesh.visible = sp > 0.03
       if (!strip.mesh.visible) continue
+      // the rail foam: the strip on the low (leeward) side grows as she heels
+      const lee = clamp(-strip.mesh.matrixWorld.elements[1] * s * 2.4, 0, 1) * sp
       for (let i = 0; i < 10; i++) {
-        const u = i / 9, z = -L * 0.475 + u * L * 0.5, x = s * (0.04 + B * 0.5 * Math.pow(u, 0.62) * 0.9), wd = 0.14 + u * 1.25 * (0.5 + 0.5 * sp)
+        const u = i / 9, z = -L * 0.475 + u * L * (0.5 + 0.18 * lee), x = s * (0.04 + B * 0.5 * Math.pow(u, 0.62) * 0.9), wd = (0.14 + u * 1.25 * (0.5 + 0.5 * sp)) * (1 + 0.45 * lee)
         const fl = 0.8 + 0.2 * Math.sin(t * 9 + i * 1.7 + s)
-        strip.put(i, x - s * 0.05, 0.05, z, x + s * wd, 0.03, z + wd * 0.6, sp * 0.9 * (1 - u) ** 0.7 * fl, 0.3)
+        strip.put(i, x - s * 0.05, 0.05, z, x + s * wd, 0.03, z + wd * 0.6, Math.min(1, sp * 0.9 * (1 - u) ** (0.7 - 0.35 * lee) * fl * (1 + 0.5 * lee)), 0.3)
       }
       strip.done()
     }
+  }
+
+  _sprayUpdate(dt, t, going, h) {
+    const S = this._spray, st = this.state, env = this.world.env, L = this.dims.loa, pos = S.g.attributes.position.array
+    const fx = Math.sin(h), fz = -Math.cos(h), bx = st.x + fx * L * 0.46, bz = st.z + fz * L * 0.46
+    let rate = 0
+    if (going && st.speed > 3 && env?.seaHeight && !this.world.reducedMotion) {
+      const wt = this.world.time
+      const rise = env.seaHeight(bx + fx * 1.5, bz + fz * 1.5, wt) - env.seaHeight(st.x, st.z, wt)   // a wave face standing in front of the bow
+      rate = clamp(st.speed / 7, 0, 1) * clamp((rise - 0.1) / 0.45, 0, 1) * 110
+    }
+    S.acc = Math.min(S.acc + rate * dt, 12)
+    const y0 = env?.seaHeight ? env.seaHeight(bx, bz, this.world.time) : 0
+    while (S.acc >= 1) {
+      S.acc -= 1
+      const i = S.next; S.next = (S.next + 1) % S.N
+      const side = Math.random() < 0.5 ? -1 : 1, out = 1 + Math.random() * 2.6, up = 1.6 + Math.random() * 3.2, fw = Math.random() * 1.6
+      pos[i * 3] = bx + (Math.random() - 0.5) * 0.5; pos[i * 3 + 1] = y0 + 0.15; pos[i * 3 + 2] = bz + (Math.random() - 0.5) * 0.5
+      S.v[i * 3] = fx * fw + Math.cos(h) * side * out; S.v[i * 3 + 1] = up; S.v[i * 3 + 2] = fz * fw + Math.sin(h) * side * out
+      S.life[i] = 0.7 + Math.random() * 0.5
+    }
+    let any = false
+    for (let i = 0; i < S.N; i++) {
+      if (S.life[i] <= 0) continue
+      S.life[i] -= dt; any = true
+      if (S.life[i] <= 0) { pos[i * 3 + 1] = -999; continue }
+      S.v[i * 3 + 1] -= 9.8 * dt
+      pos[i * 3] += S.v[i * 3] * dt; pos[i * 3 + 1] += S.v[i * 3 + 1] * dt; pos[i * 3 + 2] += S.v[i * 3 + 2] * dt
+    }
+    S.pts.visible = any
+    if (any) S.g.attributes.position.needsUpdate = true
   }
 }
 

@@ -137,7 +137,7 @@ export function Helm({ max = 30, tiller: asTiller, label: lbl, onSteer, value, i
     if (!world) return
     const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) && e.target.type !== 'range'
     const down = (e) => { if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === 'a') key.current = -1; if (k === 'd') key.current = 1 }
-    const up = (e) => { const k = e.key.toLowerCase(); if (k === 'a' || k === 'd') key.current = 0 }
+    const up = (e) => { const k = e.key.toLowerCase(); if ((k === 'a' && key.current === -1) || (k === 'd' && key.current === 1)) key.current = 0 } // letting go of A while D is down must not centre the helm
     addEventListener('keydown', down); addEventListener('keyup', up)
     // the wheel (or tiller) on the boat is a grip too
     const grips = []

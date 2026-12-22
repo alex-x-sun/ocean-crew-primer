@@ -43,8 +43,12 @@ export class World {
     this._raf = 0
     this._size = [0, 0]
     this._listeners = new Set()
-    this.pixelRatio = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2)
+    this._dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1
+    this.pixelRatio = Math.min(this._dpr, 2)
+    this.shadowEvery = 1 // draw the shadow map every n-th frame (the game uses 2: half the shadow cost, a lag nobody sees)
     this.still = typeof location !== 'undefined' && /[?&]still\b/.test(location.search) // tests: no draw loop, call renderOnce()
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
+    if (q && (q.has('step') || q.has('fast'))) this._fixed = { dt: Math.min(0.1, Math.max(0.004, (+q.get('step') || 16.667) / 1000)), n: Math.max(1, Math.round(+q.get('fast') || 1)), skip: Math.max(1, Math.round(+q.get('skip') || 1)) }
     this._loop = this._loop.bind(this)
     const rm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
     this.reducedMotion = !!rm?.matches // shorter camera moves, a calmer sea
@@ -55,6 +59,20 @@ export class World {
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.host && !this.still) this.start(); this._emit() })
 
     this.env = new Env(this)
+    try { const q = localStorage.getItem('ocean-crew-primer:quality'); if (q && q !== 'auto') queueMicrotask(() => { this.quality = q }) } catch { /* private mode */ }
+    if (q?.has('fps')) { // ?fps: a small frame meter (frames per second, worst frame, draw calls, triangles, pixel ratio, quality)
+      const el = document.createElement('div'); let n = 0, acc = 0, worst = 0
+      el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99999;font:11px/1.3 ui-monospace,monospace;background:#14213dcc;color:#fff;padding:3px 6px;border-radius:4px;pointer-events:none'
+      document.body.appendChild(el)
+      this._fps = (dt) => {
+        n++; acc += dt; if (dt > worst) worst = dt
+        if (acc < 0.5) return
+        const i = this.renderer.info.render
+        el.textContent = `${Math.round(n / acc)} fps · worst ${Math.round(worst * 1000)} ms · ${i.calls} calls · ${Math.round(i.triangles / 1000)}k tris · px ${this.pixelRatio} · ${this.quality}${this._q && this._q !== 'auto' ? '' : ' (auto)'}`
+        window.__fps = { fps: n / acc, worst, calls: i.calls, tris: i.triangles, px: this.pixelRatio, quality: this.quality }
+        n = 0; acc = 0; worst = 0
+      }
+    }
     this.cam = new Cam(this)
     this.spots = new Spots(this)
     this.fx = new Fx(this)
@@ -145,15 +163,40 @@ export class World {
     const raw = this.clock.getDelta()
     this._quality(raw)
     this.realDt = Math.min(raw, 0.25) // camera moves keep real time on a slow device; the simulation gets the clamped step
+    if (this._fixed) { // tests: ?step=<ms> fixed step, ?fast=<n> steps per frame, ?skip=<k> draw one frame in k
+      const { dt, n, skip } = this._fixed
+      this.realDt = dt
+      for (let i = 0; i < n - 1; i++) { this.time += dt; for (const t of this._ticks.slice()) t.fn(dt, this.time) }
+      this._fi = (this._fi || 0) + 1
+      if (this._fi % skip) { this.time += dt; for (const t of this._ticks.slice()) t.fn(dt, this.time) } else this.step(dt)
+      return
+    }
     this.step(Math.min(raw, 0.05))
+  }
+  /** Picture quality: 'high' | 'mid' | 'low', or 'auto' (the default: start high and step down if frames run slow).
+   *  A level the person chose is kept (and remembered); only 'auto' adapts. Reading gives the level in force now. */
+  get quality() { return this._q && this._q !== 'auto' ? this._q : this.lowShadows ? 'low' : this.pixelRatio < Math.min(this._dpr, 2) ? 'mid' : 'high' }
+  get qualityChoice() { return this._q || 'auto' }
+  set quality(q) {
+    if (!['high', 'mid', 'low', 'auto'].includes(q)) return
+    this._q = q
+    try { localStorage.setItem('ocean-crew-primer:quality', q) } catch { /* private mode */ }
+    const eff = q === 'auto' ? 'high' : q
+    this.pixelRatio = eff === 'high' ? Math.min(this._dpr, 2) : eff === 'mid' ? Math.min(this._dpr, 1.5) : 1
+    const low = eff === 'low'
+    if (low !== !!this.lowShadows) { this.lowShadows = low; this.env?.setShadowSize(low ? 1024 : 2048) }
+    this._qn = 0; this._ft = 1 / 60
+    this.resize(); this._emit?.()
   }
   // A slow device draws fewer pixels first (2 → 1.5 → 1), then a smaller shadow map. It never steps back up in a session.
   _quality(dt) {
-    if (dt > 0.25) return // a hitch (tab switch, model parse), not a trend
+    this._fps?.(dt)
+    if (this._q && this._q !== 'auto') return // the person chose: leave it alone
+    if (dt > 0.25) { this._hitch = (this._hitch || 0) + 1; if (this._hitch < 4) return } else this._hitch = 0 // one long frame is a hitch (tab switch, model parse); four in a row is a slow machine
     this._ft = this._ft == null ? dt : this._ft * 0.95 + dt * 0.05
-    this._qn = (this._qn || 0) + 1
-    if (this._qn < 90 || this._ft < 1 / 42) return
-    this._qn = 0; this._ft = 1 / 60
+    this._qn = (this._qn || 0) + 1; this._qt = (this._qt || 0) + dt
+    if ((this._qn < 90 && this._qt < 4) || this._ft < 1 / 42) return
+    this._qn = 0; this._qt = 0; this._ft = 1 / 60
     if (this.pixelRatio > 1) { this.pixelRatio = this.pixelRatio > 1.5 ? 1.5 : 1; this.resize() }
     else if (!this.lowShadows) { this.lowShadows = true; this.env.setShadowSize(1024) }
   }
@@ -162,6 +205,8 @@ export class World {
     if (!this.ok || this.lost) return
     this.time += dt
     for (const t of this._ticks.slice()) t.fn(dt, this.time)
+    const sm = this.renderer.shadowMap
+    if (this.shadowEvery > 1) { this._sf = ((this._sf || 0) + 1) % this.shadowEvery; sm.autoUpdate = false; if (!this._sf) sm.needsUpdate = true } else if (!sm.autoUpdate) sm.autoUpdate = true
     this.renderer.render(this.scene, this.camera)
   }
   /** Tests and screenshots: advance by `seconds` (in 1/30 s steps) and draw. */
