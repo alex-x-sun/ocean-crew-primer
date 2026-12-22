@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { Goal, Helm } from '../world/ui.jsx'
 import { ORDER } from '../world/const.js'
 import * as store from './save.js'
-import { Slot, SheetTitle } from './chart/Sheet.jsx'
+import { Slot, SheetTitle, SheetNotes } from './chart/Sheet.jsx'
 import { Overview } from './chart/Overview.jsx'
 
 const cx = (...a) => a.filter(Boolean).join(' ')
@@ -492,6 +492,7 @@ export default function Hud({ game, ui, actions, look }) {
 
       <Slot name="mini"><div className="game-mini" onClick={() => actions.panel('chart')}><Chart game={game} /><span className="lbl">Plan of the archipelago</span></div></Slot>
 
+      <SheetNotes game={game} s={s} />
       <Slot name="call">{call && <div key={call.id} className="game-call" role="status"><b>{call.who}</b>{call.text}</div>}</Slot>
       <div className="game-toasts" role="status">{s.toasts.map((t) => <div key={t.id} className="game-toast">{t.text}</div>)}</div>
 

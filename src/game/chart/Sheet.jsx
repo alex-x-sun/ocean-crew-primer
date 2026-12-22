@@ -16,7 +16,7 @@ const mq = typeof matchMedia === 'function' ? matchMedia(WIDE) : null
 const subWide = (f) => { mq?.addEventListener('change', f); return () => mq?.removeEventListener('change', f) }
 export const useWide = () => useSyncExternalStore(subWide, () => !!mq?.matches, () => true)
 
-const MARGIN = { title: 1, goal: 1, call: 1, mini: 1 } // places that live in the margin column
+const MARGIN = { title: 1, goal: 1, call: 1, mini: 1, notes: 1 } // places that live in the margin column
 
 export function Slot({ name, children }) {
   const wide = useWide()
@@ -54,6 +54,38 @@ export function SheetTitle({ quest, n, of, next }) {
   )
 }
 
+const RULE = { 'port-starboard': 'port tack gives way to starboard', 'windward-leeward': 'the windward boat keeps clear', overtaking: 'the overtaking boat keeps clear', 'power-sail': 'power gives way to sail' }
+const mmss = (t) => Math.floor(Math.max(0, t) / 60) + ':' + String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')
+const Bar = ({ v }) => <i className="cs-bar" aria-hidden="true"><i style={{ width: Math.round(Math.max(0, Math.min(1, v)) * 100) + '%' }} /></i>
+
+/** What she carries and who has right of way, as notes on the sheet (ui.cargo, ui.encounter); also tells the sheet when fog is down. */
+export function SheetNotes({ game, s }) {
+  const c = s.cargo, e = s.encounter
+  useEffect(() => {
+    if (!game?.world) return
+    let was = null
+    const off = game.world.onTick(() => { const on = (game.fog?.density || 0) > 0.3; if (on !== was) { was = on; document.documentElement.classList.toggle('cs-fog', on) } })
+    return () => { off?.(); document.documentElement.classList.remove('cs-fog') }
+  }, [game])
+  if (!c && !e) return null
+  let line = null, bar = null, bad = false
+  if (c) {
+    if (c.trait === 'fragile') { line = <><b>{c.left}</b> of {c.count} whole</>; bar = c.left / Math.max(1, c.count); bad = c.left < c.count }
+    else if (c.trait === 'perishable') { line = <>Fresh: <b>{Math.round((c.freshness ?? 1) * 100)}%</b></>; bar = c.freshness ?? 1; bad = bar < 0.5 }
+    else if (c.trait === 'passenger') { line = <>At ease: <b>{Math.round((c.comfort ?? 1) * 100)}%</b>{c.timeLeft != null ? <> · {c.timeLeft > 0 ? mmss(c.timeLeft) + ' in hand' : 'late'}</> : null}</>; bar = c.comfort ?? 1; bad = bar < 0.5 }
+    else if (c.trait === 'tow') line = c.towing ? 'In tow astern' : 'Not yet made fast'
+    else line = 'Deep laden: slow to gather way'
+  }
+  return (
+    <Slot name="notes">
+      <div className="cs-notes">
+        {c && <div className={'cs-note' + (bad ? ' bad' : '')}><span className="lbl">Aboard · {c.name}</span><p>{line}</p>{bar != null && <Bar v={bar} />}</div>}
+        {e && <div className={'cs-note rule ' + (e.youAre === 'give-way' ? 'give' : 'stand')} role="status"><span className="lbl">{e.name}</span><p><b>{e.youAre === 'give-way' ? 'You keep clear' : 'Hold your course'}</b>: {RULE[e.rule] || e.rule}</p></div>}
+      </div>
+    </Slot>
+  )
+}
+
 export function SheetFrame({ children }) {
   return (
     <div className="game-root cs">
@@ -72,6 +104,7 @@ export function SheetFrame({ children }) {
       <aside className="cs-side">
         <div id="cs-slot-title" />
         <div id="cs-slot-goal" className="cs-orders" />
+        <div id="cs-slot-notes" className="cs-notes-slot" />
         <div id="cs-slot-call" className="cs-calls" />
         <div id="cs-slot-mini" className="cs-inset" />
       </aside>

@@ -23,10 +23,18 @@ export function Overview({ game, s, look, current, tabs, onTab, onClose, extra }
   const [sel, setSel] = useState(() => current || s.quests.find((x) => x.open && !x.done)?.id || s.quests[0]?.id)
   const pinEls = useRef({}), boatEl = useRef(null), started = useRef(false)
 
+  // the passages come in chapters (a season each); the sheet shows one chapter's marks at a time
+  const chapters = useMemo(() => {
+    const list = game.QUESTS.chapters || []
+    return list.map((c) => { const qs = s.quests.filter((q) => q.chapter === c.id); return { id: c.id, season: String(c.title).split(':')[0], job: String(c.title).split(':')[1]?.trim() || '', n: qs.length, done: qs.filter((q) => q.done).length, open: qs.some((q) => q.open) } }).filter((c) => c.n)
+  }, [s.quests, game])
+  const [chap, setChap] = useState(() => s.quests.find((q) => q.id === sel)?.chapter || null)
+
   // where each passage is marked: its start, fanned out where several share a harbour
   const pins = useMemo(() => {
     const out = [], at = new Map()
     for (const x of s.quests) {
+      if (chapters.length > 1 && chap && x.chapter !== chap) continue
       const q = game.QUESTS.find((k) => k.id === x.id), st = q?.start?.place ? map.places[q.start.place] : q?.start || map.spawn
       const key = Math.round(st.x / 60) + ':' + Math.round(st.z / 60), n = at.get(key) || 0
       at.set(key, n + 1)
@@ -34,7 +42,7 @@ export function Overview({ game, s, look, current, tabs, onTab, onClose, extra }
     }
     for (const p of out) p.of = at.get(Math.round(p.x / 60) + ':' + Math.round(p.z / 60))
     return out
-  }, [s.quests, game, map])
+  }, [s.quests, game, map, chap, chapters.length])
 
   // ---- up to the chart, and back down
   useEffect(() => {
@@ -45,11 +53,11 @@ export function Overview({ game, s, look, current, tabs, onTab, onClose, extra }
     document.documentElement.classList.add('cs-overview')
     const size = map.size || 3400, asp = Math.max(0.5, world.camera.aspect || 1.5)
     // fit the whole survey in the panel: by its height on a wide screen, by its width on a tall one (with a wider lens, to stay inside the far plane)
-    const fov = asp < 1 ? 52 : 30
+    const fov = asp < 0.62 ? 62 : asp < 1 ? 52 : 30
     const low = asp > 1 && innerHeight <= 480 // a phone on its side: the plan card takes the left of the sheet, the survey moves right
-    const r = Math.min((world.camera.far || 9000) * 0.9, ((size * 0.5) / Math.tan((fov / 2) * Math.PI / 180) / Math.min(1, asp)) * 0.94)
+    const r = Math.min((world.camera.far || 9000) * 0.9, ((size * 0.5) / Math.tan((fov / 2) * Math.PI / 180) / Math.min(1, asp)) * (asp < 1 ? 1.08 : 0.94))
     cam.orbit = false
-    cam.go({ frame: 'world', target: [low ? -0.2 * asp * size / 0.94 : 0, 0, asp < 1 ? size * 0.13 : 0], az: 180, el: 89.6, r, fov, rMin: r * 0.2, rMax: r * 1.2, elMin: 60, elMax: 89.9 }, { dur: 1.7 })
+    cam.go({ frame: 'world', target: [low ? -0.2 * asp * size / 0.94 : 0, 0, asp < 1 ? size * 0.34 : 0], az: 180, el: 89.6, r, fov, rMin: r * 0.2, rMax: r * 1.2, elMin: 60, elMax: 89.9 }, { dur: 1.7 })
     if (look) { look.reach = 4; look.live(0, 1.5); look.flat = true }
     return () => {
       document.documentElement.classList.remove('cs-overview')
@@ -80,15 +88,16 @@ export function Overview({ game, s, look, current, tabs, onTab, onClose, extra }
     }, ORDER.spots + 1)
   }, [world, pins, game])
 
-  const x = pins.find((p) => p.id === sel) || pins[0]
+  const x = pins.find((p) => p.id === sel) || pins.find((p) => p.open && !p.done) || pins[0]
+  const ch = chapters.find((c) => c.id === (x?.chapter || chap))
+  const total = s.quests.length
   const card = x && cardOf(x.id)?.en
   const go = (id) => { started.current = true; game.swoop = true; game.start(id) }
   const free = () => { started.current = true; game.swoop = true; game.freeSail() }
-  const done = pins.filter((p) => p.done).length
 
   const body = x && (
     <div className="cs-title cs-ov-card">
-      <span className="lbl">{x.done ? 'In the log' + (x.best ? ' · best ' + fmtT(x.best) : '') : x.open ? 'Passage plan' : 'Not yet open'}</span>
+      <span className="lbl">{ch ? ch.season + ' · ' : ''}{x.done ? 'In the log' + (x.best ? ' · best ' + fmtT(x.best) : '') : x.open ? 'Passage plan' : 'Not yet open'}</span>
       <h1 className="cs-h1">{x.title}</h1>
       {!x.open ? <p className="cs-blurb">First: {x.requires.join(', ')}.</p> : card ? (
         <ul className="cs-plan">
@@ -119,7 +128,15 @@ export function Overview({ game, s, look, current, tabs, onTab, onClose, extra }
             <Sym id={p.symbol} /><span>{p.title}</span>
           </button>
         ))}
-        <div className="cs-ov-tally lbl">{done} of {pins.length} passages in the log</div>
+        {chapters.length > 1 ? (
+          <div className="cs-ov-chaps" role="group" aria-label="Chapters">
+            {chapters.map((c) => (
+              <button key={c.id} type="button" className={cx('cs-chap', c.id === (ch?.id) && 'on', !c.open && 'locked')} aria-pressed={c.id === ch?.id} onClick={() => { setChap(c.id); setSel(null) }}>
+                <b>{c.season}</b><span>{c.job}</span><i>{c.done}/{c.n}</i>
+              </button>
+            ))}
+          </div>
+        ) : <div className="cs-ov-tally lbl">{s.quests.filter((q) => q.done).length} of {total} passages in the log</div>}
         {!wide && body}
       </div>
       {wide && <Slot name="title">{body}</Slot>}

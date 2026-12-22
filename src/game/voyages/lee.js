@@ -30,7 +30,8 @@ export default voyage('lee', {
     const eng = game.windAt?.(b.x, b.z, game.t)
     const s = (f.s = eng ? eng.shadow || 0 : shadow(b.x, b.z))
     if (!eng) game.wind = { kn: WIND.kn * (1 - 0.94 * s) }
-    const parked = s > 0.4 && Math.abs(b.speed) < 1.2
+    // parked: the wind at the boat has gone (under about 3 kn for 4 s), whatever way she still carries
+    const parked = held(f, 'calmT', (eng ? eng.kn : game.world.wind.kn) < 3, dt) > 4
     if (!f.got) {
       if (game.beat(0, parked)) f.parkT = game.t
       game.beat(1, f.parkT != null && game.t - f.parkT > 5)

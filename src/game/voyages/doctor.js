@@ -7,7 +7,7 @@ const STEPS = [[70, 20], [140, 15], [210, 10]], KICK = 265, DUSK = 400, DARK = 4
 export default voyage('doctor', {
   start: { x: -102, z: 835, heading: 20 }, wind: { from: 185, kn: 25 }, hold: 0.5,
   setup(game, f) {
-    f.cargo = loadCargo(game, { trait: 'passenger', deadline: 'dusk' })
+    f.cargo = loadCargo(game, { trait: 'passenger', deadline: 'dusk', heelLimit: 30 })
     const L = (f.L = game.map.lanes[0])
     f.traffic = [
       game.spawn(T.ship({ path: [{ x: L.a.x - 45, z: -1650 }, { x: L.a.x - 45, z: 1650 }] }), { x: L.a.x - 45, z: -1500, heading: 180, speed: 12 }),

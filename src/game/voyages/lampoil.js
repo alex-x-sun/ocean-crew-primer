@@ -16,9 +16,9 @@ export default voyage('lampoil', {
     if (game.beat(0, d < 150 && d > 60 && kn > 4)) f.hot = game.t
     game.beat(1, f.hot && game.t - f.hot > 2 && kn < 3 && (game.sailing.lever ?? 1) < 0.5)
     game.beat(2, held(f, 'fullT', d < 170 && d > 50 && Math.abs(b.twa) > 110 && kn > 2.5, dt) > 4)
-    if (d < 92 && kn > 1.5 && (!f.hitT || game.t - f.hitT > 10)) { f.hitT = game.t; f.hits = (f.hits || 0) + 1; game.bump('Hit the jetty.', {}); game.beat(3); f.away = false }
-    if (f.hitT && d > 160) f.away = true
-    if (!f.in && d < 120 && kn < 1 && (!f.hitT || f.away)) { f.in = true; bell(game); game.beat(4); f.cargo.unload?.() }
+    if (d < 24 && kn > 1.5 && (!f.hitT || game.t - f.hitT > 10)) { f.hitT = game.t; f.hits = (f.hits || 0) + 1; game.bump('Hit the jetty.', {}); game.beat(3); f.away = false }
+    if (f.hitT && d > 110) f.away = true
+    if (!f.in && d < 38 && kn < 1 && (!f.hitT || f.away)) { f.in = true; bell(game); game.beat(4); f.cargo.unload?.() }
   },
   checks: (game, f, ck) => [
     ck(0, f.in || (f.upwind && game.dist(JETTY) < 260)),

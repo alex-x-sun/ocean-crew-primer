@@ -57,8 +57,8 @@ export function resolve(quest, save = {}, pick = null) {
   const gives = levelOf(level).gives
   const assists = { mainsheet: 'auto', reef: 'auto', jib: 'auto', kite: 'auto' }
   for (const k of gives) assists[k] = 'manual'
-  // a voyage may hand over or keep back single ropes, as long as the player has not asked for more than it does
-  if (quest?.assists && rank(level) <= rank(ql)) for (const k of Object.keys(assists)) if (quest.assists[k] === 'auto' || quest.assists[k] === 'manual') assists[k] = quest.assists[k]
+  // a voyage may hand over or keep back single ropes at its own level; a player who picked fewer ropes (or more) gets exactly what they picked
+  if (quest?.assists && rank(level) === rank(ql)) for (const k of Object.keys(assists)) if (quest.assists[k] === 'auto' || quest.assists[k] === 'manual') assists[k] = quest.assists[k]
   if (mode === 'acro') for (const k of Object.keys(assists)) assists[k] = 'manual'
   const cruise = mode === 'cruise'
   const aids = {

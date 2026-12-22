@@ -231,7 +231,7 @@ export const QUESTS = [
         { label: 'Crossed square (heading about east)', ok: !!f.crossed && sq > 0.6, off: f.crossed ? 'You went across at a slant, which keeps you in the lane longer. It still counts on the way back: sail out west and cross again at right angles.' : 'Keep your heading at right angles to the lane, even if the tide of ships tempts you to dodge along it.' },
         { label: 'Fish aboard at the village pier', ok: !!f.fish, off: f.crossed ? (game.near('village', 70) ? 'Slow down and stop at the pier (hold Space to luff).' : 'Into the cove: the village pier.') : 'After the lane.' },
       ] } },
-    reward: { stamp: 'the lane', item: 'Farland pennant', items: ['Farland pennant', 'Chart: eastern sheet'], text: 'Mackerel for the harbour, the village pennant, and the eastern sheet of the chart.' },
+    reward: { stamp: 'the lane', item: 'Farland pennant', items: ['Farland pennant', 'Chart: eastern sheet'], text: 'Mackerel for the harbour, the village pennant, and the eastern sheet of the chart: Farland drew it themselves.' },
   },
   // 6 ---------------------------------------------------------------------------------------------------------
   {
@@ -261,7 +261,7 @@ export const QUESTS = [
         { label: 'Tacked on a shift' + (f.used ? ' (' + f.used + ')' : ''), ok: !!f.used || !!f.done, off: f.shiftT == null ? 'Sail close-hauled and wait for it: the wind will move.' : vmgOff > 60 && b.pointOfSail === 'close-hauled' ? 'You are close-hauled but pointing ' + Math.round(vmgOff) + '° off the mark: headed. Tack and the other board points nearly at it.' : 'When the bows fall away from the mark with the sails still full, that is a header: tack.' },
         { label: 'North mark', ok: !!f.done, off: upwindHelp(game, 'north') },
       ] } },
-    reward: { stamp: 'windshift', item: 'Tactical compass', text: 'A tactical compass: watch the heading on each tack and you will see the next shift as it comes.' },
+    reward: { stamp: 'windshift', item: 'Tactical compass', text: 'A compass with a memory. It shows whether this wind is lifting you towards the mark or heading you away.' },
   },
   // 7 ---------------------------------------------------------------------------------------------------------
   {
@@ -294,7 +294,7 @@ export const QUESTS = [
         { label: 'In Quiet Cove', ok: !!f.in || game.near('cove', 80), off: b.depth < 4.5 ? 'Shoaling: keep to the blue water. The cove opens to the south-east.' : upwindHelp(game, 'cove') + ' The cove is on the south-east side of Gull Island.' },
         { label: 'Stopped, out of the wind', ok: !!f.in, off: game.near('cove', 160) ? 'Luff up and let her stop (hold Space).' : 'Get there first.' },
       ] } },
-    reward: { stamp: 'squall', item: 'Storm jib', items: ['Storm jib', 'Barometer'], text: 'A storm jib and a barometer. You reefed ' + 'when it counted.' },
+    reward: { stamp: 'squall', item: 'Storm jib', items: ['Storm jib', 'Barometer'], text: 'A storm jib for the sail locker, and a barometer for the bulkhead. When the needle drops, the weather is already on its way.' },
   },
   // 8 ---------------------------------------------------------------------------------------------------------
   {

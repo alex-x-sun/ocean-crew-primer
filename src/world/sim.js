@@ -134,9 +134,11 @@ export class Sim {
     const twa = this.twaOf(st.heading), a = Math.abs(twa)
     const { awa, aws } = this._apparent(twa, s.speed)
     const awaAbs = Math.abs(awa)
-    const lee = twa >= 0 ? -1 : 1
-    // events: through the wind
-    const sign = twa >= 0 ? 1 : -1
+    // events: through the wind. In the game (real) the boom does not flick across the moment the wind is a degree by the lee:
+    // she runs by the lee for a dozen degrees first, as a real boom does, so a dead run is not a gybe a second
+    const rawSign = twa >= 0 ? 1 : -1
+    const sign = this.opts.real && s.lastSign && rawSign !== s.lastSign && a > 168 ? s.lastSign : rawSign
+    const lee = -sign
     let crossed = null
     if (sign !== s.lastSign && a > 1 && a < 179) { crossed = a < 90 ? 'tack' : 'gybe'; s.lastSign = sign }
 
@@ -266,7 +268,7 @@ export class Sim {
 
     // read-outs
     const luffing = Math.max(mainLuff, jibLuff), stalled = Math.max(mainStall, jibStall), irons = a < 36
-    o.twa = twa; o.awa = awa; o.aws = aws; o.pointOfSail = pointOfSail(a); o.tack = twa >= 0 ? 'starboard' : 'port'
+    o.twa = twa; o.awa = awa; o.aws = aws; o.pointOfSail = pointOfSail(a); o.tack = (R ? s.lastSign >= 0 : twa >= 0) ? 'starboard' : 'port' // by the boom's side, as the rules have it
     o.speed = s.speed; o.heel = s.heel; o.luffing = luffing; o.stalled = stalled; o.inIrons = irons
     o.leeway = this.opts.keel === false ? (a < 150 ? 42 : 8) : clamp((a < 100 ? 3 + heelAbs * 0.12 : 1) * (1 + 2.2 * (1 - smooth(0.8, 3.6, s.speed))), 0, 16)
     if (R && this.opts.keel !== false) { // over on her ear the keel lets go; with the main eased she no longer points

@@ -251,7 +251,7 @@ export function ferry({ path, speed = 11, loop = false, name = 'Holm Ferry' } = 
   group.add(mesh(new THREE.BoxGeometry(8, 2.6, 7), M(0xf4efe2), 0, 8.3, -6)); group.add(mesh(new THREE.BoxGeometry(8.2, 0.8, 7.2), M(0x23262b), 0, 8.6, -6))
   group.add(mesh(new THREE.CylinderGeometry(1.3, 1.6, 4, 8), M(0xc9342c), 0, 9.6, 6)); group.add(mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.8, 8), M(0x23262b), 0, 11.6, 6))
   fuse(group)
-  const thing = { kind: 'ferry', name, group, radius: 22, path, loop, speed, turnRate: 5, power: true }
+  const thing = { kind: 'ferry', name, group, radius: 22, hull: { len: 46, beam: 12 }, path, loop, speed, turnRate: 5, power: true }
   thing.update = vessel(group, thing, { lenWash: 46, beam: 12 }); thing.dispose = done(group)
   return thing
 }
@@ -264,7 +264,7 @@ export function ship({ path, speed = 14, loop = false, hull = 0x8a2f2a, name = '
   group.add(mesh(new THREE.BoxGeometry(20, 16, 12), M(0xf4efe2), 0, 15.5, 58)); group.add(mesh(new THREE.BoxGeometry(22, 2.4, 8), M(0x23262b), 0, 22, 56))
   group.add(mesh(new THREE.CylinderGeometry(2.2, 2.6, 7, 8), M(0x23262b), 0, 26, 62))
   fuse(group)
-  const thing = { kind: 'ship', name, group, radius: 62, path, loop, speed, turnRate: 1.5, power: true }
+  const thing = { kind: 'ship', name, group, radius: 62, hull: { len: 150, beam: 24 }, path, loop, speed, turnRate: 1.5, power: true }
   thing.update = vessel(group, thing, { lenWash: 150, beam: 24 }); thing.dispose = done(group)
   return thing
 }

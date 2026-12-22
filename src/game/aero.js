@@ -19,7 +19,7 @@ const wrap360 = (a) => ((a % 360) + 360) % 360
 const CELL = 30, BUCKET = 6
 const STEPS = [20, 40, 62, 86, 112, 140, 172, 208, 248, 292, 340, 394, 454, 520, 594, 676, 768, 870, 984, 1110]
 const TREES = 7 // what grows and stands on the land counts too
-const FULL = 9, REACH = 24 // dead calm to FULL heights downwind of the top, gone by REACH heights
+const FULL = 4, REACH = 12 // dead calm to FULL heights downwind of the top, gone by REACH heights
 
 /** How much of the wind the land upwind takes away along one line of sight (0..1). */
 function ray(x, z, fromDeg) {

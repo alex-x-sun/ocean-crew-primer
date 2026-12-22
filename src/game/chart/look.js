@@ -272,8 +272,27 @@ export function installChartLook(world, { grid = 100 } = {}) {
   function label(text, x, z, { size = 14, kind = 'place', rot = 0, opacity = kind === 'sounding' ? 0.7 : 0.9 } = {}) {
     const { tex, aspect } = textTex(String(text), kind)
     const m = new THREE.Mesh(unit, printMat(tex, opacity))
-    m.position.set(x, 0.05, z); m.rotation.y = rot; m.renderOrder = 2; m.userData = { size, aspect, kind }
-    m.scale.set(size * aspect, 1, size); flat.add(m); labels.push(m); return m
+    m.position.set(x, 0.05, z); m.rotation.y = rot; m.renderOrder = 2; m.userData = { size, aspect, kind, x, z, ox: 0, oz: 0, far: 0 }
+    m.scale.set(size * aspect, 1, size); flat.add(m); labels.push(m); look_dirty = true; return m
+  }
+  // Names must not print over each other when the whole sheet is in view. Worked out once for the overview's scale:
+  // the bigger name keeps its place, a smaller one moves below / above / beside its spot, and one with no room is left
+  // off the small-scale sheet (it prints again as the camera comes down).
+  let look_dirty = false
+  let FAR_PPM = 0.2 // pixels per metre of the small-scale view the names are spaced for; follows the overview's real scale (a phone's sheet is smaller)
+  const farSize = (u) => Math.max(u.size, (u.kind === 'water' ? 16 : 14.5) / FAR_PPM * (u.size / 12))
+  function declutter() {
+    look_dirty = false
+    const placed = []
+    const hit = (a) => placed.some((b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.h + b.h) / 2)
+    for (const m of [...labels].filter((m) => m.rotation.y === 0).sort((a, b) => b.userData.size - a.userData.size || (a.userData.kind === 'place' ? -1 : 1))) {
+      const u = m.userData, h = farSize(u) * 0.8, w = farSize(u) * u.aspect * 0.96
+      u.ox = u.oz = 0; u.crowd = true
+      for (const [dx, dz] of [[0, 0], [0, 1.25], [0, -1.6], [0.62, 0.5], [-0.62, 0.5], [0.62, -0.9], [-0.62, -0.9], [0, 2.4], [0, -2.8]]) {
+        const r = { x: u.x + dx * w, z: u.z + dz * h, w, h }
+        if (!hit(r)) { placed.push(r); u.ox = dx * w; u.oz = dz * h; u.crowd = false; break }
+      }
+    }
   }
   function rose(x, z, radius = 60, variation = 0) {
     const S = 1024, c = document.createElement('canvas'); c.width = c.height = S
@@ -386,8 +405,8 @@ export function installChartLook(world, { grid = 100 } = {}) {
       }` })
   const windMarks = new THREE.Mesh(wgeo, wmat); windMarks.frustumCulled = false; windMarks.renderOrder = 4; group.add(windMarks)
 
-  const look = {
-    group, sea, track, windMarks, landMaterial, restyle, label, rose, soundings, uniforms: U,
+  const look = world.chartLook = {
+    group, sea, track, windMarks, landMaterial, restyle, label, rose, soundings, uniforms: U, labels,
     alive: 1, reach: 1,
     live(to, secs = 2) { this._live = { from: this.alive, to, t: 0, secs } },
     setClip(x, y, w, h) { this._clip = x == null ? null : [x, y, w, h] },
@@ -413,6 +432,7 @@ export function installChartLook(world, { grid = 100 } = {}) {
     const el = Math.max(0.12, Math.sin((world.cam?.v?.el || 20) * Math.PI / 180))
     const reach = look.reach || 1
     U.uFade.value.set((d * 2.2 + 40) * reach * (0.6 + el), (d * 5.2 + 150) * reach * (0.6 + el))
+    { const vis = world.env?.visibility; if (!look.flat && vis && isFinite(vis)) U.uFade.value.set(Math.min(U.uFade.value.x, vis * 0.3), Math.min(U.uFade.value.y, vis * 0.95)) } // fog: the drawing runs out into bare paper where the eye would
     // seen from high up the sheet reads as a chart: a wider sea, a coarser graticule, lettering at reading size
     const high = d * (0.35 + el)
     U.uGrid.value = high > 1400 ? 500 : 100
@@ -420,7 +440,11 @@ export function installChartLook(world, { grid = 100 } = {}) {
     const ppm = world.height / (2 * Math.max(1, d) * Math.tan(((world.camera.fov || 40) * Math.PI) / 360))
     const k = Math.round(Math.max(1, 12 / ppm / 12) * 20) / 20
     SU.value = Math.max(4, 7.5 / ppm)
-    if (k !== look._k) { look._k = k; for (const m of labels) { const u = m.userData, s = Math.max(u.size, (u.kind === 'water' ? 16 : 14.5) / ppm * (u.size / 12)); m.scale.set(s * u.aspect, 1, s) } }
+    if (look.flat) { const fp = Math.min(0.3, Math.max(0.08, Math.round(ppm * 40) / 40)); if (fp !== FAR_PPM) { FAR_PPM = fp; look_dirty = true } }
+    if (look_dirty) { declutter(); look._k = -1 }
+    if (k !== look._k) { look._k = k; for (const m of labels) { const u = m.userData, s = Math.max(u.size, (u.kind === 'water' ? 16 : 14.5) / ppm * (u.size / 12))
+      const f = Math.min(1, Math.max(0, (s - u.size) / Math.max(1, farSize(u) - u.size))) // 0 close to: the name sits on its place; 1 from overhead: where there is room for it
+      m.scale.set(s * u.aspect, 1, s); m.position.x = u.x + u.ox * f; m.position.z = u.z + u.oz * f; m.visible = !(u.crowd && f > 0.45) } }
     WU.uKn.value = world.wind.kn
     const c = look._clip, pr = px(), H = world.height
     if (c) U.uClip.value.set(c[0] * pr, (H - c[1] - c[3]) * pr, c[2] * pr, c[3] * pr); else U.uClip.value.set(0, 0, 0, 0)

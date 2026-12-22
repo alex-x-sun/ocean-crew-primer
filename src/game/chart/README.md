@@ -51,3 +51,14 @@ Everything else in the HUD keeps its class names; `sheet.css` restyles them. A n
    darkens through `env.setGusts`) reads better here: please drop or hide its sky volume when the look is on
    (`world.scene.getObjectByName('chart-look')` is present).
 3. A quest's `level` (`helm|trim|reef|foredeck`) on `ui.quest`/QUESTS shows in the title block when present.
+
+## Round two (after the 23 passages)
+
+- `look.label` spaces the names itself for the overhead view (bigger name stays, smaller moves or is left off the small-scale sheet); nothing to call.
+- Fog: the look reads `world.env.visibility` and lets the drawing run out into bare paper at that distance.
+- `Overview` groups the pins by `QUESTS.chapters` (tabs at the foot of the sheet), one chapter's marks at a time.
+- `SheetNotes` (Sheet.jsx) draws `ui.cargo` and `ui.encounter` as margin notes and sets `html.cs-fog` while fog density > 0.3 (the plan inset clouds over).
+  hud.jsx: `import { Slot, SheetTitle, SheetNotes }` and `<SheetNotes game={game} s={s} />` just before the call Slot.
+- sheet.css: the held-keys strip is the one place for keys (legend line at the head of the chart; the steer/sheet hint chips hide while it shows);
+  `game-ladder` rows are ruled four-cell tables; the margin lets the orders shrink before the plan inset.
+- `world.chartLook` is the look handle (for tests).

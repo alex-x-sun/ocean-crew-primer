@@ -73,7 +73,7 @@ export class Sailing {
     const twa = sim.twaOf(st.heading), a = Math.abs(twa)
     if (a > 100) { this.game.say('Skipper', 'Come up to the wind first, then heave to.', 3.5); return false }
     this._wing = false
-    const lee = twa >= 0 ? -1 : 1, set = sim._s?.jibSide ?? lee
+    const lee = -(sim._s?.lastSign ?? (twa >= 0 ? 1 : -1)), set = sim._s?.jibSide ?? lee
     if (set !== lee) this._hv = { phase: 'sit' } // the jib is already aback (she was tacked with the sheet made fast)
     else { st.jibSide = lee < 0 ? 'p' : 's'; this._hv = { phase: 'tack', dir: Math.sign(twa) || 1 } } // make the jib sheet fast and tack: it stays where it was, aback
     this.game.say('Skipper', this._hv.phase === 'tack' ? 'Heaving to: tack her, leave the jib.' : 'Hove to: main eased, helm down.', 3.5)
@@ -83,7 +83,7 @@ export class Sailing {
     const st = this.st, sim = this.world.sim, a = Math.abs(sim.twaOf(st.heading)), g = this.game
     if (what === 'hoist') {
       if (st.kite > 0.5 && this._kiteWant !== 0) return true
-      if (a < 90 || a > 170) { g.say('Skipper', a < 90 ? 'Too close to the wind for the kite. Bear away past the beam.' : 'Not dead downwind: the main would blanket it. Come up a little.', 4); return false }
+      if (a < 90 || a > 170) { g.say('Skipper', a < 90 ? 'Too close to the wind for a kite. Bear away till it is over your quarter.' : 'Not dead downwind: the main would blanket it. Come up a little.', 4); return false }
       if (this._hv) this.heaveTo(false)
       if (this._wing) this.goosewing(false)
       this._kiteWant = 1; g.say('Foredeck', 'Hoist! Kite going up.', 2.5); this.world.audio?.play('whoosh', { gain: 0.5 })
@@ -97,12 +97,12 @@ export class Sailing {
     const st = this.st, sim = this.world.sim, twa = sim.twaOf(st.heading)
     if (!on) { if (this._wing) { this._wing = false; if (this.ctl.assists.jib !== 'manual') st.jibSide = 'auto' } return false }
     if (Math.abs(twa) < 150 || st.kite > 0.5) { this.game.say('Skipper', st.kite > 0.5 ? 'The kite is doing that job.' : 'Square away first: wind right aft, then pole the jib out.', 3.5); return false }
-    this._wing = true; st.jibSide = twa >= 0 ? 's' : 'p' // out on the windward side, opposite the boom
+    this._wing = true; st.jibSide = (sim._s?.lastSign ?? (twa >= 0 ? 1 : -1)) >= 0 ? 's' : 'p' // out on the windward side, opposite the boom
     this.game.say('Foredeck', 'Jib poled out. Goosewinged: steer her steady.', 3.5)
     return true
   }
   _real(dt, t, twa) {
-    const st = this.st, sim = this.world.sim, o = sim.out, g = this.game, a = Math.abs(twa), aids = this.ctl.aids, lee = twa >= 0 ? -1 : 1
+    const st = this.st, sim = this.world.sim, o = sim.out, g = this.game, a = Math.abs(twa), aids = this.ctl.aids, lee = -(sim._s?.lastSign ?? (twa >= 0 ? 1 : -1))
     sim.opts.hard = this.hard
     sim.opts.maxHeel = aids.noKnockdown ? 30 : null
     // the kite goes up and comes down in a few seconds, and the jib is rolled away behind it
@@ -134,8 +134,8 @@ export class Sailing {
     if (o.broach && !this._broached) { g.bump?.('broach', { hard: true }); g.say('Skipper', 'Broach! Ease the main, let the kite fly, bear away!', 5); this.world.audio?.play('crack', { gain: 0.8 }) }
     this._broached = o.broach
     // the lee of the land: said once, the first time she sails into it
-    if (this.air.shadow > 0.55) { this._shadowT += dt; if (this._shadowT > 2.5 && !this._shadowSaid) { this._shadowSaid = true; g.say('Skipper', 'Wind shadow: the island has taken our wind. Keep clear of its lee.', 5.5); g.flag && typeof g.flag === 'object' && (g.flag.shadow = true) } }
-    else { this._shadowT = 0; if (this.air.shadow < 0.1 && Math.abs(st.speed) > 3) this._shadowSaid = false }
+    if (this.air.shadow > 0.55) { this._shadowT += dt; if (this._shadowT > 2.5 && !this._shadowSaid && (g.t || 0) > 15) { this._shadowSaid = true; g.say('Skipper', 'Wind shadow: the island has taken our wind. Keep clear of its lee.', 5.5); g.flag && typeof g.flag === 'object' && (g.flag.shadow = true) } }
+    else { this._shadowT = 0; /* said once a session: a lesson, not a nag */ }
   }
   // ================= end PHYSICS =================
 
@@ -202,7 +202,7 @@ export class Sailing {
     if (A.jib === 'manual') {
       // two sheets, as on the boat: Q hauls the port one, E the starboard one, both together ease.
       // The leeward sheet trims her; the windward one holds the jib aback, which pushes the bow off the wind.
-      const lee = twa >= 0 ? -1 : 1 // −1 = port: the sim's own convention (wind on the starboard side, jib to port)
+      const lee = -(sim._s?.lastSign ?? (twa >= 0 ? 1 : -1)) // −1 = port: the sim's own convention (wind on the starboard side, jib to port)
       if (st.jibSide === 'auto') { st.jibSide = lee < 0 ? 'p' : 's'; this.jibLever = st.jibsheet }
       if (jp && js) this.jibLever = clamp(this.jibLever - 0.8 * dt, 0, 1)
       else if (jp || js) {
@@ -324,11 +324,25 @@ export class Sailing {
     for (const hd of this.game.handles) {
       const r = hd.thing.radius
       if (!r || hd.thing.solid === false || !hd.alive) continue
-      const dx = st.x - hd.x, dz = st.z - hd.z, dist = Math.hypot(dx, dz), min = r + L * 0.3
+      // a long hull is a long shape (thing.hull), not a circle as wide as she is long: you can pass close along a ship's side
+      let cx = hd.x, cz = hd.z, rr = r
+      const hl = hd.thing.hull
+      if (hl) {
+        const a = (hd.heading || 0) * D2R, fx = Math.sin(a), fz = -Math.cos(a), half = Math.max(0, hl.len / 2 - hl.beam / 2)
+        const al = clamp((st.x - hd.x) * fx + (st.z - hd.z) * fz, -half, half)
+        cx = hd.x + fx * al; cz = hd.z + fz * al; rr = hl.beam / 2
+      }
+      const dx = st.x - cx, dz = st.z - cz, dist = Math.hypot(dx, dz), min = rr + L * 0.3
       if (dist < min) {
         const n = dist > 0.01 ? 1 / dist : 0
-        st.x = hd.x + dx * n * min; st.z = hd.z + dz * n * min // pushed off, never through
-        if (this._hitT <= 0) { this._hitT = 2.5; st.speed *= 0.35; sim._s && (sim._s.speed = st.speed); this.game.bump('hit', { hard: st.speed > 1.5, handle: hd }) }
+        st.x = cx + dx * n * min; st.z = cz + dz * n * min // pushed off, never through
+        // one knock per meeting: a buoy is a nudge, a ship is one crunch and then she slides along and off the hull
+        const small = hd.thing.kind === 'mark', big = r > 8, last = (this._hitBy ||= new WeakMap()).get(hd) ?? -99, now = this.game.t || 0
+        if (this._hitT <= 0 && (now < last || now - last > (small ? 8 : big ? 14 : 4))) {
+          this._hitBy.set(hd, now); this._hitT = 1.2
+          st.speed *= small ? 0.8 : 0.35; sim._s && (sim._s.speed = st.speed)
+          this.game.bump('hit', { hard: !small && st.speed > 1.5, handle: hd })
+        }
       }
     }
   }

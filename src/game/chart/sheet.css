@@ -251,3 +251,72 @@ html.cs-overview .cs .w3d-canvas { cursor: default; }
   .cs-ov-card { right: auto; top: 46px; width: 40%; overflow: auto; } .cs-ov-card .cs-h1 { font-size: 1.15rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cs * { transition-duration: 1ms !important; animation-duration: 1ms !important; } }
+
+/* ================= round two: 23 passages, levels, cargo, right of way ================= */
+/* the margin never pushes the plan off the sheet: the orders give way first */
+.cs-side { min-height: 0; }
+.cs-side > #cs-slot-title, .cs-side > .cs-notes-slot, .cs-side > .cs-inset { flex: none; }
+.cs-side > .cs-orders { flex: 0 1 auto; min-height: 3rem; overflow: hidden auto; scrollbar-width: none; }
+.cs-side > .cs-calls { flex: 0 2 auto; overflow: hidden; }
+.cs-inset .game-mini .lbl { white-space: nowrap; font-size: .5rem; letter-spacing: .1em; }
+@media (max-height: 900px) { .cs-side:has(.cs-notes) .cs-inset { display: none; } }
+html.cs-overview .cs .cs-notes-slot, html.cs-overview .cs .cs-notes { display: none; }
+
+/* level and mode: two ruled rows of equal cells, as a chart's table of abbreviations */
+.cs .game-ladder { gap: 0; margin: .7rem 0 0; }
+.cs .game-ladder-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--ink); position: relative; margin-top: 1.05rem; }
+.cs .game-ladder-row .lbl { position: absolute; left: 0; top: -1rem; min-width: 0; }
+.cs .game-ladder-row .w3d-btn { min-width: 0; height: 1.9rem; padding: 0 .1rem; border: 0; border-left: 1px solid var(--ink); border-radius: 0; background: none; box-shadow: none; color: var(--ink);
+  font: 600 .5625rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs .game-ladder-row .w3d-btn:first-of-type { border-left: 0; }
+.cs .game-ladder-row .w3d-btn.on { background: var(--ink); color: var(--paper); }
+.cs .game-ladder .game-note { margin-top: .6rem; font: 400 .75rem/1.45 var(--sans, inherit); color: var(--ink); opacity: .8; max-width: none; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-height: 860px) { .cs-ov-card .game-ladder .game-note { -webkit-line-clamp: 2; } }
+
+/* chapters: four tabs along the foot of the sheet, a season each */
+.cs-ov-chaps { position: absolute; left: 10px; bottom: 10px; display: flex; border: 1px solid var(--ink); background: var(--paper); }
+.cs-chap { display: grid; grid-template-columns: auto auto; column-gap: .6rem; align-items: baseline; text-align: left; padding: .35rem .7rem .4rem; border: 0; border-left: 1px solid var(--ink); background: none; color: var(--ink); cursor: pointer; }
+.cs-chap:first-child { border-left: 0; }
+.cs-chap b { font: 600 .95rem/1.1 var(--serif); } .cs-chap i { font: 500 .625rem var(--mono); font-style: normal; letter-spacing: .08em; justify-self: end; opacity: .7; }
+.cs-chap span { grid-column: 1 / -1; font: 500 .5625rem/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+.cs-chap.on { background: var(--ink); color: var(--paper); } .cs-chap.locked:not(.on) b, .cs-chap.locked:not(.on) span { opacity: .4; }
+@media (hover: hover) { .cs-chap:not(.on):hover { background: #fff; } }
+
+/* keys: one quiet legend line at the head of the chart; the old floating chips stand down when it is there */
+.cs .game-keysnow { left: 14px; top: 12px; bottom: auto; transform: none; justify-content: flex-start; gap: .25rem 1rem; max-width: 62%; font: 500 .5625rem/1.6 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.cs .game-keynow { opacity: .62; } .cs .game-keynow kbd { font: 600 .5625rem var(--mono); border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); padding: 0 .3em; box-shadow: none; }
+.cs .game-keynow.lit { opacity: 1; } .cs .game-keynow.lit kbd { background: var(--magenta); color: #fff; border-color: var(--magenta); }
+@media (min-width: 1024px) and (min-height: 560px) { .cs:has(.game-keysnow) .game-hintcap.steer, .cs:has(.game-keysnow) .game-hintcap.sheet { display: none; } }
+
+/* cargo and the rule of the road: notes in the margin */
+.cs-notes { display: flex; flex-direction: column; gap: .55rem; margin: .1rem 0 .8rem; }
+.cs-note { border-top: 1px solid var(--ink); padding-top: .35rem; }
+.cs-note p { margin: .1rem 0 0; font: 500 .95rem/1.3 var(--serif); color: var(--ink); } .cs-note p b { font-weight: 700; }
+.cs-note.bad p b { color: var(--magenta); }
+.cs-bar { display: block; height: 5px; margin-top: .35rem; border: 1px solid var(--ink); } .cs-bar i { display: block; height: 100%; background: var(--ink); transition: width .4s; } .cs-note.bad .cs-bar i { background: var(--magenta); }
+.cs-note.rule { border-top: 2px solid var(--magenta); animation: cs-note .3s ease-out; } .cs-note.rule .lbl { color: var(--magenta); }
+.cs-note.rule.stand { border-top-color: var(--ink); } .cs-note.rule.stand .lbl { color: var(--ink); }
+@media not ((min-width: 1024px) and (min-height: 560px)) {
+  .cs .game-keysnow { display: none; }
+  .cs-notes { position: absolute; left: 50%; bottom: 4.4rem; transform: translateX(-50%); flex-direction: row; gap: .4rem; margin: 0; pointer-events: none; z-index: 3; }
+  .cs-note { border: 1px solid var(--ink); background: rgba(241,236,225,.92); padding: .2rem .5rem .3rem; white-space: nowrap; } .cs-note p { font-size: .8rem; } .cs-note .lbl { font-size: .5rem; } .cs-bar { display: none; }
+  .cs-ov-chaps { left: 8px; right: 8px; bottom: auto; top: 44px; } .cs-chap { flex: 1; padding: .25rem .4rem; } .cs-chap span { display: none; } .cs-chap b { font-size: .8rem; }
+}
+
+/* fog: no fix. The plan clouds over and says so. */
+.cs-inset .game-mini { position: relative; }
+html.cs-fog .cs-inset .game-chart-mini { filter: saturate(.2) blur(2.5px) opacity(.35); transition: filter 2s; }
+html.cs-fog .cs-inset .game-mini::after { content: 'Fog · no fix'; position: absolute; left: 3px; right: 3px; top: 42%; text-align: center; font: 600 .5625rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
+@media (max-height: 480px) and (orientation: landscape) {
+  .cs-notes { left: 8px; top: 8px; bottom: auto; transform: none; flex-direction: column; }
+  .cs-ov-chaps { left: calc(40% + 22px); right: 8px; top: 8px; } .cs-chap i { display: none; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  /* a phone upright: goal on top, instruments under it left and right, the crew's word across the sheet below them, cargo under the rose */
+  .cs .game-call { top: 250px; left: 8px; right: 8px; transform: none; max-width: none; }
+  .cs .game-ptr { top: 222px !important; }
+  .cs-notes { left: auto; right: 6px; top: 300px; bottom: auto; transform: none; flex-direction: column; align-items: flex-end; }
+  .cs-chap { padding: .25rem .3rem; } .cs-chap b { font-size: .72rem; white-space: nowrap; } .cs-chap i { display: none; }
+}
+@media not ((min-width: 1024px) and (min-height: 560px)) { .cs-ov-card .game-ladder .game-note { display: none; } .cs-ov-card .game-ladder { margin-top: .2rem; } }
+.cs-inset .game-mini { align-items: flex-start; margin-left: 0; left: 0; }

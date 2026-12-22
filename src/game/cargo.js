@@ -45,7 +45,7 @@ export function createCargo(game) {
     if (o.trait === 'fragile') { st.count = o.count ?? 144; st.left = st.count; st.broken = 0; st.heelLimit = o.heelLimit ?? 25; st.unit = o.unit || '' }
     if (o.trait === 'perishable') { st.freshness = 1; st.spoiled = 0; st.life = o.life ?? 420; st.wet = 0 }
     if (o.trait === 'heavy') { st.draught = o.draught ?? 0.6; cargo.draught = st.draught }
-    if (o.trait === 'passenger') { st.comfort = 1; st.upsets = 0; st.heelLimit = o.heelLimit ?? 22; st.deadline = o.deadline ?? null; st.timeLeft = typeof o.deadline === 'number' ? o.deadline : o.secs ?? null; st.late = false }
+    if (o.trait === 'passenger') { st.comfort = 1; st.upsets = 0; st.heelLimit = o.heelLimit ?? 26; st.deadline = o.deadline ?? null; st.timeLeft = typeof o.deadline === 'number' ? o.deadline : o.secs ?? null; st.late = false }
     if (o.trait === 'tow') { st.towing = false; st.snatches = 0; st.limit = o.limit ?? 5.5; if (!o.onReturn) cargo.hitch(true) }
     over = 0; tick = 0; prevV = Math.abs(game.boat.speed); prevHd = game.boat.heading; bumps = game.stats.bumps || 0
     offHit = game.onHit(() => knock())
@@ -69,7 +69,7 @@ export function createCargo(game) {
     if (st.trait === 'perishable') st.wet = 6
   }
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
-  const view = () => { const s = cargo.state; return s ? { trait: s.trait, name: s.name, left: s.left, count: s.count, freshness: s.freshness, comfort: s.comfort, timeLeft: s.timeLeft, towing: s.towing } : null }
+  const view = () => { const s = cargo.state; return s ? { trait: s.trait, name: s.name, left: s.left, count: s.count, freshness: s.freshness, comfort: s.comfort, timeLeft: s.timeLeft, towing: s.towing, unit: s.unit || '', per: s.unit === 'dozen' ? 12 : 1 } : null }
 
   cargo.update = (dt) => {
     const st = cargo.state; if (!st || !dt) return
@@ -102,7 +102,7 @@ export function createCargo(game) {
       prevV = nv
     } else if (st.trait === 'passenger') {
       if (slam) { st.comfort = clamp(st.comfort - 0.15, 0, 1); st.upsets++; say(cap(st.name), 'Is it always like this?') }
-      if (heel > st.heelLimit) { over += dt; st.comfort = clamp(st.comfort - 0.012 * dt * (1 + (heel - st.heelLimit) / 8), 0, 1); if (over > 3) { over = -6; st.upsets++; say(cap(st.name), 'Could we be a little more upright?') } }
+      if (heel > st.heelLimit) { over += dt; st.comfort = clamp(st.comfort - 0.012 * dt * (1 + (heel - st.heelLimit) / 8), 0, 1); if (over > 3) { over = -(20 + 15 * Math.min(st.upsets, 3)); st.upsets++; say(cap(st.name), 'Could we be a little more upright?') } }
       else { over = Math.min(over, 0) + (over < 0 ? dt : 0); st.comfort = clamp(st.comfort + 0.004 * dt, 0, 1) }
       if (st.timeLeft != null) { st.timeLeft -= dt; if (st.timeLeft <= 0 && !st.late) { st.late = true; game.toast('Later than promised. Still worth arriving.') } }
     } else if (st.trait === 'tow' && st.towing && cargo.towed?.alive) {
