@@ -10,22 +10,22 @@ const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180
 const wrap360 = (a) => ((a % 360) + 360) % 360
 const HULLS = [0xb23a3a, 0x2f6f8f, 0x3f8f5a, 0xd9a13b]
 
-export function createRace(game, { marks = [], laps = 1, rivals = [], countdown = 20 } = {}) {
+export function createRace(game, { marks = [], laps = 1, rivals = [], countdown = 20, startLeg = 0, time0 = 0 } = {}) { // startLeg/time0: a long race picked up again at a mark already rounded
   const world = game.world, sim = world.sim
   const pts = marks.map((m) => { const p = m.h || m; return typeof p === 'string' ? game.place(p) : p })
   const sides = marks.map((m) => (m.side === 'starboard' || m.side === 's' ? 1 : m.side === 'port' || m.side === 'p' ? -1 : 0))
   const total = pts.length * laps
-  const race = { state: countdown > 0 ? 'pre' : 'racing', leg: 0, time: 0, position: 1, finished: false, best: store.load().best[game.quest?.id] ?? null, clock: countdown, order: [] }
-  const me = { name: 'You', leg: 0, done: null }
+  const race = { state: countdown > 0 && !startLeg ? 'pre' : 'racing', leg: startLeg, time: time0, position: 1, finished: false, best: store.load().best[game.quest?.id] ?? null, clock: countdown, order: [] }
+  const me = { name: 'You', leg: startLeg, done: null }
   const fleet = rivals.map((r, i) => {
     const b = game.boat, side = (i % 2 ? 1 : -1) * (14 + 9 * Math.floor(i / 2)), a = b.heading * D2R
     const x = b.x + Math.cos(a) * side - Math.sin(a) * 8 * (i + 1), z = b.z + Math.sin(a) * side + Math.cos(a) * 8 * (i + 1)
     const h = game.spawn(rival({ hull: r.hull ?? HULLS[i % HULLS.length], name: r.name || 'Rival ' + (i + 1) }), { x, z, heading: b.heading })
-    return { name: r.name || 'Rival ' + (i + 1), skill: r.skill ?? 0.6, h, leg: 0, done: null, tackT: 0, tack: i % 2 ? -1 : 1, v: 0 }
+    return { name: r.name || 'Rival ' + (i + 1), skill: r.skill ?? 0.6, h, leg: startLeg, done: null, tackT: 0, tack: i % 2 ? -1 : 1, v: 0 }
   })
   const next = (b) => pts[b.leg % pts.length]
   const gone = (b) => b.leg + (b.done != null ? 1 : 0)
-  if (pts[0]) game.marker(pts[0], pts[0].name || 'Mark 1')
+  { const m0 = pts[startLeg % pts.length]; if (m0) game.marker(m0, m0.name || 'Mark ' + (startLeg + 1)) }
 
   race.rounded = (i) => me.leg > i
   race.update = (dt) => {

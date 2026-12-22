@@ -1,6 +1,6 @@
 // Lee shore (autumn, reef): the Marigold is dragging onto the Teeth in twenty-two knots. Reefed, she points higher and claws off.
 // With a towing engine the Marigold comes out on a line; without one, the script's fallback: carry her the big anchor, bring her catch out.
-import { voyage, T, at, off, wet, wrap180, held, loadCargo, canTow, FALLBACKS, bell } from './kit.js'
+import { voyage, T, at, off, wet, wrap180, held, loadCargo, canTow, FALLBACKS, bell, tell } from './kit.js'
 
 const FAIR = at('fairway', { x: -100, z: 640 }), WIND = { from: 180, kn: 22 } // straight onto the reef
 const MARIGOLD = at('marigold', { x: 150, z: -80 }) // provisional spot: 200 m upwind of the reef, east of the Gate
@@ -19,6 +19,8 @@ export default voyage('leeshore', {
   tick(game, dt, f) {
     const b = game.boat, m = f.m
     if (!f.got && m.alive && m.z > f.z0 - 70) m.z -= 0.18 * dt // her anchor is dragging: slowly, towards the reef
+    tell(game, 'Look at the reef behind her', !f.got && game.dist(m) < 400)
+    if (f.got && f.tow) { const tk = game.stats.tacks || 0; if (f.tk0 == null) f.tk0 = tk; tell(game, 'Tacked with a boat on a string', tk > f.tk0 && b.speed > 2) }
     game.beat(0, held(f, 'overT', b.reef < 1 && Math.abs(b.heel) > 30, dt) > 3)
     if (b.reef > 0 && !f.reefed) { f.reefed = true; game.beat(1) }
     if (!f.got && game.near(m, 30) && game.stopped(2.5)) {

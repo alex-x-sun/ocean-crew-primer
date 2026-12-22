@@ -374,7 +374,8 @@ export default function Hud({ game, ui, actions, look }) {
           if (p.behind) { x = 1 - x; y = 0.92 }
           const mx = window.innerWidth < 520 ? 0.26 : 0.08
           x = Math.max(mx, Math.min(1 - mx, x)); y = Math.max(0.2, Math.min(0.8, y))
-          e.ptr.style.left = x * 100 + '%'; e.ptr.style.top = y * 100 + '%'
+          { const W = e.ptr.offsetParent?.clientWidth || 0, hw = e.ptr.offsetWidth / 2 + 12 // the tag stays whole inside the chart's neat line
+            e.ptr.style.left = W > hw * 2 ? Math.min(W - hw, Math.max(hw, x * W)) + 'px' : x * 100 + '%'; e.ptr.style.top = y * 100 + '%' }
           e.ptr.dataset.off = off ? '1' : ''
           // time to go at the speed she is actually making towards it
           const brg = game.bearingTo(game._marker.target), vmg = Math.abs(b.speed) * 0.5144 * Math.cos(((brg - b.heading) * Math.PI) / 180)

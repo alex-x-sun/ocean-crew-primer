@@ -320,3 +320,8 @@ html.cs-fog .cs-inset .game-mini::after { content: 'Fog · no fix'; position: ab
 }
 @media not ((min-width: 1024px) and (min-height: 560px)) { .cs-ov-card .game-ladder .game-note { display: none; } .cs-ov-card .game-ladder { margin-top: .2rem; } }
 .cs-inset .game-mini { align-items: flex-start; margin-left: 0; left: 0; }
+
+/* the handover: a note handed across, clear of the mast (upper left of the chart, under the keys legend) */
+.cs .game-handover { left: 14px; top: 64px; transform: none; align-items: flex-start; text-align: left; max-width: min(24rem, 44%); background: var(--paper); border: 1px solid var(--ink); border-left: 3px solid var(--magenta); border-radius: 0; box-shadow: none; padding: .55rem .8rem .6rem; color: var(--ink); }
+.cs .game-handover b { font: 500 1.05rem/1.3 var(--serif); } .cs .game-handover .lbl { color: var(--magenta); }
+@media not ((min-width: 1024px) and (min-height: 560px)) { .cs .game-handover { top: auto; bottom: 10.5rem; left: 8px; max-width: 70%; } }

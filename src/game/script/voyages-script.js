@@ -484,3 +484,49 @@ export const PLACES = {
   kite:     { start: 'open water to the north-west (as placed in the game)', dest: 'Stepping Stone (the islet)', note: 'needs a clear downwind run of at least 1.5 km' },
   islands:  { start: 'line off the harbour mouth', dest: 'North mark, north of Gull Island, across the lane, Farland, Stepping Stone, the Gate, harbour mouth' },
 }
+
+// Pacing pass after the first bot run. These beats are merged into the voyages on import.
+const MORE_BEATS = {
+  lee: [
+    // The tow now ends at the Bar slipway (short), not Holm; the lost oar gives the reach home something to do.
+    { when: 'tow made fast', who: 'Bow', text: 'One oar in her, one missing. It will have drifted the same way she did: downwind.', once: true },
+    { when: 'tow leg, oar within 150 m (spawn it 300 m downwind of the dinghy spot, outside the shadow)', who: 'Bow', text: 'Oar! Fine on the bow. Wide, slow turn, or the dinghy will overtake us.', once: true },
+    { when: 'oar picked up', who: 'Bow', text: 'Got it. A matched pair again.', once: true },
+    { when: 'tow leg, sharp turn over 40 degrees in 3 s', who: 'Bow', text: 'Easy! She swings wide on that rope. Turn like a bus.', once: true },
+    { when: 'tow leg, first gust', who: 'Skipper', text: 'See her surge on the tow line when the gust came? Ease for her as well as for us.', once: true },
+    { when: 'arrive at the Bar slipway', who: 'Child', text: 'You found my oar too! I only looked away for a minute.' },
+  ],
+  doctor: [
+    { when: 'clear of the harbour mouth, reefed', who: 'Doctor', text: 'Is it always like this? ...Do not answer. Just keep doing whatever you are doing.', once: true },
+    { when: 'first drop in wind (25 to 20)', who: 'Bow', text: 'Tops are coming off the waves less. I think it is easing. Maybe.', once: true },
+    { when: 'approaching the lane', who: 'Bow', text: 'Lane ahead, and a ship in it. Slow as we are, we go behind her.', once: true },
+    { when: 'east of the lane', who: 'Doctor', text: 'I can see the church. And, I notice, quite a lot of the sun still.', once: true },
+  ],
+  leeshore: [
+    { when: 'outbound, 400 m from Marigold', who: 'Bow', text: 'Look at the reef behind her. Every wave that breaks there is where she is going.', once: true },
+    { when: 'towing, first tack completed', who: 'Fisherman', text: 'Tacked with a boat on a string. I have seen it done worse by better.', once: true },
+  ],
+  islands: [
+    { when: 'start gun', who: 'Committee', text: 'All clear. See you at dusk.', once: true },
+    { when: 'leg 1, first crossing with Sea Pink, player on starboard', who: 'Bow', text: 'From Sea Pink, ducking your stern: "Yes, yes, starboard. I taught you that!"', once: true },
+    { when: 'leg 1, first crossing with Sea Pink, player on port', who: 'Bow', text: 'From Sea Pink: "Starboard! ...Sorry. Habit."', once: true },
+    { when: 'round North mark', who: 'Old Harry', text: 'Well sailed up that beat. Who is that on Tern these days?', once: true },
+    { when: 'leg 2, player passes outside the shadow', who: 'Kittiwake', text: 'Why are you all the way out there? ...Oh.', once: true },
+    { when: 'leg 2 ends', who: 'Old Harry', text: 'Tell-tales streaming, boat flat. Somebody taught you properly.', once: true },
+    { when: 'leg 3, player passes astern of the ship', who: 'Pilot', text: 'Tern, pilot cutter. Tidy crossing. Good luck.', once: true },
+    { when: 'leg 4, passing Farland', who: 'Skipper', text: 'A figure on Farland pier, waving a tea towel. No words carry this far.', once: true },
+    { when: 'leg 4, first gust under kite, player bears away', who: 'Kittiwake', text: 'She is surfing! Look at that wake!', once: true },
+    { when: 'leg 4, 400 m from Stepping Stone', who: 'Bow', text: 'From Sea Pink, kite already coming down: "Drop it! I am not sorting out your wrap from here!"', once: true },
+    { when: 'round Stepping Stone', who: 'Old Harry', text: 'Halfway, and the glass is falling. Home is upwind, of course. It always is.', once: true },
+    { when: 'leg 5, player reefs before the squall', who: 'Fisherman', text: 'The Marigold, hauling pots, lifts a hand as you pass. Her nets are well clear of your track.', once: true },
+    { when: 'leg 5, through the Gate', who: 'Keeper', text: 'Skerry Light, flashing early for you. Four boats out, and one of them reefed. Good.', once: true },
+    { when: 'leg 6, fairway buoy', who: 'Harbour master', text: 'Lantern is out on the pier head. Bring her in.', once: true },
+  ],
+}
+for (const [id, beats] of Object.entries(MORE_BEATS)) NEW_VOYAGES.find(v => v.id === id).beats.push(...beats)
+PLACES.lee.home = 'the Bar (slipway): the tow ends here, not at Holm'
+PLACES.islands.note = 'Target 20 to 25 minutes at 6 knots. Shorten the course before adding anything: North mark close above the Gate, the north side of Gull, the lane, Stepping Stone, the Gate, finish. Save at each mark so the race can be resumed.'
+{ const lee = NEW_VOYAGES.find(v => v.id === 'lee')
+  lee.goal.title = 'Fetch the dinghy from behind Gull Island and tow it to the Bar'
+  lee.goal.checks[1] = { label: 'Towed to the slipway on the Bar', off: ['Gentle turns with a tow. Go wide of the smooth water.', 'Her other oar is adrift downwind: worth a slow, wide turn.'] }
+  lee.log = 'Towed a dinghy home from Gull Island. Lost ten minutes in the lee going out. Not coming back.' }

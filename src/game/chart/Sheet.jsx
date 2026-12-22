@@ -70,7 +70,7 @@ export function SheetNotes({ game, s }) {
   if (!c && !e) return null
   let line = null, bar = null, bad = false
   if (c) {
-    if (c.trait === 'fragile') { line = <><b>{c.left}</b> of {c.count} whole</>; bar = c.left / Math.max(1, c.count); bad = c.left < c.count }
+    if (c.trait === 'fragile') { { const per = c.per > 1 ? c.per : 1, f = (n) => { const v = n / per; return Number.isInteger(v) ? v : v.toFixed(1) }; line = <><b>{f(c.left)}</b> of {f(c.count)}{c.unit ? ' ' + c.unit : ''} whole</> }; bar = c.left / Math.max(1, c.count); bad = c.left < c.count }
     else if (c.trait === 'perishable') { line = <>Fresh: <b>{Math.round((c.freshness ?? 1) * 100)}%</b></>; bar = c.freshness ?? 1; bad = bar < 0.5 }
     else if (c.trait === 'passenger') { line = <>At ease: <b>{Math.round((c.comfort ?? 1) * 100)}%</b>{c.timeLeft != null ? <> · {c.timeLeft > 0 ? mmss(c.timeLeft) + ' in hand' : 'late'}</> : null}</>; bar = c.comfort ?? 1; bad = bar < 0.5 }
     else if (c.trait === 'tow') line = c.towing ? 'In tow astern' : 'Not yet made fast'

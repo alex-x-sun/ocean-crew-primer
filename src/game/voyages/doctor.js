@@ -1,5 +1,5 @@
 // The doctor's run (autumn, reef): twenty-five knots easing in steps to ten, and one late kick. Reef for the wind you have; shake it out when it goes.
-import { voyage, T, at, held, loadCargo, bell } from './kit.js'
+import { voyage, T, at, held, loadCargo, bell, tell } from './kit.js'
 
 const PIER = at('village', { x: 1262, z: 40 }), OFF = at('villageOff', { x: 1120, z: 40 })
 const STEPS = [[70, 20], [140, 15], [210, 10]], KICK = 265, DUSK = 400, DARK = 470
@@ -29,6 +29,10 @@ export default voyage('doctor', {
       if (Math.abs(b.heel) > 42) { game.beat(4); f.down = true }
       if (game.t > f.kick + 16) { if (!f.down) game.beat(3, b.reef > 0 || f.kickHeel < 30); f.kick = null }
     }
+    tell(game, 'Is it always like this? ...Do not answer', b.z < 760 && b.reef > 0 && game.t > 20)
+    tell(game, 'Tops are coming off the waves less', kn < 21 && game.t > 60)
+    tell(game, 'Lane ahead, and a ship in it', b.x > f.L.a.x - f.L.width / 2 - 260 && !f.across)
+    tell(game, 'I can see the church', f.across === true && game.t > 60 && game.t < DUSK)
     f.over = kn > 19 && b.reef < 1; f.under = kn < 15 && b.reef > 0
     if (!f.across && b.x > f.L.a.x + f.L.width / 2 + 15) { f.across = true; bell(game); game.marker(PIER, 'Farland pier') }
     if (!f.in && game.near(PIER, 70) && game.stopped(2)) { f.in = true; f.late = game.t > DARK; bell(game); game.beat(f.late ? 6 : 5) }

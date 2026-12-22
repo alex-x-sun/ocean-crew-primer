@@ -94,3 +94,6 @@ export function onKey(k, fn) {
   window.addEventListener('keydown', h)
   return () => window.removeEventListener('keydown', h)
 }
+
+/** A later beat of the script, found by how its line begins (the pacing pass appends beats, so indexes are not stable). Fires once. */
+export const tell = (game, starts, cond = true) => { if (!cond) return false; const l = game.quest?.beats?.find((b) => b.text.startsWith(starts)); return l ? game.beat('t:' + starts, true, l) : false }
