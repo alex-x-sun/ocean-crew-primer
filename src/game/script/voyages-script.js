@@ -530,3 +530,19 @@ PLACES.islands.note = 'Target 20 to 25 minutes at 6 knots. Shorten the course be
   lee.goal.title = 'Fetch the dinghy from behind Gull Island and tow it to the Bar'
   lee.goal.checks[1] = { label: 'Towed to the slipway on the Bar', off: ['Gentle turns with a tow. Go wide of the smooth water.', 'Her other oar is adrift downwind: worth a slow, wide turn.'] }
   lee.log = 'Towed a dinghy home from Gull Island. Lost ten minutes in the lee going out. Not coming back.' }
+
+// Finale shortened to about 24 minutes: the lane crossing is dropped (the lane is already played in 'lane' and 'doctor').
+{ const v = NEW_VOYAGES.find(q => q.id === 'islands')
+  v.legs = [
+    'Start line off Holm, beat to North mark with two wind shifts',
+    'Reach along the north of Gull Island, shadow close inshore',
+    'Spinnaker run to Stepping Stone',
+    'Beat home through the Gate into a squall',
+    'Finish between the pier lights at dusk' ]
+  v.beats = v.beats
+    .filter(b => !/leg 3|Farland/.test(b.when))
+    .map(b => ({ ...b, when: b.when.replace(/leg ([456])/, (_, n) => 'leg ' + (n - 1)) }))
+  v.goal.checks = v.goal.checks.filter(c => c.label !== 'Across the lane')
+  v.goal.checks.find(c => c.label === 'Stepping Stone').off = ['A long way downwind. She has a sail for this.']
+  PLACES.islands.dest = 'North mark, north of Gull Island, Stepping Stone, the Gate, harbour mouth'
+  PLACES.islands.note = 'About 24 minutes at 6 knots, no lane crossing. Resume at each mark.' }
