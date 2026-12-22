@@ -54,7 +54,7 @@ void main(){
 const seaFrag = /* glsl */`
 ${WAVE_GLSL}
 uniform vec3 uPaper, uInk, uSea, uShoal, uBlueInk, uWaterInk;
-uniform vec2 uFocus, uFade; uniform vec4 uClip; uniform float uAmp, uPx, uGrid, uDepthOn, uWindK;
+uniform vec2 uFocus, uFade; uniform vec4 uClip; uniform float uAmp, uPx, uGrid, uDepthOn, uWindK, uVis; uniform vec3 uHaze, uTint;
 uniform sampler2D uDepthTex; uniform vec4 uDepthBox; uniform vec2 uWindV; uniform vec4 uGust[NG];
 varying vec2 vXZ; varying float vDist;
 #include <common>
@@ -87,7 +87,7 @@ void main(){
   float limit = 0.0; // how far past the edge of the survey, in metres
   if (uDepthOn > 0.5) { vec2 uv = (vXZ - uDepthBox.xy) * uDepthBox.zw + 0.5; if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) { float dv = texture2D(uDepthTex, uv).r; depth = dv * dv * 40.0; }
     vec2 e = (abs(uv - 0.5) - 0.5) / uDepthBox.zw; limit = max(e.x, e.y); }
-  if (limit > 60.0) discard;
+  if (limit > 60.0 && uAlive < 0.02) discard; // the printed chart ends at the survey; the painted sea runs on to the horizon
   if (uDepthOn > 0.5 && depth <= 0.001) discard;
   // gusts: cat's paws the engine moves about. On the chart they are a darker wash, closely ruled
   float gust = 0.0;
@@ -161,6 +161,37 @@ void main(){
     col = mix(col, uInk, ll * 0.7);
     fade *= 1.0 - smoothstep(0.0, 60.0, limit);
   }
+  // ---- under sail the chart becomes a watercolour: no ruled lines, no pen strokes, no depth bands. Washes of pigment on the same paper.
+  if (uAlive > 0.004) {
+    float bloom = noise(vXZ * 0.021) * 0.55 + noise(vXZ * 0.067 + 7.3) * 0.45;   // where the wash went on wetter or drier
+    float grain = noise(vXZ * 0.8) * 0.5 + noise(vXZ * 2.1 + 3.1) * 0.5;          // pigment settling in the paper's tooth
+    vec3 wc = mix(vec3(0.33, 0.66, 0.70), vec3(0.15, 0.40, 0.60), smoothstep(0.25, 0.72, bloom));
+    wc = mix(wc, vec3(0.20, 0.52, 0.56), smoothstep(0.55, 0.8, noise(vXZ * 0.012 + 11.0)) * 0.45); // a greener passage here and there, as a second pigment bleeding in
+    // shoal water: the blue thins to a green wash, then to wet sand, with no line between
+    wc = mix(wc, vec3(0.47, 0.78, 0.73), (1.0 - smoothstep(1.5, 15.0, depth)) * 0.85 * step(0.5, uDepthOn));
+    wc = mix(wc, vec3(0.88, 0.84, 0.67), (1.0 - smoothstep(0.0, 2.6, depth)) * 0.8 * step(0.5, uDepthOn));
+    // the swell as two tones of the same wash, laid with a broad brush: lit faces thin, far faces loaded
+    float lit = dot(n, normalize(vec3(-0.45, 0.8, 0.4)));
+    float tone = smoothstep(-0.5, 0.5, (lit - 0.875) * 9.0 + (grain - 0.5) * 0.9 + (bloom - 0.5) * 0.4);
+    wc = mix(wc * vec3(0.74, 0.80, 0.88), wc * 1.10, tone);
+    // a gust is a darker, bluer wash coming down the wind; a calm is paler
+    wc = mix(wc, vec3(0.11, 0.29, 0.50), gust * 0.55);
+    // crests: the brush skipped, paper shows (dry brush), and white horses when it blows
+    float nearW = 1.0 - smoothstep(60.0, 520.0, vDist);
+    float dry = smoothstep(0.3, 0.9, crest) * smoothstep(0.50, 0.70, noise(q * vec2(0.22, 1.0) + vec2(-uTime * 0.3, 0.0)) + (grain - 0.5) * 0.35);
+    wc = mix(wc, vec3(0.985, 0.975, 0.95), clamp(dry * 0.62 * nearW + cap * 0.9 * (0.35 + 0.65 * smoothstep(0.3, 0.62, noise(q * vec2(0.8, 2.6) + 3.0))), 0.0, 1.0));
+    // shadows are a cool glaze over the wash, soft at the edge
+    wc = mix(wc, wc * vec3(0.58, 0.64, 0.80), shadow * 0.8);
+    // pigment pools along the water's edge
+    wc = mix(wc, wc * 0.80, (1.0 - smoothstep(0.0, 0.7, abs(depth - 0.7))) * 0.45 * step(0.5, uDepthOn));
+    wc *= 0.93 + 0.12 * grain;
+    wc *= uTint;
+    // distance: the far sea thins into the sky's own wash at the horizon
+    float hz = smoothstep(min(140.0, uVis * 0.15), min(1500.0, uVis), vDist);
+    wc = mix(wc, uHaze, hz * 0.92);
+    col = mix(col, wc, uAlive);
+    fade = mix(fade, 1.0, uAlive);
+  }
   gl_FragColor = vec4(col, fade);
   #include <colorspace_fragment>
 }`
@@ -172,7 +203,9 @@ const landPatch = (sh, U) => {
     .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);')
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn; uniform vec3 uInk, uBuff, uPaper; uniform float uPx, uStep, uAlive;
+      varying vec3 vWp; varying vec3 vWn; uniform vec3 uInk, uBuff, uPaper, uTint; uniform float uPx, uStep, uAlive;
+      float lhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float lnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(lhash(i), lhash(i+vec2(1,0)), f.x), mix(lhash(i+vec2(0,1)), lhash(i+vec2(1,1)), f.x), f.y); }
       float lpen(float v, float w){ float fw = fwidth(v); float d = abs(fract(v - 0.5) - 0.5) / max(fw, 1e-5);
         return (1.0 - smoothstep(w * 0.5, w * 0.5 + 1.0, d)) * (1.0 - smoothstep(0.25, 0.55, fw)); }`)
     .replace('#include <opaque_fragment>', `
@@ -190,7 +223,18 @@ const landPatch = (sh, U) => {
       float steep = smoothstep(0.55, 0.8, 1.0 - normalize(vWn).y);
       float hach = lpen((vWp.x * 0.7 + vWp.z + vWp.y * 1.3) / 1.1, 0.9 * uPx) * steep * 0.4;
       float k = max(max(cont, idx), max(coast * 0.9, hach));
-      c = mix(c, uInk, clamp(k, 0.0, 1.0));
+      c = mix(c, uInk, clamp(k, 0.0, 1.0) * (1.0 - uAlive));
+      if (uAlive > 0.004) { // under sail the land is painted too: sand, grass, heath and rock as washes that run into each other
+        float bl = lnoise(vWp.xz * 0.03) * 0.6 + lnoise(vWp.xz * 0.11 + 4.0) * 0.4, gr = lnoise(vWp.xz * 1.1);
+        float hh = vWp.y + (bl - 0.5) * 9.0;
+        vec3 wl = mix(vec3(0.90, 0.85, 0.68), vec3(0.58, 0.70, 0.42), smoothstep(0.6, 3.2, hh));
+        wl = mix(wl, vec3(0.70, 0.66, 0.44), smoothstep(14.0, 34.0, hh));
+        wl = mix(wl, vec3(0.56, 0.53, 0.58), steep * 0.75);
+        wl = mix(wl * vec3(0.66, 0.70, 0.84), wl * 1.06, smoothstep(0.25, 0.75, lit + (bl - 0.5) * 0.3));
+        wl = mix(wl, wl * 0.72, coast * 0.5);
+        wl *= (0.93 + 0.12 * gr) * uTint;
+        c = mix(c, wl, uAlive);
+      }
       outgoingLight = c;
       #include <opaque_fragment>`)
 }
@@ -217,6 +261,7 @@ export function installChartLook(world, { grid = 100 } = {}) {
     ...THREE.UniformsLib.lights,
     uTime: E.uTime, uWA: E.uWA, uWB: E.uWB, uAmp: E.uAmp, uWindV: E.uWindV, uWindK: E.uWindK, uGust: E.uGust,
     uDepthTex: E.uDepthTex, uDepthBox: E.uDepthBox, uDepthOn: E.uDepthOn,
+    uVis: { value: 1e5 }, uHaze: { value: new THREE.Color(0xd9e4e6) }, uTint: { value: new THREE.Color(0xffffff) },
     uAlive: { value: 1 }, uFocus: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector2(60, 200) }, uClip: { value: new THREE.Vector4(0, 0, 0, 0) },
     uPaper: { value: new THREE.Color(PAPER) }, uInk: { value: new THREE.Color(INK) }, uSea: { value: new THREE.Color(SEA_TINT) }, uShoal: { value: new THREE.Color(SHOAL) }, uBlueInk: { value: new THREE.Color(0x2f6f93) }, uWaterInk: { value: new THREE.Color(0x24577a) },
     uPx: { value: 1 }, uGrid: { value: grid },
@@ -227,8 +272,50 @@ export function installChartLook(world, { grid = 100 } = {}) {
   sea.name = 'chart-sea'; sea.receiveShadow = true; sea.renderOrder = 1; sea.frustumCulled = false
   group.add(sea)
 
+  // ----- sky: under sail, a wet-in-wet wash inside the neat line (the printed chart has none: the page is its sky) -----
+  const skyMat = new THREE.ShaderMaterial({ uniforms: { uAlive: U.uAlive, uClip: U.uClip, uHaze: U.uHaze, uTint: U.uTint, uTime: U.uTime, uTop: { value: new THREE.Color(0x7fb0d6) }, uFar: { value: 1 } },
+    transparent: true, depthTest: true, depthWrite: false, fog: false, side: THREE.BackSide,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.0); gl_Position.z = gl_Position.w * 0.99995; }`, // at the far plane: behind everything, whatever the draw order
+    fragmentShader: `uniform float uAlive, uTime, uFar; uniform vec4 uClip; uniform vec3 uHaze, uTint, uTop; varying vec3 vDir;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+      float fbm(vec2 p){ return noise(p) * 0.5 + noise(p * 2.03 + 1.7) * 0.28 + noise(p * 4.1 + 5.2) * 0.15 + noise(p * 8.3) * 0.07; }
+      void main(){
+        if (uAlive < 0.004) discard;
+        if (uClip.z > 0.0) { vec2 f = gl_FragCoord.xy; if (f.x < uClip.x || f.y < uClip.y || f.x > uClip.x + uClip.z || f.y > uClip.y + uClip.w) discard; }
+        vec3 d = normalize(vDir); float e = max(d.y, 0.0);
+        // graded wash: the horizon's pale warm haze, running up into blue; a second, uneven pass so it is not a gradient
+        vec2 sp = d.xz / (e + 0.22);
+        float run = fbm(sp * 0.7 + 3.0);
+        vec3 col = mix(uHaze, uTop * uTint, smoothstep(0.0, 0.26, e + (run - 0.5) * 0.10));
+        // clouds: paper left dry, soft where the wash crept in, a violet-grey belly below
+        float cl = fbm(sp * 1.25 + vec2(uTime * 0.004, 0.0));
+        float body = smoothstep(0.50, 0.64, cl) * smoothstep(0.015, 0.09, e);
+        float belly = smoothstep(0.44, 0.60, fbm(sp * 1.25 + vec2(uTime * 0.004, 0.09))) * (1.0 - body);
+        col = mix(col, vec3(0.66, 0.68, 0.79) * uTint, belly * 0.30 * smoothstep(0.015, 0.09, e));
+        col = mix(col, vec3(0.985, 0.975, 0.955), body * 0.82);
+        // far land: two soft washes of hill laid over the dry sky, the nearer one a little stronger, each with the darker rim a wash leaves at its top
+        vec2 az = normalize(d.xz + 1e-5);
+        for (int k = 0; k < 2; k++) {
+          float fk = float(k), sc = 5.5 + fk * 3.5;
+          float there = smoothstep(0.42, 0.62, noise(az * (1.1 + fk * 0.5) + 7.0 + fk * 13.0));
+          float top = (0.006 + 0.004 * fk + (0.105 - 0.035 * fk) * pow(fbm(az * sc + 20.0 * fk + 2.0), 1.7)) * there;
+          float in_ = smoothstep(top, top - 0.004, d.y) * step(0.0005, top) * smoothstep(-0.003, 0.002, d.y);
+          float rim = smoothstep(top - 0.012, top, d.y) * in_;
+          vec3 hc = mix(uHaze, vec3(0.40, 0.47, 0.63) * uTint, 0.42 + 0.24 * fk);
+          col = mix(col, hc * (1.0 - 0.10 * rim), in_ * (0.7 + 0.2 * fk) * uFar);
+        }
+        col *= 0.965 + 0.07 * noise(gl_FragCoord.xy * 0.35);
+        gl_FragColor = vec4(col, uAlive);
+        #include <colorspace_fragment>
+      }` })
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), skyMat)
+  sky.name = 'chart-sky'; sky.renderOrder = -20; sky.frustumCulled = false
+  group.add(sky)
+  let farMesh = null
+
   // ----- land -----
-  const LU = { uInk: U.uInk, uBuff: { value: new THREE.Color(BUFF) }, uPaper: U.uPaper, uPx: U.uPx, uStep: { value: 4 }, uAlive: U.uAlive }
+  const LU = { uInk: U.uInk, uBuff: { value: new THREE.Color(BUFF) }, uPaper: U.uPaper, uPx: U.uPx, uStep: { value: 4 }, uAlive: U.uAlive, uTint: U.uTint }
   const landMaterial = () => { const m = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.onBeforeCompile = (sh) => landPatch(sh, LU); return m }
 
   // The archipelago as the chart draws it: land in buff with contours, the far hills a faint wash, woods in grey-green.
@@ -240,8 +327,8 @@ export function installChartLook(world, { grid = 100 } = {}) {
       const kind = o.name || o.parent?.name
       const old = o.material
       if (kind === 'terrain') { o.material = lm; undo.push(() => { o.material = old }) }
-      else if (kind === 'far') { const v = o.visible; o.visible = false; undo.push(() => { o.visible = v }) } // the far shore is off this sheet
-      else if (kind === 'trees') { const c = old.color.getHex(); old.color.set(0xb7bfa6); undo.push(() => old.color.set(c)) }
+      else if (kind === 'far') { const v = o.visible, c0 = old.color.getHex(), o0 = old.opacity; o.visible = false; farMesh = o; undo.push(() => { o.visible = v; old.color.set(c0); old.opacity = o0; farMesh = null }) } // the far shore is off the printed sheet; under sail it is a pale wash on the horizon
+      else if (kind === 'trees') { const c = old.color.getHex(); old.color.set(0x9fb08a); undo.push(() => old.color.set(c)) }
     })
     undo.push(() => lm.dispose())
   }
@@ -331,10 +418,10 @@ export function installChartLook(world, { grid = 100 } = {}) {
     })
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aOff', new THREE.BufferAttribute(off, 2)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx)
-    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uMap: { value: tex }, uSize: SU, uFocus: U.uFocus, uFade: U.uFade }, transparent: true, depthTest: false, depthWrite: false,
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { uMap: { value: tex }, uSize: SU, uFocus: U.uFocus, uFade: U.uFade, uAlive: U.uAlive }, transparent: true, depthTest: false, depthWrite: false,
       vertexShader: `attribute vec2 aOff; uniform float uSize; varying vec2 vUv; varying vec2 vXZ; void main(){ vUv = uv; vec3 p = position; p.xz += aOff * uSize; vXZ = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform sampler2D uMap; uniform vec2 uFocus, uFade; varying vec2 vUv; varying vec2 vXZ;
-        void main(){ vec4 t = texture2D(uMap, vUv); float fade = 1.0 - smoothstep(uFade.x * 0.7, uFade.y * 0.8, distance(vXZ, uFocus)); gl_FragColor = vec4(t.rgb, t.a * 0.62 * fade);
+      fragmentShader: `uniform sampler2D uMap; uniform vec2 uFocus, uFade; uniform float uAlive; varying vec2 vUv; varying vec2 vXZ;
+        void main(){ vec4 t = texture2D(uMap, vUv); float fade = 1.0 - smoothstep(uFade.x * 0.7, uFade.y * 0.8, distance(vXZ, uFocus)); gl_FragColor = vec4(t.rgb, t.a * 0.62 * fade * (1.0 - uAlive)); // soundings belong to the printed chart, not to the painting
         #include <colorspace_fragment>
         }` }))
     m.frustumCulled = false; m.renderOrder = 2; flat.add(m)
@@ -400,11 +487,12 @@ export function installChartLook(world, { grid = 100 } = {}) {
         vA = sin(k * 3.14159) * (1.0 - smoothstep(uSpan * 0.3, uSpan * 0.5, distance(c, uFocus))); vP = position.xz;
         gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 1.6 + aSeed.z * 1.5, p.y, 1.0); }`,
     fragmentShader: `uniform vec3 uInk; uniform float uAlive; varying float vA; varying vec2 vP;
-      void main(){ float taper = smoothstep(-1.0, 0.2, vP.y) ; gl_FragColor = vec4(uInk, vA * 0.5 * taper * uAlive);
+      void main(){ float taper = smoothstep(-1.0, 0.2, vP.y) ; gl_FragColor = vec4(mix(uInk, vec3(0.98, 0.97, 0.94), 0.9), vA * 0.34 * taper * uAlive);
         #include <colorspace_fragment>
       }` })
   const windMarks = new THREE.Mesh(wgeo, wmat); windMarks.frustumCulled = false; windMarks.renderOrder = 4; group.add(windMarks)
 
+  const tintTo = new THREE.Color(), hazeTo = new THREE.Color()
   const look = world.chartLook = {
     group, sea, track, windMarks, landMaterial, restyle, label, rose, soundings, uniforms: U, labels,
     alive: 1, reach: 1,
@@ -452,7 +540,15 @@ export function installChartLook(world, { grid = 100 } = {}) {
     const flatOn = !!c && look.flat
     if (flatOn !== look._sc) { look._sc = flatOn; world.renderer.setScissorTest(flatOn) }
     if (flatOn) world.renderer.setScissor(c[0], H - c[1] - c[3], c[2], c[3])
-    const fog = world.scene.fog; if (fog) { fog.color.set(PAPER); fog.near = U.uFade.value.x * 0.9; fog.far = U.uFade.value.y * 1.25 }
+    // the painted view: time of day tints every wash, the far scenery sinks into the sky's haze, not into the page
+    const A = look.alive, dusk = env.time === 'dusk', night = env.time === 'night', vis = isFinite(env.visibility) && env.visibility ? env.visibility : 1e5
+    tintTo.set(night ? 0x56648c : dusk ? 0xf3c9a6 : 0xffffff); U.uTint.value.lerp(tintTo, 0.04)
+    hazeTo.set(night ? 0x39456b : dusk ? 0xf6d2ae : vis < 900 ? 0xe6e6e0 : 0xdbe6e8); U.uHaze.value.lerp(hazeTo, 0.04)
+    U.uVis.value = vis
+    skyMat.uniforms.uTop.value.set(night ? 0x232c52 : dusk ? 0x8d92c4 : vis < 900 ? 0xcfd6d8 : 0x7fb0d6)
+    if (farMesh) farMesh.visible = false
+    skyMat.uniforms.uFar.value = Math.min(1, Math.max(0, (vis - 1500) / 2500)) // the far hills are painted in the sky wash; the flat far mesh stays hidden
+    const fog = world.scene.fog; if (fog) { fog.color.set(PAPER).lerp(U.uHaze.value, A); fog.near = U.uFade.value.x * 0.9 * (1 - A) + Math.min(260, vis * 0.2) * A; fog.far = U.uFade.value.y * 1.25 * (1 - A) + Math.min(3200, vis * 1.05) * A }
   }, ORDER.cam + 2))
   return look
 }
