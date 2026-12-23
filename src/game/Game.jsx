@@ -48,11 +48,14 @@ function Play() {
       const place = 'open' // the whole-sky, whole-sea place in src/world/env.js
       const L = world.boat.dims?.loa || 12.4
       const tall = innerHeight > innerWidth * 1.2 // a phone held upright: stand further back and higher, so the hull clears the thumbs
-      const chase = { frame: 'boat', target: [0, L * (tall ? 0.2 : 0.42), -L * 0.3], az: 180, el: tall ? 15 : 9, r: L * (tall ? 3.6 : 2.5), fov: tall ? 58 : 48, rMin: L * 0.9, rMax: L * 9, elMin: 3, elMax: 80 }
+      // well outside the boat, low on her windward quarter: the whole of her is in the picture, and the water ahead beside her
+      const QUARTER = tall ? 10 : 18
+      const chase = { frame: 'boat', target: [0, L * (tall ? 0.26 : 0.4), 0], az: 180 - QUARTER, el: tall ? 11 : 6.5, r: L * (tall ? 5 : 3.7), fov: tall ? 56 : 45, rMin: L * 1.4, rMax: L * 9, elMin: 3, elMax: 80 }
+      const near = { ...chase, r: L * (tall ? 3.6 : 2.4), el: chase.el + 2 }
       world.reset({ place, time: 'day', wind: { from: 250, kn: 12 }, boat: { main: 1, jib: 1 }, sim: { autoTrim: false, drift: true }, cam: chase, orbit: true, cut: true })
       const map = content.buildMap(world)
       g = createGame(world, ui, { map, QUESTS: content.QUESTS, things: content.things, roam: content.roam, roamTick: content.roamTick })
-      offs.push(installAlive(g)) // crew, burgee, cat's paws, shallows, the long view
+      offs.push(installAlive(g)) // burgee, cat's paws, shallows, the long view
       // the living chart: sea, land and sky are redrawn as ink on the page (src/game/chart)
       const lk = installChartLook(world)
       lookFlags.chart = true
@@ -84,7 +87,7 @@ function Play() {
 
       // ---- what the keys do
       const panel = (p) => ui.set((s) => ({ panel: s.panel === p ? null : p }))
-      let deck = false
+      let close = false
       Object.assign(act.current, {
         panel,
         // the ropes (levels fork): each says whose job it is when the level has not handed it over yet
@@ -92,14 +95,14 @@ function Play() {
         assist: () => { const L = g.LEVELS, i = L.findIndex((l) => l.id === g.level); g.setLevel(L[(i + 1) % L.length].id) }, // T: the next level up, round to the wheel alone
         kite: () => g.sailing.kite('toggle'), pole: () => g.sailing.kite('gybe'), heave: () => g.sailing.heave(),
         look: () => { if (g._marker) { lookT = 3.2; idle = 9 } else g.toast('Nothing marked just now.') },
-        cam: () => { deck = !deck; ui.set({ deck }); world.cam.go(deck ? 'helm' : chase, { dur: 0.8 }); idle = 0 },
+        cam: () => { close = !close; ui.set({ close }); world.cam.go({ ...(close ? near : chase), az: world.cam.v.az }, { dur: 0.8 }); idle = 9 },
         full: () => { const el = document.querySelector('.game-root'); if (document.fullscreenElement) document.exitFullscreen?.(); else el?.requestFullscreen?.().catch(() => {}) },
       })
       input = createInput({ onAction: (n) => { if (n === 'esc') ui.set({ panel: null }); else if (n === 'chart' || n === 'log' || n === 'passages') panel(n); else act.current[n]?.() } })
       g.input = input
 
-      // ---- the chase camera: behind and above, looking a little into the turn; a drag looks round and it swings back
-      let idle = 9, shake = 0, lookT = 0, pull = 0, opened = false, breath = 0, roll = 0, fovK = 0
+      // ---- the chase camera: on the windward quarter, looking a little into the turn; a drag looks round and it swings back
+      let idle = 9, shake = 0, lookT = 0, pull = 0, opened = false, breath = 0, roll = 0, fovK = 0, quarter = 0
       const calm = world.reducedMotion
       const relMark = () => (g._marker ? wrap180(g.bearingTo(g._marker.target) - g.boat.heading) : 0)
       const cv = world.canvas
@@ -112,36 +115,38 @@ function Play() {
         if (!dt) return
         const cam = world.cam, v = cam.v, st = world.boat.state
         if (g.overview) return // the chart has the camera (chart/Overview.jsx)
+        const twa = world.sim.out.twa || 0
+        if (g.cut) quarter = world.sim.twaOf(st.heading) < 0 ? -QUARTER : QUARTER // start on the right side of her
+        const astern = { ...chase, az: 180 - quarter }
         if (g.cut && g.swoop) { // cast off from the chart: come down onto the boat in one move
-          g.cut = false; g.swoop = false; deck = false; pull = 0; opened = true; idle = 9; ui.set({ deck: false })
+          g.cut = false; g.swoop = false; close = false; pull = 0; opened = true; idle = 9; ui.set({ close: false })
           cam.orbit = true; cam.follow = true; cam.followHeading = true
-          cam.go(chase, { dur: calm ? 0.3 : 3.2 })
+          cam.go(astern, { dur: calm ? 0.3 : 3.2 })
         }
         if (g.cut) {
-          g.cut = false; deck = false; pull = 0; ui.set({ deck: false })
-          if (!opened && !calm) { // the opening shot: from high off the quarter down to the helm, while she is already sailing
+          g.cut = false; close = false; pull = 0; ui.set({ close: false })
+          if (!opened && !calm) { // the opening shot: from high off the quarter down to the chase view, while she is already sailing
             opened = true
-            cam.reset({ ...chase, az: 118, el: 46, r: L * 8.5, fov: 40 }, { orbit: true, cut: true, place })
-            cam.go(chase, { dur: 2.8 })
-          } else { opened = true; cam.reset(chase, { orbit: true, cut: true, place }) }
+            cam.reset({ ...chase, az: 180 - Math.sign(quarter) * 62, el: 46, r: L * 8.5, fov: 40 }, { orbit: true, cut: true, place })
+            cam.go(astern, { dur: 2.8 })
+          } else { opened = true; cam.reset(astern, { orbit: true, cut: true, place }) }
           idle = 9
         }
         idle += dt
         lookT = Math.max(0, lookT - dt)
         // near land the picture stands back and up, so the shore and the way out are both in it
-        const want = !deck && g.boat.depth < 7 ? 1 : 0, was = pull
+        const want = g.boat.depth < 7 ? 1 : 0, was = pull
         pull += (want - pull) * (1 - Math.exp(-dt * 1.2))
-        if (!deck && !cam._tween) { v.r = Math.min(chase.rMax, v.r + chase.r * 0.4 * (pull - was)); }
-        if (deck && !cam._tween && (lookT > 0 || idle > 2.2)) { // on deck the head comes back to the bow, or turns to the mark when asked
-          const k = 1 - Math.exp(-dt * 2.2)
-          v.az += wrap180((lookT > 0 ? relMark() : 0) - v.az) * k
-          v.el += (-4 - v.el) * k
-        } else if (!deck && !cam._tween && idle > 2.2) {
+        if (!cam._tween) v.r = Math.min(chase.rMax, v.r + chase.r * 0.25 * (pull - was))
+        // the windward side, changed slowly after a tack or gybe, and held while she is head to wind or dead before it
+        const side = Math.abs(twa) > 25 && Math.abs(twa) < 165 ? Math.sign(twa) : Math.sign(quarter) || 1
+        quarter += (side * QUARTER - quarter) * (1 - Math.exp(-dt * 0.7))
+        if (!cam._tween && idle > 2.2) {
           const k = 1 - Math.exp(-dt * (lookT > 0 ? 3 : 1.6))
           // hands off the picture: swing back astern, a little into the turn; left alone longer, a little toward the mark
           const rel = relMark(), bias = lookT > 0 ? rel : idle > 5 ? Math.max(-24, Math.min(24, rel * 0.45)) : 0
-          v.az += wrap180(180 - st.rudder * 0.45 + bias - v.az) * k
-          v.el += (chase.el + Math.min(10, Math.abs(st.heel) * 0.12) + pull * 9 - v.el) * k
+          v.az += wrap180(180 - quarter - st.rudder * 0.45 + bias - v.az) * k
+          v.el += ((close ? near : chase).el + pull * 5 - v.el) * k
         }
       }, ORDER.cam - 1))
       offs.push(world.onTick((dt) => { // lean with her, and take the knocks
@@ -155,7 +160,7 @@ function Play() {
         breath = Math.max(0, breath - dt * 0.9); roll *= Math.exp(-dt * 2.4)
         fovK += ((calm ? 0 : Math.max(0, Math.min(1, (Math.abs(g.boat.speed) - 6.5) / 3))) - fovK) * (1 - Math.exp(-dt * 0.8))
         if (!calm && !world.cam._tween) { c.fov = world.cam.v.fov + fovK * 5 + Math.sin(Math.min(1, breath) * Math.PI) * 2.2; c.updateProjectionMatrix() }
-        c.rotateZ(-st.heel * (deck ? 0.22 : 0.1) * D2R + (calm ? 0 : -roll * 1.6 * D2R) + (shake && !calm ? Math.sin(world.time * 47) * shake * 0.02 : 0))
+        c.rotateZ(-st.heel * 0.06 * D2R + (calm ? 0 : -roll * 1.6 * D2R) + (shake && !calm ? Math.sin(world.time * 47) * shake * 0.02 : 0))
         if (shake && !calm) c.position.y += Math.sin(world.time * 61) * shake * 0.25
       }, ORDER.cam + 1))
 

@@ -104,7 +104,7 @@ Helpers on `game` for checks: `game.stopped(kn = 1)`, `game.headToWind(deg = 35)
 | reef in / shake out | R | Reef button |
 | luff up and stop (brake) | hold Space | Brake button |
 | chart | M | Chart button |
-| camera | C (chase / deck), drag to look round, wheel or pinch to zoom | drag / pinch |
+| camera | C (wide / close; always from outside the boat), drag to look round, wheel or pinch to zoom | drag / pinch |
 | logbook | L | Log button |
 | trim assist | T | in the menu |
 

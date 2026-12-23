@@ -14,7 +14,7 @@ const _v = new THREE.Vector3()
 
 /** A tiny store the HUD subscribes to (slow things only; per-frame numbers go straight to the DOM). */
 export function createUi() {
-  let state = { quest: null, checks: [], met: false, reward: null, say: null, toasts: [], panel: null, race: null, assist: true, deck: false, ready: false, quests: [], next: null, ctl: null, handover: null }
+  let state = { quest: null, checks: [], met: false, reward: null, say: null, toasts: [], panel: null, race: null, assist: true, close: false, ready: false, quests: [], next: null, ctl: null, handover: null }
   const subs = new Set()
   return {
     get: () => state,

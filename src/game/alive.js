@@ -1,5 +1,5 @@
-// The things that make the game picture alive, apart from the rules: the crew aboard, the burgee at the
-// masthead, cat's paws travelling down the water, the shallows showing through the sea, and a long view.
+// The things that make the game picture alive, apart from the rules: the burgee at the masthead,
+// cat's paws travelling down the water, the shallows showing through the sea, and a long view.
 //
 //   const off = installAlive(game)     once, after createGame(); returns a dispose function
 import * as THREE from 'three'
@@ -25,39 +25,13 @@ export function installAlive(game) {
   const depth = () => { try { if (map?.depthAt && env.setDepth) env.setDepth((x, z) => map.depthAt(x, z), { x: 0, z: 0, size: map.size || 3400, res: 256 }) } catch (e) { console.warn('[alive] depth', e) } }
   depth()
 
-  // ---- crew: one at the wheel, two on the high side who cross the cockpit when she tacks
+  // ---- nobody is drawn aboard; the player looks at the whole boat from outside
   const has = (n) => !!boat.dims?.anchors?.[n] || !!boat.part?.(n)
-  const seat = (side, n) => { const a = `a_seat_${side}${n}`; return has(a) ? a : null }
-  let side = null, crewOK = false
-  const mates = [{ id: 'g-mate', n: 2, color: 0xd9a21b }, { id: 'g-bow', n: 1, color: 0x3f8f4e }]
-  function crewUp() {
-    const crew = world.crew
-    if (!crew || !boat._loaded) return
-    if (crew.get('g-helm')) return
-    crewOK = false
-    try {
-      if (has('a_helm')) crew.add({ id: 'g-helm', at: 'a_helm', pose: 'helm', look: 0, color: 0x2f6fb0 })
-      side = (world.sim.out.twa || 1) >= 0 ? 's' : 'p' // wind over starboard: sit to starboard, the high side
-      for (const m of mates) { const at = seat(side, m.n); if (at) crew.add({ id: m.id, at, pose: 'sit', look: side === 's' ? 270 : 90, color: m.color }) }
-      // the chase camera never shows the crew's own shadows: keep 20 000 triangles out of the shadow pass
-      boat.group?.traverse?.((o) => { if (o.name === 'crew-body') o.castShadow = false })
-      boat.group?.traverse?.((o) => { const m = o.material; if (o.isMesh && m?.isMeshBasicMaterial && m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true }) // telltales and ribbons: one pass each
-      crewOK = true
-    } catch (e) { console.warn('[alive] crew', e) }
-  }
-  function cross() {
-    const crew = world.crew
-    if (!crewOK || !crew) return
-    const want = (world.sim.out.twa || 1) >= 0 ? 's' : 'p'
-    if (want === side) return
-    side = want
-    mates.forEach((m, i) => {
-      const f = crew.get(m.id), at = seat(side, m.n)
-      if (!f || !at) return
-      setTimeout(() => {
-        try { f.pose('stand'); f.to(at, { dur: 1.3 + i * 0.3 }).then(() => { f.pose('sit'); f.look(side === 's' ? 270 : 90) }).catch(() => {}) } catch { /* gone */ }
-      }, 250 + i * 450)
-    })
+  let tidy = null
+  function onePass() { // telltales and ribbons: one pass each
+    if (!boat._loaded || tidy === boat.group) return
+    tidy = boat.group
+    tidy?.traverse?.((o) => { const m = o.material; if (o.isMesh && m?.isMeshBasicMaterial && m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true })
   }
 
   // ---- the burgee: a small swallow-tail at the masthead, streaming down the apparent wind
@@ -128,7 +102,7 @@ export function installAlive(game) {
   let slow = 0, lastPlace = env.place
   const off = world.onTick((dt, t) => {
     slow -= dt
-    if (slow <= 0) { slow = 0.5; crewUp(); cross(); if (env.place !== lastPlace || !env._userDepth) { lastPlace = env.place; depth() } }
+    if (slow <= 0) { slow = 0.5; onePass(); if (env.place !== lastPlace || !env._userDepth) { lastPlace = env.place; depth() } }
     if (dt) { gusts(dt, t); fleetMove(dt, t) }
     // burgee
     if (boat._loaded && has('a_masthead')) {

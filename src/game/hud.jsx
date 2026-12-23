@@ -540,7 +540,7 @@ export default function Hud({ game, ui, actions, look }) {
               <Ladder game={game} ctl={s.ctl} asks={s.ctl?.questLevel} />
               <button type="button" className={cx('w3d-btn', sv.avoid !== false && 'on')} aria-pressed={sv.avoid !== false} onClick={() => { store.save({ avoid: sv.avoid === false }); game.setMode(game.mode) }}>Cruise: steer off shoals for me: {sv.avoid !== false ? 'on' : 'off'}</button>
               <button type="button" className={cx('w3d-btn', !muted && 'on')} aria-pressed={!muted} onClick={flipSound}>Sound: {muted ? 'off' : 'on'}</button>
-              <button type="button" className={cx('w3d-btn', s.deck && 'on')} onClick={actions.cam}>View: {s.deck ? 'from the helm' : 'chase'}</button>
+              <button type="button" className={cx('w3d-btn', s.close && 'on')} onClick={actions.cam}>View: {s.close ? 'close' : 'wide'}</button>
               <button type="button" className="w3d-btn" onClick={actions.full}>Full screen</button>
               <QualityButton />
               <button type="button" className="w3d-btn" onClick={() => { const n = { steer: false, sheet: false, look: false }; setHints(n); store.save({ hints: n }); actions.panel(null) }}>Show the first hints again</button>
