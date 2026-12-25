@@ -310,10 +310,8 @@ function Screen({ lessonId, step }) {
     if (lesson && step === n - 1 && !p.lessons[lessonId]) p.completeLesson(lessonId)
   }, [lessonId, step])
   useEffect(() => {
-    const k = (e) => {
+    const k = (e) => { // the arrow keys belong to the wheel and the grips: no key turns the page
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
-      if (e.key === 'ArrowRight') fwd()
-      if (e.key === 'ArrowLeft') back()
       if (e.key === 'Escape' && nav) setNavP(false)
     }
     window.addEventListener('keydown', k)
@@ -418,7 +416,7 @@ function Screen({ lessonId, step }) {
               <div className="flex gap-2">
                 <button onClick={back} disabled={step === 0 && !prev} className="s-btn s-btn-back">← Back</button>
                 {nextLabel
-                  ? <button onClick={fwd} className={cx('s-btn s-btn-on s-btn-next', done[step] && s.kind === 'do' && 's-btn-ready')}>{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
+                  ? <button onClick={(e) => { if (e.detail) e.currentTarget.blur(); fwd() }} className={cx('s-btn s-btn-on s-btn-next', done[step] && s.kind === 'do' && 's-btn-ready')}>{step < n - 1 ? 'Next step' : 'Next lesson'} →</button>
                   : <div className="s-btn s-btn-done s-btn-next">✓ All done</div>}
               </div>
               <div className="s-next-m lg:hidden truncate">{nextLabel || '\u00a0'}</div>
